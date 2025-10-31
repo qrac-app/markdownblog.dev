@@ -7,12 +7,8 @@ export const Route = createFileRoute('/pricing')({
 
 const productDetails = [
   {
-    id: "free",
-    description: "A great free plan to get started with",
-  },
-  {
-    id: "pro",
-    description: "For all your extra messaging needs",
+    id: "basic",
+    description: "Baby steps.",
     recommendText: "Most Popular",
     price: {
       primaryText: "$10/month",
@@ -20,23 +16,13 @@ const productDetails = [
     },
     items: [
       {
-        featureId: "messages",
+        featureId: "posts",
       },
       {
-        primaryText: "Premium support",
+        primaryText: "E-Mail support",
         secondaryText: "Get help from our team",
       },
     ],
-  },
-  {
-    id: "pro_annual",
-  },
-  {
-    id: "premium",
-    description: "For those of you who are really serious",
-  },
-  {
-    id: "premium_annual",
   },
 ];
 

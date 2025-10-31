@@ -20,3 +20,9 @@ npm run dev
 ```bash
 npm run test
 ```
+
+## Setting Env
+
+```bash
+npx convex env set XXX_KEY=xxx
+```

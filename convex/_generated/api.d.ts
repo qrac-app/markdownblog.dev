@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as autumn from "../autumn.js";
 import type * as myFunctions from "../myFunctions.js";
 
 import type {
@@ -25,6 +26,7 @@ import type {
  * ```
  */
 declare const fullApi: ApiFromModules<{
+  autumn: typeof autumn;
   myFunctions: typeof myFunctions;
 }>;
 declare const fullApiWithMounts: typeof fullApi;
@@ -38,4 +40,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  autumn: {};
+};

@@ -32,6 +32,20 @@ export default function PricingTable({
     return <div> Something went wrong...</div>;
   }
 
+  if (!products || products.length === 0) {
+    return (
+      <div className="w-full h-full flex justify-center items-center min-h-[300px]">
+        <div className="text-sm text-muted-foreground">
+          <p>No products found.</p>
+          <p>
+            Ensure Autumn is configured and product IDs match any provided
+            productDetails.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const intervals = Array.from(
     new Set(
       products?.map((p) => p.properties?.interval_group).filter((i) => !!i)
