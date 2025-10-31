@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-router'
 import * as React from 'react'
 import type { QueryClient } from '@tanstack/react-query'
-import appCss from '~/styles/app.css?url'
+import appCss from '@/styles/app.css?url'
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient
@@ -26,6 +26,12 @@ export const Route = createRootRouteWithContext<{
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
+      { rel: 'preconnect', href: 'https://api.fonts.coollabs.io', crossOrigin: '' },
+      {
+        rel: 'stylesheet',
+        href:
+          'https://api.fonts.coollabs.io/css2?family=Oxanium:wght@200;300;400;500;600;700;800&family=Fira+Code&family=Merriweather:wght@300;400;700&display=swap',
+      },
       {
         rel: 'apple-touch-icon',
         sizes: '180x180',
