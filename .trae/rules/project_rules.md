@@ -1,5 +1,13 @@
 # Convex guidelines
 > Guidelines and best practices for building Convex projects, including database schema design, queries, mutations, and real-world examples (globs: **/*.ts,**/*.tsx,**/*.js,**/*.jsx)
+
+This project uses `convex` for all backend-, and database operations. (see below)  
+`@mendable/firecrawl-js` is used for research. (.trae\rules\firecrawl-js.md)  
+`@useautumn/convex` is used for integrating with Autumn. (.trae\rules\useautumn.md)  
+
+Netlify is used for hosting the frontend and Convex is used for hosting the backend and database.  
+Cloudflare is used for DNS/SSL management and fire-walling (dDoS protection).
+
 ## Function guidelines
 ### New function syntax
 - ALWAYS use the new function syntax for Convex functions. For example:
