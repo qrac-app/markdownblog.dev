@@ -10,3 +10,13 @@ This project uses `convex` for all backend-, and database operations. (see below
 
 Netlify is used for hosting the frontend and Convex is used for hosting the backend and database.  
 Cloudflare is used for DNS/SSL management and fire-walling (dDoS protection).
+
+## Scripts
+
+```bash
+npm run dev
+```
+
+```bash
+npm run test
+```
