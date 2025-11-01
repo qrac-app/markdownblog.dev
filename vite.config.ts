@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import tsConfigPaths from 'vite-tsconfig-paths'
 import tailwindcss from '@tailwindcss/vite'
 import viteReact from '@vitejs/plugin-react'
+import Icons from 'unplugin-icons/vite'
 
 export default defineConfig({
   server: {
@@ -15,5 +16,9 @@ export default defineConfig({
     }),
     tanstackStart(),
     viteReact(),
+    Icons({
+      compiler: 'jsx',
+      jsx: 'react',
+    }),
   ],
 })

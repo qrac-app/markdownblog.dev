@@ -6,11 +6,11 @@
   "tailwind": {
     "config": "",
     "css": "app/styles/app.css",
-    "baseColor": "zinc",
+    "baseColor": "custom",
     "cssVariables": true,
     "prefix": ""
   },
-  "iconLibrary": "lucide",
+  "iconLibrary": "iconify",
   "aliases": {
     "components": "~/components",
     "utils": "~/lib/utils",

@@ -8,7 +8,7 @@ import { Button } from "~/components/ui/button";
 import CheckoutDialog from "~/components/autumn/checkout-dialog";
 import { getPricingTableContent } from "~/lib/autumn/pricing-table-content";
 import type { Product, ProductItem } from "autumn-js";
-import { Loader2 } from "lucide-react";
+import Loader2 from '~icons/lucide/loader-2'
 
 export default function PricingTable({
   productDetails,

@@ -11,7 +11,9 @@ import {
 } from "~/components/ui/dialog";
 import { getCheckoutContent } from "~/lib/autumn/checkout-content";
 import { useCustomer } from "autumn-js/react";
-import { ArrowRight, ChevronDown, Loader2 } from "lucide-react";
+import ArrowRight from '~icons/lucide/arrow-right'
+import ChevronDown from '~icons/lucide/chevron-down'
+import Loader2 from '~icons/lucide/loader-2'
 import type { CheckoutParams, CheckoutResult, ProductItem } from "autumn-js";
 import {
   Accordion,
@@ -256,7 +258,8 @@ function CheckoutLines({ checkoutResult }: { checkoutResult: CheckoutResult }) {
             </p>
             <ChevronDown
               className="text-muted-foreground mt-0.5 rotate-90 transition-transform duration-200 ease-in-out"
-              size={14}
+              width={14}
+              height={14}
             />
           </div>
         </CustomAccordionTrigger>
@@ -375,7 +378,7 @@ const PrepaidItem = ({
             disabled={disableSelection}
           >
             Qty: {quantity}
-            <ChevronDown size={12} />
+            <ChevronDown width={12} height={12} />
           </PopoverTrigger>
           <PopoverContent
             align="start"
