@@ -46,6 +46,7 @@
     "@convex-dev/eslint-plugin": "^1.0.0",
     "@edge-runtime/vm": "^5.0.0",
     "@iconify/json": "^2.2.402",
+    "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.1.13",
     "@tanstack/eslint-config": "^0.3.2",
     "@types/node": "^24.9.2",
