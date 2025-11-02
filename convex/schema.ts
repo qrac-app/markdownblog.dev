@@ -8,5 +8,204 @@ import { v } from "convex/values";
 export default defineSchema({
   numbers: defineTable({
     value: v.number(),
-  }),
+  }), // legacy => remove soon
+
+  // API Keys for REST API Access
+  apiKeys: defineTable({
+    userId: v.string(),
+    keyHash: v.string(), // Hashed version of the API key for security
+    name: v.string(), // User-friendly name for the key
+    lastUsedAt: v.optional(v.number()),
+    expiresAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_keyHash", ["keyHash"]),
+
+  // Project (Website/Brand) Management
+  projects: defineTable({
+    userId: v.string(),
+    title: v.string(),
+    description: v.optional(v.string()),
+    url: v.optional(v.string()), // Website URL for Firecrawl scraping
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"]),
+
+  projectKeywords: defineTable({
+    projectId: v.id("projects"),
+    keyword: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_project", ["projectId"]),
+
+  // Blog (Major Topic) Management
+  blogs: defineTable({
+    projectId: v.id("projects"),
+    title: v.string(),
+    description: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_project", ["projectId"]),
+
+  blogGuidelines: defineTable({
+    blogId: v.id("blogs"),
+    guidelineType: v.string(), // e.g., "tone", "style", "formatting", "content"
+    content: v.string(),
+    order: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_blog", ["blogId"])
+    .index("by_blog_and_order", ["blogId", "order"]),
+
+  // Blog Post Management (Core Entity)
+  blogPosts: defineTable({
+    blogId: v.id("blogs"),
+    userId: v.string(), // (author)
+
+    // Post Identity
+    title: v.string(),
+    slug: v.string(),
+
+    // SEO Metadata
+    metaTitle: v.optional(v.string()),
+    metaDescription: v.optional(v.string()),
+
+    // Content
+    topicDescription: v.optional(v.string()),
+    htmlContent: v.string(), // TipTap HTML (editable version)
+    markdownContent: v.string(), // Generated from HTML (read-only export version)
+    aiOutputContent: v.optional(v.string()), // AI Markdown output
+
+    // Generation Status Enum
+    generationStatus: v.union(
+      v.literal("initialized"),
+      v.literal("gathering_information"),
+      v.literal("outlining"),
+      v.literal("generating_content"),
+      v.literal("done"),
+      v.literal("failed")
+    ),
+
+    // Generation Settings
+    lengthInWords: v.number(),
+    toneOfVoice: v.string(), // e.g., "professional", "casual", "technical"
+    pointOfView: v.string(), // e.g., "first-person", "third-person"
+    targetAudience: v.optional(v.string()),
+    language: v.string(), // ISO 639-1 code (e.g., "en", "es", "de")
+    creativity: v.string(), // e.g., "low", "medium", "high"
+
+    // Additional Settings
+    importantNotes: v.optional(v.string()),
+    includeTables: v.boolean(),
+    includeBulletPoints: v.boolean(),
+    includeQuotes: v.boolean(),
+    dontUseEmDashes: v.boolean(), // Reduce AI-like writing
+    inlineSources: v.boolean(), // Inline vs. end section sources
+
+    // Timestamps
+    publishedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_blog", ["blogId"])
+    .index("by_user", ["userId"])
+    .index("by_generation_status", ["generationStatus"])
+    .index("by_slug", ["slug"])
+    .index("by_blog_and_slug", ["blogId", "slug"]),
+
+  // Post Keywords (Many-to-Many normalized)
+  postKeywords: defineTable({
+    postId: v.id("blogPosts"),
+    keyword: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_post", ["postId"])
+    .index("by_keyword", ["keyword"]),
+
+  // Post Outline (Hierarchical Structure)
+  postOutlineItems: defineTable({
+    postId: v.id("blogPosts"),
+    heading: v.string(),
+    level: v.number(), // 1 for H1, 2 for H2, etc.
+    order: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_post", ["postId"])
+    .index("by_post_and_order", ["postId", "order"]),
+
+  // Post Sources (References)
+  postSources: defineTable({
+    postId: v.id("blogPosts"),
+    url: v.string(),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    order: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_post", ["postId"])
+    .index("by_post_and_order", ["postId", "order"]),
+
+  // Post Input Documents (PDFs, text files uploaded as input for generation)
+  postInputDocuments: defineTable({
+    postId: v.id("blogPosts"),
+    storageId: v.id("_storage"),
+    fileName: v.string(),
+    fileType: v.string(), // MIME type (e.g., "application/pdf", "text/plain")
+    fileSize: v.number(), // bytes
+    createdAt: v.number(),
+  })
+    .index("by_post", ["postId"])
+    .index("by_storage", ["storageId"]),
+
+  // Post Attachments (Output images, assets generated/used in the post)
+  postAttachments: defineTable({
+    postId: v.id("blogPosts"),
+    storageId: v.id("_storage"),
+    fileName: v.string(),
+    fileType: v.string(), // MIME type
+    fileSize: v.number(), // bytes
+    altText: v.optional(v.string()), // Alt text for images (accessibility & SEO)
+    caption: v.optional(v.string()), // Image caption
+    url: v.optional(v.string()), // Public URL if applicable
+    createdAt: v.number(),
+  })
+    .index("by_post", ["postId"])
+    .index("by_storage", ["storageId"]),
+
+  // Post Components (Chart, Video, etc. data)
+  postComponents: defineTable({
+    postId: v.id("blogPosts"),
+    componentType: v.string(), // "chart", "video", "embed", "interactive"
+    componentData: v.string(), // JSON string containing component configuration
+    order: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_post", ["postId"])
+    .index("by_post_and_order", ["postId", "order"]),
+
+  // Usage Tracking (Credits, Tokens, Billing)
+  usage: defineTable({
+    userId: v.string(),
+    externalId: v.optional(v.string()), // Autumn payment processor ID or similar
+    operationType: v.string(), // e.g., "research", "content_generation", "outline_creation"
+    status: v.union(
+      v.literal("pending"),
+      v.literal("completed"),
+      v.literal("failed")
+    ),
+    creditsUsed: v.number(),
+    tokensUsed: v.optional(v.number()),
+    modelName: v.optional(v.string()), // e.g., "Firecrawl REST API", "Google Document AI", "Vertex AI Search", "Google GenAI Grounded Generation API", "Google GenAI Ranking API"
+    metadata: v.optional(v.string()), // JSON string for additional context
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_status", ["status"])
+    .index("by_external_id", ["externalId"])
+    .index("by_user_and_created", ["userId", "createdAt"]),
 });
