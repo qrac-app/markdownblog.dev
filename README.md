@@ -16,6 +16,7 @@ erDiagram
     blogPosts ||--o{ postInputDocuments : has
     blogPosts ||--o{ postAttachments : includes
     blogPosts ||--o{ postComponents : contains
+    blogPosts ||--o{ postShareAccess : shared_with
     
     apiKeys {
         id Id PK
@@ -88,6 +89,8 @@ erDiagram
         includeQuotes boolean
         dontUseEmDashes boolean
         inlineSources boolean
+        sharePassword string
+        shareExpirationDate number
         publishedAt number
         createdAt number
         updatedAt number
@@ -148,6 +151,13 @@ erDiagram
         componentType string
         componentData string
         order number
+        createdAt number
+    }
+    
+    postShareAccess {
+        id Id PK
+        postId Id FK
+        userId string
         createdAt number
     }
     

@@ -1,10 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-// The schema is entirely optional.
-// You can delete this file (schema.ts) and the
-// app will continue to work.
-// The schema provides more precise TypeScript types.
 export default defineSchema({
   numbers: defineTable({
     value: v.number(),
@@ -31,15 +27,13 @@ export default defineSchema({
     url: v.optional(v.string()), // Website URL for Firecrawl scraping
     createdAt: v.number(),
     updatedAt: v.number(),
-  })
-    .index("by_user", ["userId"]),
+  }).index("by_user", ["userId"]),
 
   projectKeywords: defineTable({
     projectId: v.id("projects"),
     keyword: v.string(),
     createdAt: v.number(),
-  })
-    .index("by_project", ["projectId"]),
+  }).index("by_project", ["projectId"]),
 
   // Blog (Major Topic) Management
   blogs: defineTable({
@@ -48,8 +42,7 @@ export default defineSchema({
     description: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
-  })
-    .index("by_project", ["projectId"]),
+  }).index("by_project", ["projectId"]),
 
   blogGuidelines: defineTable({
     blogId: v.id("blogs"),
@@ -106,6 +99,10 @@ export default defineSchema({
     includeQuotes: v.boolean(),
     dontUseEmDashes: v.boolean(), // Reduce AI-like writing
     inlineSources: v.boolean(), // Inline vs. end section sources
+
+    // Sharing Settings
+    sharePassword: v.optional(v.string()), // Hashed password for preview access
+    shareExpirationDate: v.optional(v.number()), // Unix timestamp when share expires
 
     // Timestamps
     publishedAt: v.optional(v.number()),
@@ -187,6 +184,16 @@ export default defineSchema({
   })
     .index("by_post", ["postId"])
     .index("by_post_and_order", ["postId", "order"]),
+
+  // Post Share Access List (Users who can view shared preview)
+  postShareAccess: defineTable({
+    postId: v.id("blogPosts"),
+    userId: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_post", ["postId"])
+    .index("by_user", ["userId"])
+    .index("by_post_and_user", ["postId", "userId"]),
 
   // Usage Tracking (Credits, Tokens, Billing)
   usage: defineTable({
