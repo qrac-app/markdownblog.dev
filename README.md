@@ -4,9 +4,6 @@
 
 ```mermaid
 erDiagram
-    users ||--o{ projects : creates
-    users ||--o{ apiKeys : owns
-    
     projects ||--o{ blogs : contains
     projects ||--o{ projectKeywords : has
     
@@ -16,22 +13,24 @@ erDiagram
     blogPosts ||--o{ postKeywords : tagged_with
     blogPosts ||--o{ postOutlineItems : has
     blogPosts ||--o{ postSources : references
+    blogPosts ||--o{ postInputDocuments : has
     blogPosts ||--o{ postAttachments : includes
-    blogPosts ||--o{ postModels : uses
     blogPosts ||--o{ postComponents : contains
-    blogPosts ||--o{ postExports : exported_to
     
-    users {
+    apiKeys {
         id Id PK
-        email string
+        userId string
+        keyHash string
         name string
+        lastUsedAt number
+        expiresAt number
         createdAt number
         updatedAt number
     }
     
     projects {
         id Id PK
-        userId Id FK
+        userId string
         title string
         description string
         url string
@@ -68,7 +67,7 @@ erDiagram
     blogPosts {
         id Id PK
         blogId Id FK
-        userId Id FK
+        userId string
         title string
         slug string
         metaTitle string
@@ -76,7 +75,7 @@ erDiagram
         topicDescription string
         htmlContent string
         markdownContent string
-        status string
+        generationStatus string
         lengthInWords number
         toneOfVoice string
         pointOfView string
@@ -120,6 +119,16 @@ erDiagram
         createdAt number
     }
     
+    postInputDocuments {
+        id Id PK
+        postId Id FK
+        storageId Id
+        fileName string
+        fileType string
+        fileSize number
+        createdAt number
+    }
+    
     postAttachments {
         id Id PK
         postId Id FK
@@ -127,16 +136,9 @@ erDiagram
         fileName string
         fileType string
         fileSize number
+        altText string
+        caption string
         url string
-        createdAt number
-    }
-    
-    postModels {
-        id Id PK
-        postId Id FK
-        modelName string
-        purpose string
-        tokensUsed number
         createdAt number
     }
     
@@ -149,23 +151,16 @@ erDiagram
         createdAt number
     }
     
-    postExports {
+    usage {
         id Id PK
-        postId Id FK
-        exportType string
-        destination string
+        userId string
+        externalId string
+        operationType string
         status string
-        exportedAt number
-        createdAt number
-    }
-    
-    apiKeys {
-        id Id PK
-        userId Id FK
-        keyHash string
-        name string
-        lastUsedAt number
-        expiresAt number
+        creditsUsed number
+        tokensUsed number
+        modelName string
+        metadata string
         createdAt number
     }
 ```
