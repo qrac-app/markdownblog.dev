@@ -15,6 +15,8 @@ import { getCookie, getRequest } from '@tanstack/react-start/server'
 import { ConvexBetterAuthProvider } from '@convex-dev/better-auth/react'
 import { fetchSession, getCookieName } from '@convex-dev/better-auth/react-start'
 import { authClient } from '~/lib/auth-client'
+import { ThemeProvider } from "~/components/provider/theme-provider"
+import { Toaster } from "~/components/ui/sonner"
 
 // Get auth information for SSR using available cookies
 const fetchAuth = createServerFn({ method: 'GET' }).handler(async () => {
@@ -96,14 +98,16 @@ function RootComponent() {
   const context = useRouteContext({ from: Route.id })
 
   return (
-    <ConvexBetterAuthProvider
-      client={context.convexClient}
-      authClient={authClient}
-    >
-      <RootDocument>
-        <Outlet />
-      </RootDocument>
-    </ConvexBetterAuthProvider>
+    <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+      <ConvexBetterAuthProvider
+        client={context.convexClient}
+        authClient={authClient}
+      >
+        <RootDocument>
+          <Outlet />
+        </RootDocument>
+      </ConvexBetterAuthProvider>
+    </ThemeProvider>
   )
 }
 
@@ -111,10 +115,36 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html>
       <head>
+        {/* Pre-hydration theme script to reduce flicker */}
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `(() => {
+              try {
+                var storageKey = 'vite-ui-theme';
+                var defaultTheme = 'dark';
+                var stored = null;
+                try { stored = localStorage.getItem(storageKey); } catch (_) {}
+                var theme = stored || defaultTheme;
+                var root = document.documentElement;
+                root.classList.remove('light','dark');
+                if (theme === 'system') {
+                  var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                  root.classList.add(prefersDark ? 'dark' : 'light');
+                } else if (theme === 'dark' || theme === 'light') {
+                  root.classList.add(theme);
+                } else {
+                  root.classList.add(defaultTheme);
+                }
+              } catch (_) {}
+            })();`,
+          }}
+        />
         <HeadContent />
       </head>
       <body>
         {children}
+        <Toaster richColors />
         <Scripts />
       </body>
     </html>

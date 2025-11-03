@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+// https://docs.convex.dev/database/schemas
 export default defineSchema({
   // API Keys for REST API Access
   apiKeys: defineTable({

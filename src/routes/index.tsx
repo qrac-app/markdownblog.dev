@@ -1,58 +1,33 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { useMutation } from 'convex/react'
-import { useSuspenseQuery } from '@tanstack/react-query'
-import { convexQuery } from '@convex-dev/react-query'
-import { api } from '../../convex/_generated/api'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { Button } from '~/components/ui/button'
 
 export const Route = createFileRoute('/')({
-  component: Home,
+  component: Landing,
 })
 
-function Home() {
-  const {
-    data: { viewer, numbers },
-  } = useSuspenseQuery(convexQuery(api.myFunctions.listNumbers, { count: 10 }))
-
-  const addNumber = useMutation(api.myFunctions.addNumber)
-
+function Landing() {
   return (
-    <main>
-      <p>Welcome {viewer ?? 'Anonymous'}!</p>
-      <Button
-        onClick={() => {
-          void addNumber({ value: Math.floor(Math.random() * 10) })
-        }}
-      >
-        Add a random number
-      </Button>
-      <p>
-        Numbers:{' '}
-        {numbers.length === 0 ? 'Click the button!' : numbers.join(', ')}
-      </p>
-      <p>
-        Edit{' '}
-        <code>
-          convex/myFunctions.ts
-        </code>{' '}
-        to change your backend
-      </p>
-      <p>
-        Edit{' '}
-        <code>
-          src/routes/index.tsx
-        </code>{' '}
-        to change your frontend
-      </p>
-      <p>
-        Open{' '}
-        <Link
-          to="/anotherPage"
-        >
-          another page
-        </Link>{' '}
-        to send an action.
-      </p>
+    <main className="min-h-screen bg-background text-foreground">
+      <section className="mx-auto max-w-3xl py-24 px-4 text-center space-y-6">
+        <h1 className="text-3xl font-bold tracking-tight">Markdown Blog</h1>
+        <p className="text-muted-foreground">
+          Generate and manage SEO-ready blog content for your projects.
+        </p>
+        <div className="flex flex-wrap gap-3 justify-center">
+          <Button asChild>
+            <Link to="/sign-in">Sign in</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to="/sign-up">Create account</Link>
+          </Button>
+          <Button variant="ghost" asChild>
+            <Link to="/pricing">Pricing</Link>
+          </Button>
+          <Button variant="secondary" asChild>
+            <Link to="/dashboard">Go to dashboard</Link>
+          </Button>
+        </div>
+      </section>
     </main>
   )
 }

@@ -4,11 +4,13 @@ import { components } from "./_generated/api";
 import { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { betterAuth } from "better-auth";
+import { passkey } from "better-auth/plugins/passkey"
 
 const siteUrl = process.env.SITE_URL!;
 
 // https://convex-better-auth.netlify.app/framework-guides/tanstack-start
 // https://convex-better-auth.netlify.app/basic-usage
+// https://www.better-auth.com/docs/integrations/tanstack (check if not working)
 export const authComponent = createClient<DataModel>(components.betterAuth);
 
 export const createAuth = (
@@ -26,9 +28,51 @@ export const createAuth = (
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: false,
+      async sendResetPassword(data, request) {
+        // Send an email to the user with a link to reset their password
+      },
+    },
+    socialProviders: {
+      github: {
+        clientId: process.env.GITHUB_CLIENT_ID!,
+        clientSecret: process.env.GITHUB_CLIENT_SECRET!
+      },
+      /* google: {
+        clientId: process.env.GOOGLE_CLIENT_ID!,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET!
+      },
+      twitter: {
+        clientId: process.env.TWITTER_CLIENT_ID!,
+        clientSecret: process.env.TWITTER_CLIENT_SECRET!
+      },
+      linkedin: {
+        clientId: process.env.LINKEDIN_CLIENT_ID!,
+        clientSecret: process.env.LINKEDIN_CLIENT_SECRET!
+      },
+      gitlab: {
+        clientId: process.env.GITLAB_CLIENT_ID!,
+        clientSecret: process.env.GITLAB_CLIENT_SECRET!
+      },
+      apple: {
+        clientId: process.env.APPLE_CLIENT_ID!,
+        clientSecret: process.env.APPLE_CLIENT_SECRET!
+      },
+      microsoft: {
+        clientId: process.env.MICROSOFT_CLIENT_ID!,
+        clientSecret: process.env.MICROSOFT_CLIENT_SECRET!
+      },
+      discord: {
+        clientId: process.env.DISCORD_CLIENT_ID!,
+        clientSecret: process.env.DISCORD_CLIENT_SECRET!
+      },
+      facebook: {
+        clientId: process.env.FACEBOOK_CLIENT_ID!,
+        clientSecret: process.env.FACEBOOK_CLIENT_SECRET!
+      } */
     },
     plugins: [
       convex(),
+      passkey(),
     ],
   });
 };
