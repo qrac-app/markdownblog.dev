@@ -3,6 +3,7 @@
 import type { JSX, SVGProps } from "react"
 import * as React from "react"
 type Icon = (props: SVGProps<SVGSVGElement>) => JSX.Element
+import { Link } from "@tanstack/react-router"
 
 import {
   SidebarGroup,
@@ -29,10 +30,10 @@ export function NavSecondary({
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton asChild>
-                <a href={item.url}>
+                <Link to={item.url}>
                   <item.icon />
                   <span>{item.title}</span>
-                </a>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}

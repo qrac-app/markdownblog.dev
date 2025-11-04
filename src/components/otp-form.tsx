@@ -47,7 +47,7 @@ export function OTPForm({ ...props }: React.ComponentProps<typeof Card>) {
             <FieldGroup>
               <Button type="submit">Verify</Button>
               <FieldDescription className="text-center">
-                Didn&apos;t receive the code? <a href="#">Resend</a>
+                Didn&apos;t receive the code?{" "}<span className="underline">Resend</span>
               </FieldDescription>
             </FieldGroup>
           </FieldGroup>

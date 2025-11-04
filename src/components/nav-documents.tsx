@@ -5,6 +5,7 @@ import IconFolder from "~icons/tabler/folder"
 import IconShare3 from "~icons/tabler/share-3"
 import IconTrash from "~icons/tabler/trash"
 import type { JSX, SVGProps } from "react"
+import { Link } from "@tanstack/react-router"
 
 type Icon = (props: SVGProps<SVGSVGElement>) => JSX.Element
 
@@ -43,10 +44,10 @@ export function NavDocuments({
         {items.map((item) => (
           <SidebarMenuItem key={item.name}>
             <SidebarMenuButton asChild>
-              <a href={item.url}>
+              <Link to={item.url}>
                 <item.icon />
                 <span>{item.name}</span>
-              </a>
+              </Link>
             </SidebarMenuButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
