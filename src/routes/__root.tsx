@@ -8,27 +8,13 @@ import {
 import * as React from 'react'
 import type { QueryClient } from '@tanstack/react-query'
 import appCss from '@/styles/app.css?url'
-import { createServerFn } from '@tanstack/react-start'
 import { ConvexQueryClient } from '@convex-dev/react-query'
 import { ConvexReactClient } from 'convex/react'
-import { getCookie, getRequest } from '@tanstack/react-start/server'
 import { ConvexBetterAuthProvider } from '@convex-dev/better-auth/react'
-import { fetchSession, getCookieName } from '@convex-dev/better-auth/react-start'
+import { fetchAuth } from "~/server/auth"
 import { authClient } from '~/lib/auth-client'
 import { ThemeProvider } from "~/components/provider/theme-provider"
 import { Toaster } from "~/components/ui/sonner"
-
-// Get auth information for SSR using available cookies
-const fetchAuth = createServerFn({ method: 'GET' }).handler(async () => {
-  const { createAuth } = await import('../../convex/auth')
-  const { session } = await fetchSession(getRequest())
-  const sessionCookieName = getCookieName(createAuth)
-  const token = getCookie(sessionCookieName)
-  return {
-    userId: session?.user.id,
-    token,
-  }
-})
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient

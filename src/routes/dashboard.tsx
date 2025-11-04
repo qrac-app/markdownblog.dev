@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { convexQuery } from "@convex-dev/react-query"
 import { useMutation } from "convex/react"
@@ -22,8 +22,15 @@ import {
   SidebarTrigger,
 } from "~/components/ui/sidebar"
 import { useState } from "react"
+import { fetchAuth } from "~/server/auth"
 
 export const Route = createFileRoute("/dashboard")({
+  beforeLoad: async () => {
+    const { userId } = await fetchAuth()
+    if (!userId) {
+      throw redirect({ to: "/sign-in" })
+    }
+  },
   component: Page,
 })
 

@@ -23,13 +23,14 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "~/components/ui/sidebar"
+import { useSession } from "~/lib/auth-client"
 
 // This is sample data.
 const data = {
   user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
+    name: "name",
+    email: "name@domain.tld",
+    avatar: "/favicon.png",
   },
   teams: [
     {
@@ -155,6 +156,13 @@ const data = {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { data: session } = useSession()
+  const sessionUser = session?.user
+  const user = {
+    name: sessionUser?.name ?? data.user.name,
+    email: sessionUser?.email ?? data.user.email,
+    avatar: (sessionUser?.image as string | undefined) ?? data.user.avatar,
+  }
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -168,7 +176,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavProjects projects={data.projects} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser user={user} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

@@ -24,6 +24,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "~/components/ui/sidebar"
+import { signOut } from "~/lib/auth-client"
+import { useRouter } from "~/hooks/use-router"
 
 export function NavUser({
   user,
@@ -35,6 +37,7 @@ export function NavUser({
   }
 }) {
   const { isMobile } = useSidebar()
+  const { replace } = useRouter()
 
   return (
     <SidebarMenu>
@@ -97,7 +100,21 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={async () => {
+                try {
+                  await signOut({
+                    fetchOptions: {
+                      onSuccess: () => {
+                        // navigation deferred to allow dropdown to unmount cleanly
+                      },
+                    },
+                  })
+                } finally {
+                  setTimeout(() => replace('/'), 0)
+                }
+              }}
+            >
               <LogOut />
               Log out
             </DropdownMenuItem>
