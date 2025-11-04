@@ -131,6 +131,18 @@ export default defineSchema({
     .index("by_project", ["projectId"]) // by_project
     .index("by_project_and_order", ["projectId", "order"]), // by_project_and_order
 
+  // Blog Sources (references specific to a blog)
+  blogSources: defineTable({
+    blogId: v.id("blogs"),
+    url: v.string(),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    order: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_blog", ["blogId"]) // by_blog
+    .index("by_blog_and_order", ["blogId", "order"]), // by_blog_and_order
+
   // Blog Post Management (Core Entity)
   blogPosts: defineTable({
     blogId: v.id("blogs"),

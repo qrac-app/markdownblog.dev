@@ -11,6 +11,7 @@ erDiagram
     blogs ||--o{ blogPosts : contains
     blogs ||--o{ blogGuidelines : has
     blogs ||--o{ blogKeywords : has
+    blogs ||--o{ blogSources : references
     
     blogPosts ||--o{ postKeywords : tagged_with
     blogPosts ||--o{ postOutlineItems : has
@@ -180,6 +181,16 @@ erDiagram
         id Id PK
         postId Id FK
         userId string
+        createdAt number
+    }
+    
+    blogSources {
+        id Id PK
+        blogId Id FK
+        url string
+        title string
+        description string
+        order number
         createdAt number
     }
     
