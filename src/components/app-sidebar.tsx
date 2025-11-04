@@ -27,6 +27,7 @@ import { useSession } from "~/lib/auth-client"
 import { useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import FolderIcon from "~icons/lucide/folder"
+import type { Id } from "../../convex/_generated/dataModel"
 
 // This is sample data for navigation content.
 const data = {
@@ -134,6 +135,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   }
   const projects = useQuery(api.projects.list, {}) || []
   const navProjects = projects.map((p: any) => ({
+    id: p._id as Id<"projects">,
     name: p.title as string,
     url: (p.url as string | undefined) ?? "#",
     icon: FolderIcon,

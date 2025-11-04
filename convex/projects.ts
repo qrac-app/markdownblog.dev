@@ -45,3 +45,25 @@ export const create = mutation({
     return projectId;
   },
 });
+
+export const remove = mutation({
+  args: { id: v.id("projects") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new Error("Not authenticated");
+    }
+
+    const project = await ctx.db.get(args.id);
+    if (!project) {
+      return null;
+    }
+    if (project.userId !== userId) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.delete(args.id);
+    return null;
+  },
+});

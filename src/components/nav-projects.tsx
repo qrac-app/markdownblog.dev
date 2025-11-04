@@ -1,12 +1,16 @@
 "use client"
 
 import FolderIcon from "~icons/lucide/folder"
-import ShareIcon from "~icons/lucide/share"
 import MoreHorizontalIcon from "~icons/lucide/more-horizontal"
 import TrashIcon from "~icons/lucide/trash-2"
-import type { ComponentType } from "react"
-type LucideIcon = ComponentType<{ className?: string }>
+import ExternalLinkIcon from "~icons/lucide/external-link"
+import type { SVGProps, ComponentType } from "react"
+type LucideIcon = ComponentType<SVGProps<SVGSVGElement>>
 
+import { Link, useNavigate, useSearch } from "@tanstack/react-router"
+import { useMutation } from "convex/react"
+import { api } from "../../convex/_generated/api"
+import type { Id } from "../../convex/_generated/dataModel"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,12 +32,16 @@ export function NavProjects({
   projects,
 }: {
   projects: {
+    id: Id<"projects">
     name: string
-    url: string
+    url?: string
     icon: LucideIcon
   }[]
 }) {
   const { isMobile } = useSidebar()
+  const removeProject = useMutation(api.projects.remove)
+  const navigate = useNavigate({ from: "/dashboard" })
+  const dashboardSearch = useSearch({ from: "/dashboard" })
 
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
@@ -42,10 +50,13 @@ export function NavProjects({
         {projects.map((item) => (
           <SidebarMenuItem key={item.name}>
             <SidebarMenuButton asChild>
-              <a href={item.url}>
+              <Link
+                to="/dashboard"
+                search={(prev) => ({ ...prev, projectId: String(item.id) })}
+              >
                 <item.icon />
                 <span>{item.name}</span>
-              </a>
+              </Link>
             </SidebarMenuButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -59,16 +70,32 @@ export function NavProjects({
                 side={isMobile ? "bottom" : "right"}
                 align={isMobile ? "end" : "start"}
               >
-                <DropdownMenuItem>
-                  <FolderIcon className="text-muted-foreground" />
-                  <span>View Project</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <ShareIcon className="text-muted-foreground" />
-                  <span>Share Project</span>
+                <DropdownMenuItem asChild>
+                  <a
+                    href={item.url ?? "#"}
+                    target={item.url ? "_blank" : undefined}
+                    rel={item.url ? "noopener noreferrer" : undefined}
+                  >
+                    <ExternalLinkIcon className="text-muted-foreground" />
+                    <span>View Project</span>
+                  </a>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={async () => {
+                    try {
+                      await removeProject({ id: item.id })
+                      if (dashboardSearch.projectId === String(item.id)) {
+                        navigate({
+                          replace: true,
+                          search: (prev) => ({ ...prev, projectId: undefined }),
+                        })
+                      }
+                    } catch (err) {
+                      console.error(err)
+                    }
+                  }}
+                >
                   <TrashIcon className="text-muted-foreground" />
                   <span>Delete Project</span>
                 </DropdownMenuItem>
