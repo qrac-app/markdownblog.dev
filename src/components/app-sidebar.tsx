@@ -1,16 +1,16 @@
 "use client"
 
 import * as React from "react"
-import AudioWaveform from "~icons/lucide/audio-waveform"
 import BookOpen from "~icons/lucide/book-open"
 import Bot from "~icons/lucide/bot"
-import Command from "~icons/lucide/command"
-import Frame from "~icons/lucide/frame"
-import GalleryVerticalEnd from "~icons/lucide/gallery-vertical-end"
-import Map from "~icons/lucide/map"
-import PieChart from "~icons/lucide/pie-chart"
 import Settings2 from "~icons/lucide/settings-2"
 import SquareTerminal from "~icons/lucide/square-terminal"
+// import AudioWaveform from "~icons/lucide/audio-waveform"
+// import Command from "~icons/lucide/command"
+// import Frame from "~icons/lucide/frame"
+// import GalleryVerticalEnd from "~icons/lucide/gallery-vertical-end"
+// import Map from "~icons/lucide/map"
+// import PieChart from "~icons/lucide/pie-chart"
 
 import { NavMain } from "~/components/nav-main"
 import { NavProjects } from "~/components/nav-projects"
@@ -130,7 +130,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const user = {
     name: sessionUser?.name ?? data.user.name,
     email: sessionUser?.email ?? data.user.email,
-    avatar: (sessionUser?.image as string | undefined) ?? data.user.avatar,
+    avatar: sessionUser?.image ?? data.user.avatar,
   }
   const projects = useQuery(api.projects.list, {}) || []
   const navProjects = projects.map((p: any) => ({

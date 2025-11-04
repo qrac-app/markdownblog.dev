@@ -38,13 +38,13 @@ export function ProjectSwitcher() {
   const { isMobile } = useSidebar()
   const projects = useQuery(api.projects.list, {}) || []
   const createProject = useMutation(api.projects.create)
-  const navigate = useNavigate()
-  const rootSearch = useSearch({ from: "__root__" }) as { projectId?: string }
+  const navigate = useNavigate({ from: "/dashboard" })
+  const dashboardSearch = useSearch({ from: "/dashboard" })
 
-  const [activeProjectId, setActiveProjectId] = React.useState<string | null>(rootSearch.projectId ?? null)
+  const [activeProjectId, setActiveProjectId] = React.useState<string | null>(dashboardSearch.projectId ?? null)
   const activeProject =
     projects.find((p: any) => p._id === activeProjectId) ||
-    projects.find((p: any) => p._id === rootSearch.projectId) ||
+    projects.find((p: any) => p._id === dashboardSearch.projectId) ||
     projects[0] ||
     null
 
@@ -57,24 +57,24 @@ export function ProjectSwitcher() {
 
   React.useEffect(() => {
     // Prefer the projectId from URL if present & valid
-    if (rootSearch.projectId && projects.some((p: any) => p._id === rootSearch.projectId)) {
-      setActiveProjectId(rootSearch.projectId)
+    if (dashboardSearch.projectId && projects.some((p: any) => p._id === dashboardSearch.projectId)) {
+      setActiveProjectId(dashboardSearch.projectId)
       return
     }
 
     // Otherwise, default to first project and reflect to URL
     if (!activeProjectId && projects.length > 0) {
-      const firstId = projects[0]._id as string
+      const firstId = projects[0]._id
       setActiveProjectId(firstId)
       navigate({
         replace: true,
-        search: ((prev: any) => ({
+        search: (prev) => ({
           ...prev,
-          projectId: firstId
-        })) as any
+          projectId: firstId,
+        })
       })
     }
-  }, [projects, activeProjectId, rootSearch.projectId, navigate])
+  }, [projects, activeProjectId, dashboardSearch.projectId, navigate])
 
   async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -105,13 +105,13 @@ export function ProjectSwitcher() {
       setTitle("")
       setDescription("")
       setUrl("")
-      setActiveProjectId(id as string)
+      setActiveProjectId(id)
       navigate({
         replace: true,
-        search: ((prev: any) => ({
+        search: (prev) => ({
           ...prev,
-          projectId: id
-        })) as any
+          projectId: id,
+        })
       })
       setCreateOpen(false)
     } catch (err) {
@@ -159,16 +159,16 @@ export function ProjectSwitcher() {
               )}
               {projects.map((project: any, index: number) => (
                 <DropdownMenuItem
-                  key={project._id as string}
+                  key={project._id}
                   onClick={() => {
-                    const nextId = project._id as string
+                    const nextId = project._id
                     setActiveProjectId(nextId)
                     navigate({
                       replace: true,
-                      search: ((prev: any) => ({
+                      search: (prev) => ({
                         ...prev,
-                        projectId: nextId
-                      })) as any
+                        projectId: nextId,
+                      })
                     })
                   }}
                   className="gap-2 p-2"

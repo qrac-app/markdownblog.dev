@@ -25,6 +25,14 @@ import { useState } from "react"
 import { fetchAuth } from "~/server/auth"
 
 export const Route = createFileRoute("/dashboard")({
+  validateSearch: (search: Record<string, unknown>) => {
+    return {
+      projectId:
+        typeof search?.projectId === 'string' && search.projectId.length > 0
+          ? (search.projectId)
+          : undefined,
+    }
+  },
   beforeLoad: async () => {
     const { userId } = await fetchAuth()
     if (!userId) {
@@ -42,8 +50,8 @@ function Page() {
     convexQuery(api.blogs.list, {})
   )
   const createBlog = useMutation(api.blogs.create)
-  const rootSearch = useSearch({ from: "__root__" }) as { projectId?: string }
-  const selectedProjectId = rootSearch.projectId
+  const dashboardSearch = useSearch({ from: "/dashboard" })
+  const selectedProjectId = dashboardSearch.projectId
   const selectedProject = projects.find((p: any) => p._id === selectedProjectId) || null
 
   const [title, setTitle] = useState("")
@@ -96,11 +104,11 @@ function Page() {
                   <BreadcrumbLink href="#">Dashboard</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
-              <BreadcrumbItem>
-                <BreadcrumbPage>
-                  {selectedProject ? `Blogs: ${selectedProject.title}` : "Blogs"}
-                </BreadcrumbPage>
-              </BreadcrumbItem>
+                <BreadcrumbItem>
+                  <BreadcrumbPage>
+                    {selectedProject ? `Blogs: ${selectedProject.title}` : "Blogs"}
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>

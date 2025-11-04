@@ -21,14 +21,6 @@ export const Route = createRootRouteWithContext<{
   convexClient: ConvexReactClient
   convexQueryClient: ConvexQueryClient
 }>()({
-  validateSearch: (search: Record<string, unknown>) => {
-    return {
-      projectId:
-        typeof search?.projectId === 'string' && search.projectId.length > 0
-          ? (search.projectId as string)
-          : undefined,
-    }
-  },
   head: () => ({
     meta: [
       {
