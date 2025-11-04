@@ -11,7 +11,7 @@ import {
 import { Input } from "~/components/ui/input";
 import { useState } from "react";
 import Loader2 from "~icons/lucide/loader";
-import X from "~icons/lucide/x";
+// import X from "~icons/lucide/x";
 
 import { signUp } from "~/lib/auth-client";
 import { toast } from "sonner";
@@ -21,17 +21,17 @@ import { Link } from "@tanstack/react-router";
 import GithubIcon from "~icons/simple-icons/github";
 
 export default function SignUp() {
-	const [firstName, setFirstName] = useState("");
-	const [lastName, setLastName] = useState("");
+	// const [firstName, setFirstName] = useState("");
+	// const [lastName, setLastName] = useState("");
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [passwordConfirmation, setPasswordConfirmation] = useState("");
-	const [image, setImage] = useState<File | null>(null);
-	const [imagePreview, setImagePreview] = useState<string | null>(null);
+	// const [image, setImage] = useState<File | null>(null);
+	// const [imagePreview, setImagePreview] = useState<string | null>(null);
 	const router = useRouter();
 	const [loading, setLoading] = useState(false);
 
-	const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+	/* const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
 		if (file) {
 			setImage(file);
@@ -41,7 +41,7 @@ export default function SignUp() {
 			};
 			reader.readAsDataURL(file);
 		}
-	};
+	}; */
 
 	return (
 		<Card className="max-w-md mx-auto">
@@ -161,8 +161,8 @@ export default function SignUp() {
 									await signUp.email({
 										email,
 										password,
-										name: `${firstName} ${lastName}`,
-										image: image ? await convertImageToBase64(image) : "",
+										name: `${email}`, // `${firstName} ${lastName}`,
+										image: undefined, // image ? await convertImageToBase64(image) : "",
 										callbackURL: "/dashboard",
 										fetchOptions: {
 											onResponse: () => {
@@ -204,13 +204,4 @@ export default function SignUp() {
 			</CardContent>
 		</Card>
 	);
-}
-
-async function convertImageToBase64(file: File): Promise<string> {
-	return new Promise((resolve, reject) => {
-		const reader = new FileReader();
-		reader.onloadend = () => resolve(reader.result as string);
-		reader.onerror = reject;
-		reader.readAsDataURL(file);
-	});
 }

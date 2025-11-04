@@ -8,10 +8,11 @@ import { useState } from "react";
 import Loader2 from "~icons/lucide/loader";
 import Key from "~icons/lucide/key";
 import { signIn } from "~/lib/auth-client";
-import { cn } from "~/lib/utils";
 import { FieldGroup, Field, FieldLabel, FieldDescription, FieldSeparator } from "~/components/ui/field";
-import GoogleIcon from "~icons/simple-icons/google";
 import GithubIcon from "~icons/simple-icons/github";
+
+/*
+import GoogleIcon from "~icons/simple-icons/google";
 import TwitterIcon from "~icons/simple-icons/twitter";
 import LinkedinIcon from "~icons/simple-icons/linkedin";
 import GitlabIcon from "~icons/simple-icons/gitlab";
@@ -19,6 +20,8 @@ import AppleIcon from "~icons/simple-icons/apple";
 import MicrosoftIcon from "~icons/simple-icons/microsoft";
 import DiscordIcon from "~icons/simple-icons/discord";
 import FacebookIcon from "~icons/simple-icons/facebook";
+*/
+
 import { Link } from "@tanstack/react-router";
 
 export default function SignIn() {
