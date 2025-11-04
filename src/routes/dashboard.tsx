@@ -38,11 +38,13 @@ function Page() {
   const { data: projects } = useSuspenseQuery(
     convexQuery(api.projects.list, {})
   )
-  const createProject = useMutation(api.projects.create)
+  const { data: blogs } = useSuspenseQuery(
+    convexQuery(api.blogs.list, {})
+  )
+  const createBlog = useMutation(api.blogs.create)
 
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
-  const [url, setUrl] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -54,27 +56,20 @@ function Page() {
       setError("Title is required")
       return
     }
-    let normalizedUrl: string | undefined = undefined
-    const candidate = url.trim()
-    if (candidate) {
-      try {
-        const parsed = new URL(candidate)
-        normalizedUrl = parsed.toString()
-      } catch {
-        setError("URL must be a valid URL")
-        return
-      }
+    const firstProject = projects[0]
+    if (!firstProject) {
+      setError("Create a project first to add blogs")
+      return
     }
     setSubmitting(true)
     try {
-      await createProject({
+      await createBlog({
+        projectId: firstProject._id,
         title: trimmedTitle,
         description: description.trim() || undefined,
-        url: normalizedUrl,
       })
       setTitle("")
       setDescription("")
-      setUrl("")
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -100,7 +95,7 @@ function Page() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Projects</BreadcrumbPage>
+                  <BreadcrumbPage>Blogs</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -108,15 +103,15 @@ function Page() {
         </header>
         <div className="flex flex-1 flex-col gap-6 p-4 pt-0">
           <section className="rounded-xl border p-4">
-            <h2 className="text-lg font-semibold">Add Project</h2>
-            <form onSubmit={handleCreate} className="mt-3 grid gap-3 md:grid-cols-3">
+            <h2 className="text-lg font-semibold">Create Blog</h2>
+            <form onSubmit={handleCreate} className="mt-3 grid gap-3 md:grid-cols-2">
               <div className="flex flex-col gap-1">
                 <Label htmlFor="title">Title</Label>
                 <Input
                   id="title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="My Website"
+                  placeholder="My First Blog"
                   required
                 />
               </div>
@@ -129,64 +124,49 @@ function Page() {
                   placeholder="Optional description"
                 />
               </div>
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="url">Website URL</Label>
-                <Input
-                  id="url"
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  placeholder="https://example.com"
-                  type="url"
-                />
-              </div>
-              <div className="md:col-span-3 flex items-center gap-3">
+              <div className="md:col-span-2 flex items-center gap-3">
                 <Button type="submit" disabled={submitting}>
-                  {submitting ? "Creating..." : "Create project"}
+                  {submitting ? "Creating..." : "Create blog"}
                 </Button>
                 {error && <p className="text-destructive text-sm">{error}</p>}
               </div>
+              {projects.length === 0 && (
+                <p className="md:col-span-2 text-muted-foreground text-sm">
+                  No projects yet. Use "Add project" in the sidebar to create one.
+                </p>
+              )}
             </form>
           </section>
 
           <section className="rounded-xl border p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Your Projects</h2>
+              <h2 className="text-lg font-semibold">Your Blogs</h2>
               <p className="text-muted-foreground text-sm">
-                {new Intl.NumberFormat(undefined).format(projects.length)} total
+                {new Intl.NumberFormat(undefined).format(blogs.length)} total
               </p>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {projects.map((project) => (
-                <div key={project._id} className="rounded-lg border p-4">
+              {blogs.map((blog: any) => (
+                <div key={blog._id} className="rounded-lg border p-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-medium">{project.title}</h3>
+                    <h3 className="font-medium">{blog.title}</h3>
                     <span className="text-xs text-muted-foreground">
                       {new Intl.DateTimeFormat(undefined, {
                         year: "numeric",
                         month: "short",
                         day: "2-digit",
-                      }).format(project.createdAt)}
+                      }).format(blog.createdAt)}
                     </span>
                   </div>
-                  {project.description && (
+                  {blog.description && (
                     <p className="mt-2 text-sm text-muted-foreground">
-                      {project.description}
+                      {blog.description}
                     </p>
-                  )}
-                  {project.url && (
-                    <a
-                      href={project.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-2 inline-block text-sm text-primary underline"
-                    >
-                      {project.url}
-                    </a>
                   )}
                 </div>
               ))}
-              {projects.length === 0 && (
-                <p className="text-muted-foreground">No projects yet.</p>
+              {blogs.length === 0 && (
+                <p className="text-muted-foreground">No blogs yet.</p>
               )}
             </div>
           </section>

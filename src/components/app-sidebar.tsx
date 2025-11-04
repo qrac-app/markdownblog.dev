@@ -15,7 +15,7 @@ import SquareTerminal from "~icons/lucide/square-terminal"
 import { NavMain } from "~/components/nav-main"
 import { NavProjects } from "~/components/nav-projects"
 import { NavUser } from "~/components/nav-user"
-import { TeamSwitcher } from "~/components/team-switcher"
+import { ProjectSwitcher } from "~/components/project-switcher"
 import {
   Sidebar,
   SidebarContent,
@@ -24,31 +24,17 @@ import {
   SidebarRail,
 } from "~/components/ui/sidebar"
 import { useSession } from "~/lib/auth-client"
+import { useQuery } from "convex/react"
+import { api } from "../../convex/_generated/api"
+import FolderIcon from "~icons/lucide/folder"
 
-// This is sample data.
+// This is sample data for navigation content.
 const data = {
   user: {
     name: "name",
     email: "name@domain.tld",
     avatar: "/favicon.png",
   },
-  teams: [
-    {
-      name: "Acme Inc",
-      logo: GalleryVerticalEnd,
-      plan: "Enterprise",
-    },
-    {
-      name: "Acme Corp.",
-      logo: AudioWaveform,
-      plan: "Startup",
-    },
-    {
-      name: "Evil Corp.",
-      logo: Command,
-      plan: "Free",
-    },
-  ],
   navMain: [
     {
       title: "Playground",
@@ -136,23 +122,6 @@ const data = {
       ],
     },
   ],
-  projects: [
-    {
-      name: "Design Engineering",
-      url: "#",
-      icon: Frame,
-    },
-    {
-      name: "Sales & Marketing",
-      url: "#",
-      icon: PieChart,
-    },
-    {
-      name: "Travel",
-      url: "#",
-      icon: Map,
-    },
-  ],
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
@@ -163,17 +132,23 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     email: sessionUser?.email ?? data.user.email,
     avatar: (sessionUser?.image as string | undefined) ?? data.user.avatar,
   }
+  const projects = useQuery(api.projects.list, {}) || []
+  const navProjects = projects.map((p: any) => ({
+    name: p.title as string,
+    url: (p.url as string | undefined) ?? "#",
+    icon: FolderIcon,
+  }))
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <TeamSwitcher teams={data.teams} />
+        <ProjectSwitcher />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain.map(item => ({
           ...item,
           icon: item.icon ? React.createElement(item.icon) : undefined,
         }))} />
-        <NavProjects projects={data.projects} />
+        <NavProjects projects={navProjects} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />
