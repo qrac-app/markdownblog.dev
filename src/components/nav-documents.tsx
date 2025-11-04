@@ -1,12 +1,12 @@
 "use client"
 
-import {
-  IconDots,
-  IconFolder,
-  IconShare3,
-  IconTrash,
-  type Icon,
-} from "@tabler/icons-react"
+import IconDots from "~icons/tabler/dots"
+import IconFolder from "~icons/tabler/folder"
+import IconShare3 from "~icons/tabler/share-3"
+import IconTrash from "~icons/tabler/trash"
+import type { JSX, SVGProps } from "react"
+
+type Icon = (props: SVGProps<SVGSVGElement>) => JSX.Element
 
 import {
   DropdownMenu,

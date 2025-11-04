@@ -18,20 +18,18 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import {
-  IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronsLeft,
-  IconChevronsRight,
-  IconCircleCheckFilled,
-  IconDotsVertical,
-  IconGripVertical,
-  IconLayoutColumns,
-  IconLoader,
-  IconPlus,
-  IconTrendingUp,
-} from "@tabler/icons-react"
+import IconChevronDown from "~icons/tabler/chevron-down"
+import IconChevronLeft from "~icons/tabler/chevron-left"
+import IconChevronRight from "~icons/tabler/chevron-right"
+import IconChevronsLeft from "~icons/tabler/chevrons-left"
+import IconChevronsRight from "~icons/tabler/chevrons-right"
+import IconCircleCheckFilled from "~icons/tabler/circle-check-filled"
+import IconDotsVertical from "~icons/tabler/dots-vertical"
+import IconGripVertical from "~icons/tabler/grip-vertical"
+import IconLayoutColumns from "~icons/tabler/layout-columns"
+import IconLoader from "~icons/tabler/loader"
+import IconPlus from "~icons/tabler/plus"
+import IconTrendingUp from "~icons/tabler/trending-up"
 import {
   type ColumnDef,
   type ColumnFiltersState,

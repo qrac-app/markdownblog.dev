@@ -1,4 +1,5 @@
-import { IconTrendingDown, IconTrendingUp } from "@tabler/icons-react"
+import IconTrendingDown from "~icons/tabler/trending-down"
+import IconTrendingUp from "~icons/tabler/trending-up"
 
 import { Badge } from "~/components/ui/badge"
 import {

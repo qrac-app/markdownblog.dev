@@ -1,7 +1,8 @@
 "use client"
 
+import type { JSX, SVGProps } from "react"
 import * as React from "react"
-import { type Icon } from "@tabler/icons-react"
+type Icon = (props: SVGProps<SVGSVGElement>) => JSX.Element
 
 import {
   SidebarGroup,
