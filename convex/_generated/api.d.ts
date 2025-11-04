@@ -17,9 +17,11 @@ import type * as blogs from "../blogs.js";
 import type * as companies from "../companies.js";
 import type * as context from "../context.js";
 import type * as http from "../http.js";
+import type * as inputDocuments from "../inputDocuments.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as projects from "../projects.js";
 import type * as router from "../router.js";
+import type * as sources from "../sources.js";
 import type * as users from "../users.js";
 
 import type {
@@ -46,9 +48,11 @@ declare const fullApi: ApiFromModules<{
   companies: typeof companies;
   context: typeof context;
   http: typeof http;
+  inputDocuments: typeof inputDocuments;
   "lib/crypto": typeof lib_crypto;
   projects: typeof projects;
   router: typeof router;
+  sources: typeof sources;
   users: typeof users;
 }>;
 declare const fullApiWithMounts: typeof fullApi;

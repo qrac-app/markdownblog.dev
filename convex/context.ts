@@ -39,7 +39,12 @@ export const getPostContext = query({
     ),
     sources: v.array(
       v.object({
-        scope: v.union(v.literal("project"), v.literal("post")),
+        scope: v.union(
+          v.literal("company"),
+          v.literal("project"),
+          v.literal("blog"),
+          v.literal("post")
+        ),
         url: v.string(),
         title: v.optional(v.string()),
         description: v.optional(v.string()),
@@ -91,16 +96,30 @@ export const getPostContext = query({
       .order("asc")
       .collect();
 
+    const companySources = await ctx.db
+      .query("sources")
+      .withIndex("by_entityType_and_entityId_and_order", (q) =>
+        q.eq("entityType", "company").eq("entityId", company._id)
+      )
+      .order("asc")
+      .collect();
     const projectSources = await ctx.db
       .query("sources")
-      .withIndex("by_entityType_and_entityId", (q) =>
+      .withIndex("by_entityType_and_entityId_and_order", (q) =>
         q.eq("entityType", "project").eq("entityId", project._id)
+      )
+      .order("asc")
+      .collect();
+    const blogSources = await ctx.db
+      .query("sources")
+      .withIndex("by_entityType_and_entityId_and_order", (q) =>
+        q.eq("entityType", "blog").eq("entityId", blog._id)
       )
       .order("asc")
       .collect();
     const postSources = await ctx.db
       .query("sources")
-      .withIndex("by_entityType_and_entityId", (q) =>
+      .withIndex("by_entityType_and_entityId_and_order", (q) =>
         q.eq("entityType", "post").eq("entityId", post._id)
       )
       .order("asc")
@@ -145,7 +164,9 @@ export const getPostContext = query({
       keywords,
       guidelines: guidelines.map((g) => ({ guidelineType: g.guidelineType, content: g.content, order: g.order })),
       sources: [
+        ...companySources.map((s) => ({ scope: "company" as const, url: s.url, title: s.title, description: s.description, order: s.order })),
         ...projectSources.map((s) => ({ scope: "project" as const, url: s.url, title: s.title, description: s.description, order: s.order })),
+        ...blogSources.map((s) => ({ scope: "blog" as const, url: s.url, title: s.title, description: s.description, order: s.order })),
         ...postSources.map((s) => ({ scope: "post" as const, url: s.url, title: s.title, description: s.description, order: s.order })),
       ],
       preferences: {
