@@ -50,20 +50,21 @@ http.route({
         creativity,
       } = body || {};
 
+      const toneOptions = ["professional", "casual", "technical"] as const;
+      const povOptions = ["first-person", "third-person"] as const;
+      const creativityOptions = ["low", "medium", "high"] as const;
+      const toneSet = new Set<string>(toneOptions as readonly string[]);
+      const povSet = new Set<string>(povOptions as readonly string[]);
+      const creativitySet = new Set<string>(creativityOptions as readonly string[]);
+
       if (
-        !blogId ||
-        typeof blogId !== "string" ||
-        !title ||
-        typeof title !== "string" ||
+        !blogId || typeof blogId !== "string" ||
+        !title || typeof title !== "string" ||
         typeof lengthInWords !== "number" ||
-        !toneOfVoice ||
-        typeof toneOfVoice !== "string" ||
-        !pointOfView ||
-        typeof pointOfView !== "string" ||
-        !language ||
-        typeof language !== "string" ||
-        !creativity ||
-        typeof creativity !== "string"
+        !toneOfVoice || typeof toneOfVoice !== "string" || !toneSet.has(toneOfVoice) ||
+        !pointOfView || typeof pointOfView !== "string" || !povSet.has(pointOfView) ||
+        !language || typeof language !== "string" ||
+        !creativity || typeof creativity !== "string" || !creativitySet.has(creativity)
       ) {
         return new Response(
           JSON.stringify({ error: "Invalid body: required fields missing or wrong types" }),
@@ -77,11 +78,11 @@ http.route({
         title,
         topicDescription,
         lengthInWords,
-        toneOfVoice,
-        pointOfView,
+        toneOfVoice: toneOfVoice as typeof toneOptions[number],
+        pointOfView: pointOfView as typeof povOptions[number],
         targetAudience,
         language,
-        creativity,
+        creativity: creativity as typeof creativityOptions[number],
       });
 
       await ctx.runMutation(internal.apiKeys.touch, { id: key._id });

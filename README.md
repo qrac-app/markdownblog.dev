@@ -11,12 +11,17 @@ erDiagram
     blogs ||--o{ blogPosts : contains
     blogs ||--o{ blogGuidelines : has
     blogs ||--o{ blogKeywords : has
-    blogs ||--o{ blogSources : references
+    companies ||--o{ sources : references
+    projects ||--o{ sources : references
+    blogs ||--o{ sources : references
+    blogPosts ||--o{ sources : references
     
     blogPosts ||--o{ postKeywords : tagged_with
     blogPosts ||--o{ postOutlineItems : has
-    blogPosts ||--o{ postSources : references
-    blogPosts ||--o{ postInputDocuments : has
+    companies ||--o{ inputDocuments : has
+    projects ||--o{ inputDocuments : has
+    blogs ||--o{ inputDocuments : has
+    blogPosts ||--o{ inputDocuments : has
     blogPosts ||--o{ postAttachments : includes
     blogPosts ||--o{ postComponents : contains
     blogPosts ||--o{ postShareAccess : shared_with
@@ -114,6 +119,7 @@ erDiagram
         inlineSources boolean
         sharePassword string
         shareExpirationDate number
+        publicationStatus string
         publishedAt number
         createdAt number
         updatedAt number
@@ -135,20 +141,22 @@ erDiagram
         createdAt number
     }
     
-    postSources {
+    sources {
         id Id PK
-        postId Id FK
+        entityType string
+        entityId Id FK
         url string
         title string
         description string
         order number
         createdAt number
     }
-    
-    postInputDocuments {
+
+    inputDocuments {
         id Id PK
-        postId Id FK
-        storageId Id
+        entityType string
+        entityId Id FK
+        storageId Id FK
         fileName string
         fileType string
         fileSize number
@@ -184,15 +192,6 @@ erDiagram
         createdAt number
     }
     
-    blogSources {
-        id Id PK
-        blogId Id FK
-        url string
-        title string
-        description string
-        order number
-        createdAt number
-    }
     
     usage {
         id Id PK
@@ -248,10 +247,13 @@ npx convex env set XXX_KEY=xxx
     - `topicDescription` (string, optional)
     - `lengthInWords` (number)
     - `toneOfVoice` (string)
+      - Allowed: `professional`, `casual`, `technical`
     - `pointOfView` (string)
+      - Allowed: `first-person`, `third-person`
     - `targetAudience` (string, optional)
-    - `language` (string)
+    - `language` (string, ISO 639-1 e.g. `en`, `es`)
     - `creativity` (string)
+      - Allowed: `low`, `medium`, `high`
   - Response: `{ "postId": "<id>" }`
 
 ### API Keys

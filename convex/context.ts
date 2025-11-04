@@ -92,13 +92,17 @@ export const getPostContext = query({
       .collect();
 
     const projectSources = await ctx.db
-      .query("projectSources")
-      .withIndex("by_project", (q) => q.eq("projectId", project._id))
+      .query("sources")
+      .withIndex("by_entityType_and_entityId", (q) =>
+        q.eq("entityType", "project").eq("entityId", project._id)
+      )
       .order("asc")
       .collect();
     const postSources = await ctx.db
-      .query("postSources")
-      .withIndex("by_post", (q) => q.eq("postId", post._id))
+      .query("sources")
+      .withIndex("by_entityType_and_entityId", (q) =>
+        q.eq("entityType", "post").eq("entityId", post._id)
+      )
       .order("asc")
       .collect();
 

@@ -107,41 +107,30 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_company", ["companyId"]),
 
-  // Company Sources (global brand references)
-  companySources: defineTable({
-    companyId: v.id("companies"),
+  // Unified Sources (references across company, project, blog, post)
+  sources: defineTable({
+    entityType: v.union(
+      v.literal("company"),
+      v.literal("project"),
+      v.literal("blog"),
+      v.literal("post")
+    ),
+    entityId: v.union(
+      v.id("companies"),
+      v.id("projects"),
+      v.id("blogs"),
+      v.id("blogPosts")
+    ),
     url: v.string(),
     title: v.optional(v.string()),
     description: v.optional(v.string()),
     order: v.number(),
     createdAt: v.number(),
   })
-    .index("by_company", ["companyId"]) // by_company
-    .index("by_company_and_order", ["companyId", "order"]), // by_company_and_order
-
-  // Project Sources (references specific to a site/product)
-  projectSources: defineTable({
-    projectId: v.id("projects"),
-    url: v.string(),
-    title: v.optional(v.string()),
-    description: v.optional(v.string()),
-    order: v.number(),
-    createdAt: v.number(),
-  })
-    .index("by_project", ["projectId"]) // by_project
-    .index("by_project_and_order", ["projectId", "order"]), // by_project_and_order
-
-  // Blog Sources (references specific to a blog)
-  blogSources: defineTable({
-    blogId: v.id("blogs"),
-    url: v.string(),
-    title: v.optional(v.string()),
-    description: v.optional(v.string()),
-    order: v.number(),
-    createdAt: v.number(),
-  })
-    .index("by_blog", ["blogId"]) // by_blog
-    .index("by_blog_and_order", ["blogId", "order"]), // by_blog_and_order
+    .index("by_entityType_and_entityId", ["entityType", "entityId"]) // by_entityType_and_entityId
+    .index("by_entityType_and_entityId_and_order", ["entityType", "entityId", "order"]) // by_entityType_and_entityId_and_order
+    .searchIndex("search_title", { searchField: "title", filterFields: ["entityType", "entityId"] })
+    .searchIndex("search_description", { searchField: "description", filterFields: ["entityType", "entityId"] }),
 
   // Blog Post Management (Core Entity)
   blogPosts: defineTable({
@@ -174,11 +163,22 @@ export default defineSchema({
 
     // Generation Settings
     lengthInWords: v.number(),
-    toneOfVoice: v.string(), // e.g., "professional", "casual", "technical"
-    pointOfView: v.string(), // e.g., "first-person", "third-person"
+    toneOfVoice: v.union(
+      v.literal("professional"),
+      v.literal("casual"),
+      v.literal("technical")
+    ),
+    pointOfView: v.union(
+      v.literal("first-person"),
+      v.literal("third-person")
+    ),
     targetAudience: v.optional(v.string()),
     language: v.string(), // ISO 639-1 code (e.g., "en", "es", "de")
-    creativity: v.string(), // e.g., "low", "medium", "high"
+    creativity: v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high")
+    ),
 
     // Additional Settings
     importantNotes: v.optional(v.string()),
@@ -194,6 +194,12 @@ export default defineSchema({
 
     // Timestamps
     publishedAt: v.optional(v.number()),
+    publicationStatus: v.union(
+      v.literal("draft"),
+      v.literal("scheduled"),
+      v.literal("published"),
+      v.literal("archived")
+    ),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -201,7 +207,11 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_generation_status", ["generationStatus"])
     .index("by_slug", ["slug"])
-    .index("by_blog_and_slug", ["blogId", "slug"]),
+    .index("by_blog_and_slug", ["blogId", "slug"])
+    .index("by_publication_status", ["publicationStatus"]) // by_publication_status
+    .index("by_blog_and_created", ["blogId", "createdAt"]) // by_blog_and_created
+    .searchIndex("search_title", { searchField: "title", filterFields: ["blogId", "userId", "generationStatus", "publicationStatus"] })
+    .searchIndex("search_content", { searchField: "markdownContent", filterFields: ["blogId", "userId", "generationStatus", "publicationStatus"] }),
 
   // Post Keywords (Many-to-Many normalized)
   postKeywords: defineTable({
@@ -223,29 +233,28 @@ export default defineSchema({
     .index("by_post", ["postId"])
     .index("by_post_and_order", ["postId", "order"]),
 
-  // Post Sources (References)
-  postSources: defineTable({
-    postId: v.id("blogPosts"),
-    url: v.string(),
-    title: v.optional(v.string()),
-    description: v.optional(v.string()),
-    order: v.number(),
-    createdAt: v.number(),
-  })
-    .index("by_post", ["postId"])
-    .index("by_post_and_order", ["postId", "order"]),
-
-  // Post Input Documents (PDFs, text files uploaded as input for generation)
-  postInputDocuments: defineTable({
-    postId: v.id("blogPosts"),
+  // Input Documents (global stash linked to any entity)
+  inputDocuments: defineTable({
+    entityType: v.union(
+      v.literal("company"),
+      v.literal("project"),
+      v.literal("blog"),
+      v.literal("post")
+    ),
+    entityId: v.union(
+      v.id("companies"),
+      v.id("projects"),
+      v.id("blogs"),
+      v.id("blogPosts")
+    ),
     storageId: v.id("_storage"),
     fileName: v.string(),
     fileType: v.string(), // MIME type (e.g., "application/pdf", "text/plain")
     fileSize: v.number(), // bytes
     createdAt: v.number(),
   })
-    .index("by_post", ["postId"])
-    .index("by_storage", ["storageId"]),
+    .index("by_entityType_and_entityId", ["entityType", "entityId"]) // by_entityType_and_entityId
+    .index("by_storage", ["storageId"]), // by_storage
 
   // Post Attachments (Output images, assets generated/used in the post)
   postAttachments: defineTable({

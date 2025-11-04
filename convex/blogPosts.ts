@@ -45,11 +45,22 @@ export const create = mutation({
     title: v.string(),
     topicDescription: v.optional(v.string()),
     lengthInWords: v.number(),
-    toneOfVoice: v.string(),
-    pointOfView: v.string(),
+    toneOfVoice: v.union(
+      v.literal("professional"),
+      v.literal("casual"),
+      v.literal("technical")
+    ),
+    pointOfView: v.union(
+      v.literal("first-person"),
+      v.literal("third-person")
+    ),
     targetAudience: v.optional(v.string()),
     language: v.string(),
-    creativity: v.string(),
+    creativity: v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high")
+    ),
   },
   returns: v.id("blogPosts"),
   handler: async (ctx, args) => {
@@ -96,6 +107,7 @@ export const create = mutation({
       includeQuotes: false,
       dontUseEmDashes: true,
       inlineSources: false,
+      publicationStatus: "draft",
       createdAt: now,
       updatedAt: now,
     });
@@ -111,11 +123,22 @@ export const createForUser = internalMutation({
     title: v.string(),
     topicDescription: v.optional(v.string()),
     lengthInWords: v.number(),
-    toneOfVoice: v.string(),
-    pointOfView: v.string(),
+    toneOfVoice: v.union(
+      v.literal("professional"),
+      v.literal("casual"),
+      v.literal("technical")
+    ),
+    pointOfView: v.union(
+      v.literal("first-person"),
+      v.literal("third-person")
+    ),
     targetAudience: v.optional(v.string()),
     language: v.string(),
-    creativity: v.string(),
+    creativity: v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high")
+    ),
   },
   returns: v.id("blogPosts"),
   handler: async (ctx, args) => {
@@ -157,6 +180,7 @@ export const createForUser = internalMutation({
       includeQuotes: false,
       dontUseEmDashes: true,
       inlineSources: false,
+      publicationStatus: "draft",
       createdAt: now,
       updatedAt: now,
     });
