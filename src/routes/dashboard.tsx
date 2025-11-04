@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute, redirect, useSearch } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { convexQuery } from "@convex-dev/react-query"
 import { useMutation } from "convex/react"
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/dashboard")({
   beforeLoad: async () => {
     const { userId } = await fetchAuth()
     if (!userId) {
-      throw redirect({ to: "/sign-in" })
+      throw redirect({ to: "/sign-in", search: { projectId: undefined } })
     }
   },
   component: Page,
@@ -42,6 +42,9 @@ function Page() {
     convexQuery(api.blogs.list, {})
   )
   const createBlog = useMutation(api.blogs.create)
+  const rootSearch = useSearch({ from: "__root__" }) as { projectId?: string }
+  const selectedProjectId = rootSearch.projectId
+  const selectedProject = projects.find((p: any) => p._id === selectedProjectId) || null
 
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -56,15 +59,14 @@ function Page() {
       setError("Title is required")
       return
     }
-    const firstProject = projects[0]
-    if (!firstProject) {
-      setError("Create a project first to add blogs")
+    if (!selectedProject) {
+      setError("Select a project first (use the sidebar picker)")
       return
     }
     setSubmitting(true)
     try {
       await createBlog({
-        projectId: firstProject._id,
+        projectId: selectedProject._id,
         title: trimmedTitle,
         description: description.trim() || undefined,
       })
@@ -94,9 +96,11 @@ function Page() {
                   <BreadcrumbLink href="#">Dashboard</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem>
-                  <BreadcrumbPage>Blogs</BreadcrumbPage>
-                </BreadcrumbItem>
+              <BreadcrumbItem>
+                <BreadcrumbPage>
+                  {selectedProject ? `Blogs: ${selectedProject.title}` : "Blogs"}
+                </BreadcrumbPage>
+              </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
@@ -142,11 +146,16 @@ function Page() {
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">Your Blogs</h2>
               <p className="text-muted-foreground text-sm">
-                {new Intl.NumberFormat(undefined).format(blogs.length)} total
+                {new Intl.NumberFormat(undefined).format(
+                  (selectedProjectId
+                    ? blogs.filter((b: any) => b.projectId === selectedProjectId)
+                    : blogs
+                  ).length
+                )} total
               </p>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {blogs.map((blog: any) => (
+              {(selectedProjectId ? blogs.filter((b: any) => b.projectId === selectedProjectId) : blogs).map((blog: any) => (
                 <div key={blog._id} className="rounded-lg border p-4">
                   <div className="flex items-center justify-between">
                     <h3 className="font-medium">{blog.title}</h3>
@@ -165,7 +174,7 @@ function Page() {
                   )}
                 </div>
               ))}
-              {blogs.length === 0 && (
+              {(selectedProjectId ? blogs.filter((b: any) => b.projectId === selectedProjectId).length === 0 : blogs.length === 0) && (
                 <p className="text-muted-foreground">No blogs yet.</p>
               )}
             </div>

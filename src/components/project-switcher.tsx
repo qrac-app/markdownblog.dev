@@ -32,14 +32,21 @@ import {
 import { Button } from "~/components/ui/button"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 
 export function ProjectSwitcher() {
   const { isMobile } = useSidebar()
   const projects = useQuery(api.projects.list, {}) || []
   const createProject = useMutation(api.projects.create)
+  const navigate = useNavigate()
+  const rootSearch = useSearch({ from: "__root__" }) as { projectId?: string }
 
-  const [activeProjectId, setActiveProjectId] = React.useState<string | null>(null)
-  const activeProject = projects.find((p: any) => p._id === activeProjectId) || projects[0] || null
+  const [activeProjectId, setActiveProjectId] = React.useState<string | null>(rootSearch.projectId ?? null)
+  const activeProject =
+    projects.find((p: any) => p._id === activeProjectId) ||
+    projects.find((p: any) => p._id === rootSearch.projectId) ||
+    projects[0] ||
+    null
 
   const [createOpen, setCreateOpen] = React.useState(false)
   const [title, setTitle] = React.useState("")
@@ -49,10 +56,25 @@ export function ProjectSwitcher() {
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
-    if (!activeProjectId && projects.length > 0) {
-      setActiveProjectId(projects[0]._id as string)
+    // Prefer the projectId from URL if present & valid
+    if (rootSearch.projectId && projects.some((p: any) => p._id === rootSearch.projectId)) {
+      setActiveProjectId(rootSearch.projectId)
+      return
     }
-  }, [projects, activeProjectId])
+
+    // Otherwise, default to first project and reflect to URL
+    if (!activeProjectId && projects.length > 0) {
+      const firstId = projects[0]._id as string
+      setActiveProjectId(firstId)
+      navigate({
+        replace: true,
+        search: ((prev: any) => ({
+          ...prev,
+          projectId: firstId
+        })) as any
+      })
+    }
+  }, [projects, activeProjectId, rootSearch.projectId, navigate])
 
   async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -75,7 +97,7 @@ export function ProjectSwitcher() {
     }
     setSubmitting(true)
     try {
-      await createProject({
+      const id = await createProject({
         title: trimmedTitle,
         description: description.trim() || undefined,
         url: normalizedUrl,
@@ -83,6 +105,14 @@ export function ProjectSwitcher() {
       setTitle("")
       setDescription("")
       setUrl("")
+      setActiveProjectId(id as string)
+      navigate({
+        replace: true,
+        search: ((prev: any) => ({
+          ...prev,
+          projectId: id
+        })) as any
+      })
       setCreateOpen(false)
     } catch (err) {
       setError((err as Error).message)
@@ -130,7 +160,17 @@ export function ProjectSwitcher() {
               {projects.map((project: any, index: number) => (
                 <DropdownMenuItem
                   key={project._id as string}
-                  onClick={() => setActiveProjectId(project._id as string)}
+                  onClick={() => {
+                    const nextId = project._id as string
+                    setActiveProjectId(nextId)
+                    navigate({
+                      replace: true,
+                      search: ((prev: any) => ({
+                        ...prev,
+                        projectId: nextId
+                      })) as any
+                    })
+                  }}
                   className="gap-2 p-2"
                 >
                   <div className="flex size-6 items-center justify-center rounded-md border">
