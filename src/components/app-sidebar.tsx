@@ -4,12 +4,11 @@ import * as React from "react"
 import BookOpen from "~icons/lucide/book-open"
 import GalleryVerticalEnd from "~icons/lucide/gallery-vertical-end"
 import Settings2 from "~icons/lucide/settings-2"
-import SquareTerminal from "~icons/lucide/square-terminal"
 
 import { NavMain } from "~/components/nav-main"
 import { NavProjects } from "~/components/nav-projects"
 import { NavUser } from "~/components/nav-user"
-import { ProjectSwitcher } from "~/components/project-switcher"
+import { CompanySwitcher } from "~/components/company-switcher"
 import {
   Sidebar,
   SidebarContent,
@@ -18,10 +17,6 @@ import {
   SidebarRail,
 } from "~/components/ui/sidebar"
 import { useSession } from "~/lib/auth-client"
-import { useQuery } from "convex/react"
-import { api } from "../../convex/_generated/api"
-import FolderIcon from "~icons/lucide/folder"
-import type { Id } from "../../convex/_generated/dataModel"
 
 // This is sample data for navigation content.
 const data = {
@@ -100,24 +95,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     email: sessionUser?.email ?? data.user.email,
     avatar: sessionUser?.image ?? data.user.avatar,
   }
-  const projects = useQuery(api.projects.list, {}) || []
-  const navProjects = projects.map((p: any) => ({
-    id: p._id as Id<"projects">,
-    name: p.title as string,
-    url: (p.url as string | undefined) ?? "#",
-    icon: FolderIcon,
-  }))
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <ProjectSwitcher />
+        <CompanySwitcher />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain.map(item => ({
           ...item,
           icon: item.icon ? React.createElement(item.icon) : undefined,
         }))} />
-        <NavProjects projects={navProjects} />
+        <NavProjects />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />

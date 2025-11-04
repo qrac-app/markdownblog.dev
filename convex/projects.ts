@@ -1,5 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
 export const list = query({
@@ -10,31 +12,46 @@ export const list = query({
       return [];
     }
 
-    const projects = await ctx.db
-      .query("projects")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .order("desc")
-      .collect();
+    const projects: Array<Doc<"projects">> = await ctx.runQuery(
+      internal.access.listAccessibleProjects,
+      {}
+    );
 
+    // Order by most recently created
+    projects.sort((a, b) => b.createdAt - a.createdAt);
     return projects;
   },
 });
 
 export const create = mutation({
   args: {
+    companyId: v.id("companies"),
     title: v.string(),
     description: v.optional(v.string()),
     url: v.optional(v.string()),
   },
+  returns: v.id("projects"),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) {
       throw new Error("Not authenticated");
     }
 
+    // Ensure user is owner/admin of the company
+    const membership = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company_and_user", (q) =>
+        q.eq("companyId", args.companyId).eq("userId", userId)
+      )
+      .unique();
+    if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
+      throw new Error("Unauthorized: need owner or admin role");
+    }
+
     const now = Date.now();
     const projectId = await ctx.db.insert("projects", {
       userId,
+      companyId: args.companyId,
       title: args.title,
       description: args.description,
       url: args.url,
@@ -59,8 +76,15 @@ export const remove = mutation({
     if (!project) {
       return null;
     }
-    if (project.userId !== userId) {
-      throw new Error("Unauthorized");
+
+    const membership = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company_and_user", (q) =>
+        q.eq("companyId", project.companyId).eq("userId", userId)
+      )
+      .unique();
+    if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
+      throw new Error("Unauthorized: need owner or admin role");
     }
 
     await ctx.db.delete(args.id);

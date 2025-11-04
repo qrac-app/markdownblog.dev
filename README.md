@@ -226,3 +226,34 @@ npm run test
 ```bash
 npx convex env set XXX_KEY=xxx
 ```
+
+## REST API
+
+- `POST /api/blogPosts`
+  - Authorization: `Bearer <api_key>`
+  - Body (JSON):
+    - `blogId` (string, Convex id of `blogs`)
+    - `title` (string)
+    - `topicDescription` (string, optional)
+    - `lengthInWords` (number)
+    - `toneOfVoice` (string)
+    - `pointOfView` (string)
+    - `targetAudience` (string, optional)
+    - `language` (string)
+    - `creativity` (string)
+  - Response: `{ "postId": "<id>" }`
+
+### API Keys
+
+- Create an API key via Convex mutation `apiKeys.create`:
+  - Args: `{ name: string, expiresAt?: number }`
+  - Returns: `{ key: string, keyId: Id<"apiKeys"> }`
+  - Stores only a SHA-256 hash server-side; the plaintext key is returned once.
+- Revoke an API key via `apiKeys.revoke`:
+  - Args: `{ id: Id<"apiKeys"> }`
+  - Sets `expiresAt` to now.
+
+### Notes
+
+- The endpoint validates company/project membership via `blogPosts.createForUser`.
+- Slugs are made unique per blog using the `by_blog_and_slug` index.

@@ -33,6 +33,7 @@ import { Button } from "~/components/ui/button"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
 import { useNavigate, useSearch } from "@tanstack/react-router"
+import type { Id } from "../../convex/_generated/dataModel"
 
 export function ProjectSwitcher() {
   const { isMobile } = useSidebar()
@@ -84,6 +85,10 @@ export function ProjectSwitcher() {
       setError("Title is required")
       return
     }
+    if (!dashboardSearch.companyId) {
+      setError("Select a company before creating a project")
+      return
+    }
     let normalizedUrl: string | undefined = undefined
     const candidate = url.trim()
     if (candidate) {
@@ -98,6 +103,7 @@ export function ProjectSwitcher() {
     setSubmitting(true)
     try {
       const id = await createProject({
+        companyId: dashboardSearch.companyId as Id<"companies">,
         title: trimmedTitle,
         description: description.trim() || undefined,
         url: normalizedUrl,

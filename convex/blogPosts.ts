@@ -1,6 +1,25 @@
-import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, internalMutation } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { v } from "convex/values";
+
+async function generateUniqueSlug(ctx: any, blogId: string, baseTitle: string) {
+  const base = baseTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  let candidate = base;
+  let n = 1;
+  while (
+    (await ctx.db
+      .query("blogPosts")
+      .withIndex("by_blog_and_slug", (q: any) => q.eq("blogId", blogId).eq("slug", candidate))
+      .unique())
+  ) {
+    candidate = `${base}-${n++}`;
+  }
+  return candidate;
+}
 
 export const list = query({
   args: {},
@@ -32,21 +51,95 @@ export const create = mutation({
     language: v.string(),
     creativity: v.string(),
   },
+  returns: v.id("blogPosts"),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) {
       throw new Error("Not authenticated");
     }
 
+    // Authorization: must be company member OR project owner
+    const blog = await ctx.db.get(args.blogId);
+    if (!blog) throw new Error("Blog not found");
+    const project = await ctx.db.get(blog.projectId);
+    if (!project) throw new Error("Project not found");
+    const membership = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company_and_user", (q) =>
+        q.eq("companyId", project.companyId).eq("userId", userId)
+      )
+      .unique();
+    if (!membership && project.userId !== userId) {
+      throw new Error("Unauthorized");
+    }
+
     const now = Date.now();
-    const slug = args.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
+    const slug = await generateUniqueSlug(ctx, args.blogId, args.title);
 
     const postId = await ctx.db.insert("blogPosts", {
       blogId: args.blogId,
       userId,
+      title: args.title,
+      slug,
+      topicDescription: args.topicDescription,
+      htmlContent: "",
+      markdownContent: "",
+      generationStatus: "initialized",
+      lengthInWords: args.lengthInWords,
+      toneOfVoice: args.toneOfVoice,
+      pointOfView: args.pointOfView,
+      targetAudience: args.targetAudience,
+      language: args.language,
+      creativity: args.creativity,
+      includeTables: false,
+      includeBulletPoints: true,
+      includeQuotes: false,
+      dontUseEmDashes: true,
+      inlineSources: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    return postId;
+  },
+});
+
+export const createForUser = internalMutation({
+  args: {
+    userId: v.string(),
+    blogId: v.id("blogs"),
+    title: v.string(),
+    topicDescription: v.optional(v.string()),
+    lengthInWords: v.number(),
+    toneOfVoice: v.string(),
+    pointOfView: v.string(),
+    targetAudience: v.optional(v.string()),
+    language: v.string(),
+    creativity: v.string(),
+  },
+  returns: v.id("blogPosts"),
+  handler: async (ctx, args) => {
+    // Authorization: must be company member OR project owner
+    const blog = await ctx.db.get(args.blogId);
+    if (!blog) throw new Error("Blog not found");
+    const project = await ctx.db.get(blog.projectId);
+    if (!project) throw new Error("Project not found");
+    const membership = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company_and_user", (q) =>
+        q.eq("companyId", project.companyId).eq("userId", args.userId)
+      )
+      .unique();
+    if (!membership && project.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    const now = Date.now();
+    const slug = await generateUniqueSlug(ctx, args.blogId, args.title);
+
+    const postId = await ctx.db.insert("blogPosts", {
+      blogId: args.blogId,
+      userId: args.userId,
       title: args.title,
       slug,
       topicDescription: args.topicDescription,

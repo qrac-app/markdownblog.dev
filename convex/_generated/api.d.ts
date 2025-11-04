@@ -8,11 +8,16 @@
  * @module
  */
 
+import type * as access from "../access.js";
+import type * as apiKeys from "../apiKeys.js";
 import type * as auth from "../auth.js";
 import type * as autumn from "../autumn.js";
 import type * as blogPosts from "../blogPosts.js";
 import type * as blogs from "../blogs.js";
+import type * as companies from "../companies.js";
+import type * as context from "../context.js";
 import type * as http from "../http.js";
+import type * as lib_crypto from "../lib/crypto.js";
 import type * as projects from "../projects.js";
 import type * as router from "../router.js";
 import type * as users from "../users.js";
@@ -32,11 +37,16 @@ import type {
  * ```
  */
 declare const fullApi: ApiFromModules<{
+  access: typeof access;
+  apiKeys: typeof apiKeys;
   auth: typeof auth;
   autumn: typeof autumn;
   blogPosts: typeof blogPosts;
   blogs: typeof blogs;
+  companies: typeof companies;
+  context: typeof context;
   http: typeof http;
+  "lib/crypto": typeof lib_crypto;
   projects: typeof projects;
   router: typeof router;
   users: typeof users;

@@ -1,0 +1,158 @@
+import { query } from "./_generated/server";
+import { v } from "convex/values";
+
+export const getPostContext = query({
+  args: { postId: v.id("blogPosts") },
+  returns: v.object({
+    company: v.object({
+      name: v.string(),
+      domain: v.optional(v.string()),
+      website: v.optional(v.string()),
+    }),
+    project: v.object({
+      title: v.string(),
+      url: v.optional(v.string()),
+    }),
+    blog: v.object({
+      title: v.string(),
+      description: v.optional(v.string()),
+    }),
+    post: v.object({
+      title: v.string(),
+      topicDescription: v.optional(v.string()),
+      lengthInWords: v.number(),
+      toneOfVoice: v.string(),
+      pointOfView: v.string(),
+      targetAudience: v.optional(v.string()),
+      language: v.string(),
+      creativity: v.string(),
+      importantNotes: v.optional(v.string()),
+      includeTables: v.boolean(),
+      includeBulletPoints: v.boolean(),
+      includeQuotes: v.boolean(),
+      dontUseEmDashes: v.boolean(),
+      inlineSources: v.boolean(),
+    }),
+    keywords: v.array(v.string()),
+    guidelines: v.array(
+      v.object({ guidelineType: v.string(), content: v.string(), order: v.number() })
+    ),
+    sources: v.array(
+      v.object({
+        scope: v.union(v.literal("project"), v.literal("post")),
+        url: v.string(),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+        order: v.number(),
+      })
+    ),
+    preferences: v.object({
+      language: v.optional(v.string()),
+      toneOfVoice: v.optional(v.string()),
+      pointOfView: v.optional(v.string()),
+      includeTables: v.optional(v.boolean()),
+      includeBulletPoints: v.optional(v.boolean()),
+      includeQuotes: v.optional(v.boolean()),
+      dontUseEmDashes: v.optional(v.boolean()),
+    }),
+  }),
+  handler: async (ctx, args) => {
+    const post = await ctx.db.get(args.postId);
+    if (!post) throw new Error("Post not found");
+    const blog = await ctx.db.get(post.blogId);
+    if (!blog) throw new Error("Blog not found");
+    const project = await ctx.db.get(blog.projectId);
+    if (!project) throw new Error("Project not found");
+    const company = await ctx.db.get(project.companyId);
+    if (!company) throw new Error("Company not found");
+
+    const keywords: string[] = [];
+    const pk = await ctx.db
+      .query("postKeywords")
+      .withIndex("by_post", (q) => q.eq("postId", post._id))
+      .collect();
+    keywords.push(...pk.map((k) => k.keyword));
+
+    const bk = await ctx.db
+      .query("blogKeywords")
+      .withIndex("by_blog", (q) => q.eq("blogId", blog._id))
+      .collect();
+    keywords.push(...bk.map((k) => k.keyword));
+
+    const projK = await ctx.db
+      .query("projectKeywords")
+      .withIndex("by_project", (q) => q.eq("projectId", project._id))
+      .collect();
+    keywords.push(...projK.map((k) => k.keyword));
+
+    const guidelines = await ctx.db
+      .query("blogGuidelines")
+      .withIndex("by_blog", (q) => q.eq("blogId", blog._id))
+      .order("asc")
+      .collect();
+
+    const projectSources = await ctx.db
+      .query("projectSources")
+      .withIndex("by_project", (q) => q.eq("projectId", project._id))
+      .order("asc")
+      .collect();
+    const postSources = await ctx.db
+      .query("postSources")
+      .withIndex("by_post", (q) => q.eq("postId", post._id))
+      .order("asc")
+      .collect();
+
+    const companyPrefs = await ctx.db
+      .query("companyPreferences")
+      .withIndex("by_company", (q) => q.eq("companyId", company._id))
+      .collect();
+    const prefs = companyPrefs[0] ?? {};
+
+    return {
+      company: {
+        name: company.name,
+        domain: company.domain,
+        website: company.website,
+      },
+      project: {
+        title: project.title,
+        url: project.url,
+      },
+      blog: {
+        title: blog.title,
+        description: blog.description,
+      },
+      post: {
+        title: post.title,
+        topicDescription: post.topicDescription,
+        lengthInWords: post.lengthInWords,
+        toneOfVoice: post.toneOfVoice,
+        pointOfView: post.pointOfView,
+        targetAudience: post.targetAudience,
+        language: post.language,
+        creativity: post.creativity,
+        importantNotes: post.importantNotes,
+        includeTables: post.includeTables,
+        includeBulletPoints: post.includeBulletPoints,
+        includeQuotes: post.includeQuotes,
+        dontUseEmDashes: post.dontUseEmDashes,
+        inlineSources: post.inlineSources,
+      },
+      keywords,
+      guidelines: guidelines.map((g) => ({ guidelineType: g.guidelineType, content: g.content, order: g.order })),
+      sources: [
+        ...projectSources.map((s) => ({ scope: "project" as const, url: s.url, title: s.title, description: s.description, order: s.order })),
+        ...postSources.map((s) => ({ scope: "post" as const, url: s.url, title: s.title, description: s.description, order: s.order })),
+      ],
+      preferences: {
+        language: (prefs as any).language,
+        toneOfVoice: (prefs as any).toneOfVoice,
+        pointOfView: (prefs as any).pointOfView,
+        includeTables: (prefs as any).includeTables,
+        includeBulletPoints: (prefs as any).includeBulletPoints,
+        includeQuotes: (prefs as any).includeQuotes,
+        dontUseEmDashes: (prefs as any).dontUseEmDashes,
+      },
+    };
+  },
+});

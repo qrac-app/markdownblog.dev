@@ -32,7 +32,7 @@ export default defineSchema({
   // Project (Website/Brand) Management
   projects: defineTable({
     userId: v.string(),
-    companyId: v.optional(v.id("companies")),
+    companyId: v.id("companies"),
     title: v.string(),
     description: v.optional(v.string()),
     url: v.optional(v.string()), // Website URL for Firecrawl scraping
@@ -76,6 +76,60 @@ export default defineSchema({
   })
     .index("by_blog", ["blogId"])
     .index("by_blog_and_order", ["blogId", "order"]),
+
+  // Company Memberships (RBAC)
+  companyMembers: defineTable({
+    companyId: v.id("companies"),
+    userId: v.string(),
+    role: v.union(
+      v.literal("owner"),
+      v.literal("admin"),
+      v.literal("editor"),
+      v.literal("viewer")
+    ),
+    createdAt: v.number(),
+  })
+    .index("by_company", ["companyId"]) // by_company
+    .index("by_user", ["userId"]) // by_user
+    .index("by_company_and_user", ["companyId", "userId"]), // by_company_and_user
+
+  // Company-level default generation preferences
+  companyPreferences: defineTable({
+    companyId: v.id("companies"),
+    language: v.optional(v.string()),
+    toneOfVoice: v.optional(v.string()),
+    pointOfView: v.optional(v.string()),
+    includeTables: v.optional(v.boolean()),
+    includeBulletPoints: v.optional(v.boolean()),
+    includeQuotes: v.optional(v.boolean()),
+    dontUseEmDashes: v.optional(v.boolean()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_company", ["companyId"]),
+
+  // Company Sources (global brand references)
+  companySources: defineTable({
+    companyId: v.id("companies"),
+    url: v.string(),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    order: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_company", ["companyId"]) // by_company
+    .index("by_company_and_order", ["companyId", "order"]), // by_company_and_order
+
+  // Project Sources (references specific to a site/product)
+  projectSources: defineTable({
+    projectId: v.id("projects"),
+    url: v.string(),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    order: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_project", ["projectId"]) // by_project
+    .index("by_project_and_order", ["projectId", "order"]), // by_project_and_order
 
   // Blog Post Management (Core Entity)
   blogPosts: defineTable({
@@ -237,4 +291,28 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_external_id", ["externalId"])
     .index("by_user_and_created", ["userId", "createdAt"]),
+
+  // Generation Jobs (pipeline tracking)
+  generationJobs: defineTable({
+    postId: v.id("blogPosts"),
+    jobType: v.union(
+      v.literal("outline"),
+      v.literal("research"),
+      v.literal("draft"),
+      v.literal("revise")
+    ),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("running"),
+      v.literal("completed"),
+      v.literal("failed")
+    ),
+    startedAt: v.optional(v.number()),
+    completedAt: v.optional(v.number()),
+    errorMessage: v.optional(v.string()),
+    metadata: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_post", ["postId"]) // by_post
+    .index("by_status", ["status"]), // by_status
 });

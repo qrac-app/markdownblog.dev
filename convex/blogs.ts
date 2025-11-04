@@ -1,5 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
 export const list = query({
@@ -10,10 +12,10 @@ export const list = query({
       return [];
     }
 
-    const projects = await ctx.db
-      .query("projects")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .collect();
+    const projects: Array<Doc<"projects">> = await ctx.runQuery(
+      internal.access.listAccessibleProjects,
+      {}
+    );
 
     const blogs = [];
     for (const project of projects) {
@@ -41,8 +43,17 @@ export const create = mutation({
     }
 
     const project = await ctx.db.get(args.projectId);
-    if (!project || project.userId !== userId) {
-      throw new Error("Project not found or unauthorized");
+    if (!project) {
+      throw new Error("Project not found");
+    }
+    const membership = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company_and_user", (q) =>
+        q.eq("companyId", project.companyId).eq("userId", userId)
+      )
+      .unique();
+    if (!membership && project.userId !== userId) {
+      throw new Error("Unauthorized");
     }
 
     const now = Date.now();
