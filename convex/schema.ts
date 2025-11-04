@@ -3,6 +3,19 @@ import { v } from "convex/values";
 
 // https://docs.convex.dev/database/schemas
 export default defineSchema({
+  // Company Management (top-level context)
+  companies: defineTable({
+    userId: v.string(),
+    name: v.string(),
+    description: v.optional(v.string()),
+    domain: v.optional(v.string()), // Primary domain for brand consistency
+    website: v.optional(v.string()), // Canonical website URL
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_domain", ["domain"]),
+
   // API Keys for REST API Access
   apiKeys: defineTable({
     userId: v.string(),
@@ -19,12 +32,15 @@ export default defineSchema({
   // Project (Website/Brand) Management
   projects: defineTable({
     userId: v.string(),
+    companyId: v.optional(v.id("companies")),
     title: v.string(),
     description: v.optional(v.string()),
     url: v.optional(v.string()), // Website URL for Firecrawl scraping
     createdAt: v.number(),
     updatedAt: v.number(),
-  }).index("by_user", ["userId"]),
+  })
+    .index("by_user", ["userId"])
+    .index("by_company", ["companyId"]),
 
   projectKeywords: defineTable({
     projectId: v.id("projects"),
@@ -40,6 +56,15 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_project", ["projectId"]),
+
+  // Blog Keywords (Many-to-Many normalized)
+  blogKeywords: defineTable({
+    blogId: v.id("blogs"),
+    keyword: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_blog", ["blogId"])
+    .index("by_keyword", ["keyword"]),
 
   blogGuidelines: defineTable({
     blogId: v.id("blogs"),

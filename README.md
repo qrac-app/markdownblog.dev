@@ -4,11 +4,13 @@
 
 ```mermaid
 erDiagram
+    companies ||--o{ projects : owns
     projects ||--o{ blogs : contains
     projects ||--o{ projectKeywords : has
     
     blogs ||--o{ blogPosts : contains
     blogs ||--o{ blogGuidelines : has
+    blogs ||--o{ blogKeywords : has
     
     blogPosts ||--o{ postKeywords : tagged_with
     blogPosts ||--o{ postOutlineItems : has
@@ -29,9 +31,21 @@ erDiagram
         updatedAt number
     }
     
+    companies {
+        id Id PK
+        userId string
+        name string
+        description string
+        domain string
+        website string
+        createdAt number
+        updatedAt number
+    }
+    
     projects {
         id Id PK
         userId string
+        companyId Id
         title string
         description string
         url string
@@ -55,6 +69,13 @@ erDiagram
         updatedAt number
     }
     
+    blogKeywords {
+        id Id PK
+        blogId Id FK
+        keyword string
+        createdAt number
+    }
+    
     blogGuidelines {
         id Id PK
         blogId Id FK
@@ -76,6 +97,7 @@ erDiagram
         topicDescription string
         htmlContent string
         markdownContent string
+        aiOutputContent string
         generationStatus string
         lengthInWords number
         toneOfVoice string

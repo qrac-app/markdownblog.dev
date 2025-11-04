@@ -2,15 +2,9 @@
 
 import * as React from "react"
 import BookOpen from "~icons/lucide/book-open"
-import Bot from "~icons/lucide/bot"
+import GalleryVerticalEnd from "~icons/lucide/gallery-vertical-end"
 import Settings2 from "~icons/lucide/settings-2"
 import SquareTerminal from "~icons/lucide/square-terminal"
-// import AudioWaveform from "~icons/lucide/audio-waveform"
-// import Command from "~icons/lucide/command"
-// import Frame from "~icons/lucide/frame"
-// import GalleryVerticalEnd from "~icons/lucide/gallery-vertical-end"
-// import Map from "~icons/lucide/map"
-// import PieChart from "~icons/lucide/pie-chart"
 
 import { NavMain } from "~/components/nav-main"
 import { NavProjects } from "~/components/nav-projects"
@@ -38,42 +32,27 @@ const data = {
   },
   navMain: [
     {
-      title: "Playground",
+      title: "Dashboard",
       url: "#",
-      icon: SquareTerminal,
+      icon: GalleryVerticalEnd,
       isActive: true,
       items: [
         {
-          title: "History",
-          url: "#",
+          title: "Companies",
+          url: "/dashboard/companies",
         },
         {
-          title: "Starred",
-          url: "#",
+          title: "Projects",
+          url: "/dashboard/projects",
         },
         {
-          title: "Settings",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Models",
-      url: "#",
-      icon: Bot,
-      items: [
-        {
-          title: "Genesis",
-          url: "#",
+          title: "Blogs",
+          url: "/dashboard/blogs",
         },
         {
-          title: "Explorer",
-          url: "#",
-        },
-        {
-          title: "Quantum",
-          url: "#",
-        },
+          title: "Posts",
+          url: "/dashboard/posts",
+        }
       ],
     },
     {
@@ -82,20 +61,12 @@ const data = {
       icon: BookOpen,
       items: [
         {
-          title: "Introduction",
-          url: "#",
-        },
-        {
-          title: "Get Started",
-          url: "#",
-        },
-        {
-          title: "Tutorials",
-          url: "#",
+          title: "REST API",
+          url: "/dashboard/documentation/rest-api",
         },
         {
           title: "Changelog",
-          url: "#",
+          url: "/dashboard/documentation/changelog",
         },
       ],
     },
@@ -105,20 +76,16 @@ const data = {
       icon: Settings2,
       items: [
         {
-          title: "General",
-          url: "#",
+          title: "Account",
+          url: "/dashboard/settings/account",
         },
         {
-          title: "Team",
-          url: "#",
+          title: "Theming",
+          url: "/dashboard/settings/theming",
         },
         {
-          title: "Billing",
-          url: "#",
-        },
-        {
-          title: "Limits",
-          url: "#",
+          title: "Usage & Billing",
+          url: "/dashboard/settings/usage-billing",
         },
       ],
     },
