@@ -54,7 +54,7 @@ export default function SignUp() {
 			<CardContent>
 				<div className="space-y-6">
 					<FieldGroup className="gap-6">
-						<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+						{/* <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 							<Field>
 								<FieldLabel htmlFor="first-name">First name</FieldLabel>
 								<Input
@@ -79,7 +79,7 @@ export default function SignUp() {
 									value={lastName}
 								/>
 							</Field>
-						</div>
+						</div> */}
 
 						<Field>
 							<FieldLabel htmlFor="email">Email</FieldLabel>
@@ -119,7 +119,7 @@ export default function SignUp() {
 							/>
 						</Field>
 
-						<Field>
+						{/* <Field>
 							<FieldLabel htmlFor="image">Profile Image (optional)</FieldLabel>
 							<div className="flex items-end gap-4">
 								{imagePreview && (
@@ -150,7 +150,7 @@ export default function SignUp() {
 									)}
 								</div>
 							</div>
-						</Field>
+						</Field> */}
 
 						<Field>
 							<Button
@@ -193,7 +193,7 @@ export default function SignUp() {
 						<Field>
 							<Button variant="outline" type="button" className="w-full gap-2">
 								<GithubIcon className="w-4 h-4" />
-								Sign up with GitHub
+								<span className="translate-y-px">Sign up with GitHub</span>
 							</Button>
 							<FieldDescription className="px-6 text-center">
 								Already have an account? <Link to="/sign-in">Sign in</Link>

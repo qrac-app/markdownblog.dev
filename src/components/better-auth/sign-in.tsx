@@ -19,6 +19,7 @@ import AppleIcon from "~icons/simple-icons/apple";
 import MicrosoftIcon from "~icons/simple-icons/microsoft";
 import DiscordIcon from "~icons/simple-icons/discord";
 import FacebookIcon from "~icons/simple-icons/facebook";
+import { Link } from "@tanstack/react-router";
 
 export default function SignIn() {
   const [email, setEmail] = useState("");
@@ -76,7 +77,7 @@ export default function SignIn() {
                     setRememberMe(!rememberMe);
                   }}
                 />
-                <label htmlFor="remember">Remember me</label>
+                <label htmlFor="remember" className="translate-y-[1.5px]">Remember me</label>
               </div>
             </Field>
 
@@ -126,28 +127,28 @@ export default function SignIn() {
 
             <FieldSeparator>Or continue with</FieldSeparator>
             <Field>
-              <div> {/*  className={cn("grid w-full gap-2 grid-cols-2 sm:grid-cols-3")} */}
-                <Button
-                  variant="outline"
-                  className="w-full gap-2"
-                  disabled={loading}
-                  onClick={async () => {
-                    setLoading(true);
-                    try {
-                      await signIn.social({
-                        provider: "github",
-                        callbackURL: "/dashboard"
-                      });
-                    } finally {
-                      setLoading(false);
-                    }
-                  }}
-                >
-                  <GithubIcon className="w-4 h-4" />
-                  GitHub
-                </Button>
+              {/*  className={cn("grid w-full gap-2 grid-cols-2 sm:grid-cols-3")} */}
+              <Button
+                variant="outline"
+                className="w-full gap-2"
+                disabled={loading}
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    await signIn.social({
+                      provider: "github",
+                      callbackURL: "/dashboard"
+                    });
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+              >
+                <GithubIcon className="w-4 h-4" />
+                <span className="translate-y-px">Sign in GitHub</span>
+              </Button>
 
-                {/* <Button
+              {/* <Button
                   variant="outline"
                   className="w-full gap-2"
                   disabled={loading}
@@ -306,7 +307,10 @@ export default function SignIn() {
                   <FacebookIcon className="w-4 h-4" />
                   Facebook
                 </Button> */}
-              </div>
+
+              <FieldDescription className="px-6 text-center">
+                No account yet? <Link to="/sign-up">Sign up</Link>
+              </FieldDescription>
             </Field>
           </FieldGroup>
         </form>
