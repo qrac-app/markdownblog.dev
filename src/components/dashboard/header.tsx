@@ -24,13 +24,17 @@ export function DashboardHeader({ projects }: HeaderProps) {
                 <Breadcrumb>
                     <BreadcrumbList>
                         <BreadcrumbItem className="hidden md:block">
-                            <BreadcrumbLink href="#">Dashboard</BreadcrumbLink>
+                        <BreadcrumbItem className="hidden md:block">
+                            <BreadcrumbLink asChild>
+                                <Link to="/dashboard">Dashboard</Link>
+                            </BreadcrumbLink>
                         </BreadcrumbItem>
                         <BreadcrumbSeparator className="hidden md:block" />
                         <BreadcrumbItem>
                             <BreadcrumbPage>
                                 {selectedProject ? `Blogs: ${selectedProject.title}` : "Blogs"}
                             </BreadcrumbPage>
+                        </BreadcrumbItem>
                         </BreadcrumbItem>
                     </BreadcrumbList>
                 </Breadcrumb>
