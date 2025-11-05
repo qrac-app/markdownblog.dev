@@ -5,6 +5,44 @@ import { entityTypeValidator, entityIdValidator } from "./validators"
 import type { Id } from "./_generated/dataModel"
 import { deleteProjectCascade, deleteBlogCascade, deletePostCascade } from "./lib/cascade"
 
+// Pre-mark children slated for deletion to keep deletedSet accurate and avoid false failures.
+async function markProjectChildrenDeleted(
+  ctx: any,
+  projectId: Id<"projects">,
+  deletedSet: Set<string>,
+  asKey: (type: string, id: string) => string
+) {
+  const projBlogs = await ctx.db
+    .query("blogs")
+    .withIndex("by_project", (q: any) => q.eq("projectId", projectId))
+    .collect()
+  for (const blog of projBlogs) {
+    deletedSet.add(asKey("blog", blog._id))
+    const blogPosts = await ctx.db
+      .query("blogPosts")
+      .withIndex("by_blog", (q: any) => q.eq("blogId", blog._id))
+      .collect()
+    for (const post of blogPosts) {
+      deletedSet.add(asKey("post", post._id))
+    }
+  }
+}
+
+async function markBlogChildrenDeleted(
+  ctx: any,
+  blogId: Id<"blogs">,
+  deletedSet: Set<string>,
+  asKey: (type: string, id: string) => string
+) {
+  const blogPosts = await ctx.db
+    .query("blogPosts")
+    .withIndex("by_blog", (q: any) => q.eq("blogId", blogId))
+    .collect()
+  for (const post of blogPosts) {
+    deletedSet.add(asKey("post", post._id))
+  }
+}
+
 export const removeMany = mutation({
   args: {
     items: v.array(
@@ -32,10 +70,6 @@ export const removeMany = mutation({
     const asKey = (type: string, id: string) => `${type}:${id}`
     const deletedSet = new Set<string>()
     const failReasons = new Map<string, string>()
-
-    const selectedKeys = new Set(
-      args.items.map((i) => asKey(i.entityType, i.entityId as string))
-    )
 
     const companies = args.items.filter((i) => i.entityType === "company")
     const projects = args.items.filter((i) => i.entityType === "project")
@@ -67,6 +101,7 @@ export const removeMany = mutation({
           .withIndex("by_company", (q) => q.eq("companyId", companyId))
           .collect()
         for (const proj of companyProjects) {
+          await markProjectChildrenDeleted(ctx, proj._id as Id<"projects">, deletedSet, asKey)
           await deleteProjectCascade(ctx, proj._id as Id<"projects">)
           deletedSet.add(asKey("project", proj._id))
         }
@@ -141,6 +176,8 @@ export const removeMany = mutation({
           continue
         }
 
+        // Pre-mark blogs and posts under this project before cascading deletion.
+        await markProjectChildrenDeleted(ctx, projectId, deletedSet, asKey)
         await deleteProjectCascade(ctx, projectId)
         deletedSet.add(asKey("project", projectId))
       } catch (err) {
@@ -179,6 +216,8 @@ export const removeMany = mutation({
           continue
         }
 
+        // Pre-mark posts under this blog before cascading deletion.
+        await markBlogChildrenDeleted(ctx, blogId, deletedSet, asKey)
         await deleteBlogCascade(ctx, blogId)
         deletedSet.add(asKey("blog", blogId))
       } catch (err) {
