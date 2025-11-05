@@ -336,4 +336,29 @@ export default defineSchema({
   })
     .index("by_post", ["postId"]) // by_post
     .index("by_status", ["status"]), // by_status
+
+  // Per-user preferences for any entity (favorites + order for reordering)
+  entityPreferences: defineTable({
+    userId: v.string(),
+    entityType: v.union(
+      v.literal("company"),
+      v.literal("project"),
+      v.literal("blog"),
+      v.literal("post")
+    ),
+    entityId: v.union(
+      v.id("companies"),
+      v.id("projects"),
+      v.id("blogs"),
+      v.id("blogPosts")
+    ),
+    favorite: v.boolean(),
+    order: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"]) // by_user
+    .index("by_user_and_entityType_and_entityId", ["userId", "entityType", "entityId"]) // by_user_and_entityType_and_entityId
+    .index("by_user_and_order", ["userId", "order"]) // by_user_and_order
+    .index("by_user_and_favorite", ["userId", "favorite"]), // by_user_and_favorite
 });

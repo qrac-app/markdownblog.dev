@@ -23,10 +23,13 @@ import IconChevronLeft from "~icons/tabler/chevron-left"
 import IconChevronRight from "~icons/tabler/chevron-right"
 import IconChevronsLeft from "~icons/tabler/chevrons-left"
 import IconChevronsRight from "~icons/tabler/chevrons-right"
-import IconDotsVertical from "~icons/tabler/dots-vertical"
 import IconGripVertical from "~icons/tabler/grip-vertical"
 import IconLayoutColumns from "~icons/tabler/layout-columns"
 import IconPlus from "~icons/tabler/plus"
+import IconStar from "~icons/tabler/star"
+import IconStarFilled from "~icons/tabler/star-filled"
+import IconTrash from "~icons/tabler/trash"
+import IconPencil from "~icons/tabler/pencil"
 import {
   type ColumnDef,
   type ColumnFiltersState,
@@ -36,7 +39,6 @@ import {
   getFacetedUniqueValues,
   getFilteredRowModel,
   getPaginationRowModel,
-  getSortedRowModel,
   type Row,
   type SortingState,
   useReactTable,
@@ -63,7 +65,6 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu"
 import {
@@ -171,6 +172,7 @@ export function DataTable({
     setData(initialData)
   }, [initialData])
   const [view, setView] = React.useState<"all" | "company" | "project" | "blog" | "post">("all")
+  const [showFavoritesOnly, setShowFavoritesOnly] = React.useState(false)
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({})
@@ -203,9 +205,45 @@ export function DataTable({
     return acc
   }, [data])
 
+  // Load per-user preferences for favorites and ordering
+  const preferences = useQuery(api.preferences.listAll, {}) || []
+  const prefByRowId = React.useMemo(() => {
+    const map: Record<string, { favorite: boolean; order: number }> = {}
+    for (const p of preferences as Array<any>) {
+      map[`${p.entityType}:${p.entityId}`] = {
+        favorite: !!p.favorite,
+        order: typeof p.order === "number" ? p.order : Number.MAX_SAFE_INTEGER,
+      }
+    }
+    return map
+  }, [preferences])
+
+  // Order takes priority, favorites pinned at top; fall back to createdAt
+  const sortedData = React.useMemo(() => {
+    const withMeta = data.map((r) => {
+      const pref = prefByRowId[r.id]
+      return {
+        ...r,
+        __favorite: pref?.favorite ?? false,
+        __order: pref?.order ?? Number.MAX_SAFE_INTEGER,
+      }
+    })
+    withMeta.sort((a: any, b: any) => {
+      if (a.__favorite !== b.__favorite) return a.__favorite ? -1 : 1
+      if (a.__order !== b.__order) return a.__order - b.__order
+      return (a.createdAt || 0) - (b.createdAt || 0)
+    })
+    return withMeta.map(({ __favorite, __order, ...rest }) => rest)
+  }, [data, prefByRowId])
+
+  const tableData = React.useMemo(() => {
+    if (!showFavoritesOnly) return sortedData
+    return sortedData.filter((r) => prefByRowId[r.id]?.favorite)
+  }, [sortedData, showFavoritesOnly, prefByRowId])
+
   const dataIds = React.useMemo<UniqueIdentifier[]>(
-    () => data?.map(({ id }) => id) || [],
-    [data]
+    () => tableData?.map(({ id }) => id) || [],
+    [tableData]
   )
 
   // Mutations for update/remove across entity types
@@ -449,30 +487,42 @@ export function DataTable({
     {
       id: "actions",
       cell: ({ row }) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-              size="icon"
-            >
-              <IconDotsVertical />
-              <span className="sr-only">Open menu</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40">
-            <DropdownMenuItem onClick={() => openEdit(row.original)}>Edit</DropdownMenuItem>
-            <DropdownMenuItem disabled>Favorite</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => openDelete(row.original)}>Delete</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex items-center gap-1 justify-end">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground size-8 hover:bg-transparent"
+            onClick={() => toggleFavorite(row.original)}
+            aria-pressed={!!prefByRowId[row.original.id]?.favorite}
+          >
+            {prefByRowId[row.original.id]?.favorite ? <IconStarFilled /> : <IconStar />}
+            <span className="sr-only">{prefByRowId[row.original.id]?.favorite ? "Unfavorite" : "Favorite"}</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground size-8 hover:bg-transparent"
+            onClick={() => openEdit(row.original)}
+          >
+            <IconPencil />
+            <span className="sr-only">Edit</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground size-8 hover:bg-transparent"
+            onClick={() => openDelete(row.original)}
+          >
+            <IconTrash />
+            <span className="sr-only">Delete</span>
+          </Button>
+        </div>
       ),
     },
   ]
 
   const table = useReactTable({
-    data,
+    data: tableData,
     columns,
     state: {
       sorting,
@@ -491,7 +541,8 @@ export function DataTable({
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
+    // Keep sorting manual so custom order precedence is primary
+    manualSorting: true,
     getFacetedRowModel: getFacetedRowModel(),
     getFacetedUniqueValues: getFacetedUniqueValues(),
   })
@@ -513,6 +564,8 @@ export function DataTable({
   const createProject = useMutation(api.projects.create)
   const createBlog = useMutation(api.blogs.create)
   const createPost = useMutation(api.blogPosts.create)
+  const setFavoriteMutation = useMutation(api.preferences.setFavorite)
+  const reorderMutation = useMutation(api.preferences.reorder)
 
   function openCreateModal(type: "company" | "project" | "blog" | "post") {
     setNewType(type)
@@ -697,12 +750,38 @@ export function DataTable({
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
-    if (active && over && active.id !== over.id) {
-      setData((data) => {
-        const oldIndex = dataIds.indexOf(active.id)
-        const newIndex = dataIds.indexOf(over.id)
-        return arrayMove(data, oldIndex, newIndex)
-      })
+    if (!active || !over) return
+    const activeId = String(active.id)
+    const overId = String(over.id)
+    if (activeId === overId) return
+    const currentVisible = table.getRowModel().rows.map((r) => r.original.id)
+    const oldIndex = currentVisible.indexOf(activeId)
+    const newIndex = currentVisible.indexOf(overId)
+    if (oldIndex < 0 || newIndex < 0) return
+    const newOrderIds = arrayMove(currentVisible, oldIndex, newIndex)
+
+    const existingOrders = newOrderIds
+      .map((id) => prefByRowId[id]?.order)
+      .filter((o) => typeof o === "number" && isFinite(o)) as number[]
+    const base = existingOrders.length ? Math.min(...existingOrders) : 1
+    const items = newOrderIds.map((rowId, idx) => {
+      const { type, id } = parseRowId(rowId)
+      return { entityType: type, entityId: id as any, order: base + idx }
+    })
+    reorderMutation({ items }).catch((err: any) => {
+      console.error(err)
+      toast.error(err?.message || "Failed to reorder")
+    })
+  }
+
+  async function toggleFavorite(row: z.infer<typeof schema>) {
+    const { type, id } = parseRowId(row.id)
+    const current = !!prefByRowId[row.id]?.favorite
+    try {
+      await setFavoriteMutation({ entityType: type as any, entityId: id as any, favorite: !current })
+    } catch (err: any) {
+      console.error(err)
+      toast.error(err?.message || "Failed to toggle favorite")
     }
   }
 
@@ -744,6 +823,16 @@ export function DataTable({
           </TabsTrigger>
         </TabsList>
         <div className="flex items-center gap-2">
+          <Button
+            variant={showFavoritesOnly ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => setShowFavoritesOnly((v) => !v)}
+            aria-pressed={showFavoritesOnly}
+          >
+            {showFavoritesOnly ? <IconStarFilled /> : <IconStar />}
+            <span className="hidden lg:inline">Favorites</span>
+            <span className="lg:hidden">Fav</span>
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">

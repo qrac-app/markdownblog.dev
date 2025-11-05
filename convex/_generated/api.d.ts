@@ -19,6 +19,7 @@ import type * as context from "../context.js";
 import type * as http from "../http.js";
 import type * as inputDocuments from "../inputDocuments.js";
 import type * as lib_crypto from "../lib/crypto.js";
+import type * as preferences from "../preferences.js";
 import type * as projects from "../projects.js";
 import type * as router from "../router.js";
 import type * as sources from "../sources.js";
@@ -50,6 +51,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   inputDocuments: typeof inputDocuments;
   "lib/crypto": typeof lib_crypto;
+  preferences: typeof preferences;
   projects: typeof projects;
   router: typeof router;
   sources: typeof sources;
