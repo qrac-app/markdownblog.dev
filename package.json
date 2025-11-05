@@ -15,7 +15,8 @@
     "test": "vitest",
     "test:once": "vitest run",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:coverage": "vitest run --coverage --coverage.reporter=text"
+    "test:coverage": "vitest run --coverage --coverage.reporter=text",
+    "ui:agent": "npx stagewise@latest"
   },
   "dependencies": {
     "@convex-dev/better-auth": "^0.9.6",

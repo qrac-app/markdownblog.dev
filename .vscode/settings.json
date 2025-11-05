@@ -1,5 +1,13 @@
 {
   "files.associations": {
     "*.css": "postcss"
-  }
+  },
+  "cSpell.words": [
+    "firecrawl",
+    "iconify",
+    "markdownblog",
+    "unplugin",
+    "useautumn",
+    "vaul"
+  ]
 }
