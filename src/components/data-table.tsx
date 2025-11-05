@@ -250,13 +250,10 @@ export function DataTable({
 
   // Mutations for update/remove across entity types
   const updateCompany = useMutation(api.companies.update)
-  const removeCompany = useMutation(api.companies.remove)
   const updateProject = useMutation(api.projects.update)
-  const removeProject = useMutation(api.projects.remove)
   const updateBlog = useMutation(api.blogs.update)
-  const removeBlog = useMutation(api.blogs.remove)
   const updatePost = useMutation(api.blogPosts.update)
-  const removePost = useMutation(api.blogPosts.remove)
+  const batchRemove = useMutation(api.batch.removeMany)
 
   // Edit modal state
   const [editModalOpen, setEditModalOpen] = React.useState(false)
@@ -336,25 +333,23 @@ export function DataTable({
     setBatchDeleteOpen(true)
   }
 
-  async function deleteItemByType(type: "company" | "project" | "blog" | "post", id: string) {
-    if (type === "company") {
-      await removeCompany({ id: id as any })
-    } else if (type === "project") {
-      await removeProject({ id: id as any })
-    } else if (type === "blog") {
-      await removeBlog({ id: id as any })
-    } else if (type === "post") {
-      await removePost({ id: id as any })
-    }
-  }
-
   async function confirmDelete() {
     if (!deleteContext) return
     const { type, id } = deleteContext
     try {
-      await deleteItemByType(type, id)
-      setData((prev) => prev.filter((r) => r.id !== `${type}:${id}`))
-      toast.success("Deleted")
+      // Use batch delete even for single item so cascaded children are removed immediately.
+      const payload = { items: [{ entityType: type as any, entityId: id as any }] }
+      const result = await batchRemove(payload as any)
+      const successes: Array<{ type: string; id: string }> = (result?.deleted || []).map((d: any) => ({ type: d.entityType, id: d.entityId }))
+      const failures: Array<{ type: string; id: string; reason?: any }> = (result?.failed || []).map((f: any) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
+
+      if (successes.length) {
+        setData((prev) => prev.filter((r) => !successes.some((s) => r.id === `${s.type}:${s.id}`)))
+        toast.success(`Deleted ${successes.length} item(s)`) // summary toast
+      }
+      if (failures.length) {
+        toast.error(`Failed to delete ${failures.length} item(s)`) // summary error
+      }
     } catch (err: any) {
       console.error(err)
       toast.error(err?.message || "Failed to delete")
@@ -367,31 +362,15 @@ export function DataTable({
   async function confirmBatchDelete() {
     if (!batchDeleteTargets.length) return
     try {
-      const results = await Promise.allSettled(
-        batchDeleteTargets.map((t) => deleteItemByType(t.type, t.id))
-      )
-      const successes: Array<{ type: string; id: string }> = []
-      const failures: Array<{ type: string; id: string; reason?: any }> = []
-      results.forEach((res, idx) => {
-        const target = batchDeleteTargets[idx]
-        if (res.status === "fulfilled") {
-          successes.push({ type: target.type, id: target.id })
-        } else {
-          failures.push({ type: target.type, id: target.id, reason: res.reason })
-        }
-      })
+      const payload = {
+        items: batchDeleteTargets.map((t) => ({ entityType: t.type as any, entityId: t.id as any })),
+      }
+      const result = await batchRemove(payload as any)
+      const successes: Array<{ type: string; id: string }> = (result?.deleted || []).map((d: any) => ({ type: d.entityType, id: d.entityId }))
+      const failures: Array<{ type: string; id: string; reason?: any }> = (result?.failed || []).map((f: any) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
 
-      if (successes.length) {
-        setData((prev) =>
-          prev.filter(
-            (r) => !successes.some((s) => r.id === `${s.type}:${s.id}`)
-          )
-        )
-        toast.success(`Deleted ${successes.length} item(s)`) // summary toast
-      }
-      if (failures.length) {
-        toast.error(`Failed to delete ${failures.length} item(s)`) // summary error
-      }
+      if (successes.length) toast.success(`Deleted ${successes.length} item(s)`) // summary toast
+      if (failures.length) toast.error(`Failed to delete ${failures.length} item(s)`) // summary error
       // Clear selection
       setRowSelection({})
     } catch (err: any) {

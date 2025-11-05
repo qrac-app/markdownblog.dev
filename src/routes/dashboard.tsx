@@ -5,8 +5,7 @@ import { ChartAreaInteractive } from "~/components/chart-area-interactive"
 import { DataTable } from "~/components/data-table"
 import { SectionCards } from "~/components/section-cards"
 import { useSearch } from "@tanstack/react-router"
-import { useSuspenseQuery } from "@tanstack/react-query"
-import { convexQuery } from "@convex-dev/react-query"
+import { useQuery } from "convex/react"
 import { api } from "convex/_generated/api"
 
 export const Route = createFileRoute("/dashboard")({
@@ -32,21 +31,21 @@ export const Route = createFileRoute("/dashboard")({
 })
 
 function Page() {
-  const { data: companies } = useSuspenseQuery(
-    convexQuery(api.companies.list, {})
-  )
-  const { data: projects } = useSuspenseQuery(
-    convexQuery(api.projects.list, {})
-  )
-  const { data: blogs } = useSuspenseQuery(
-    convexQuery(api.blogs.list, {})
-  )
-  const { data: posts } = useSuspenseQuery(
-    convexQuery(api.blogPosts.list, {})
-  )
+  const companies = useQuery(api.companies.list, {}) || []
+  const projects = useQuery(api.projects.list, {}) || []
+  const blogs = useQuery(api.blogs.list, {}) || []
+  const posts = useQuery(api.blogPosts.list, {}) || []
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const selectedProjectId = dashboardSearch.projectId
   const selectedCompanyId = dashboardSearch.companyId
+
+  // Validate selections against current data; treat invalid ids as undefined
+  const validCompanyId = selectedCompanyId && companies.some((c: any) => c._id === selectedCompanyId)
+    ? selectedCompanyId
+    : undefined
+  const validProjectId = selectedProjectId && projects.some((p: any) => p._id === selectedProjectId)
+    ? selectedProjectId
+    : undefined
 
   const tableRows = ((): Array<{
     id: string
@@ -68,8 +67,8 @@ function Page() {
     }))
 
     const projectRows = projects
-      .filter((p: any) => !selectedCompanyId || p.companyId === selectedCompanyId)
-      .filter((p: any) => !selectedProjectId || p._id === selectedProjectId)
+      .filter((p: any) => !validCompanyId || p.companyId === validCompanyId)
+      .filter((p: any) => !validProjectId || p._id === validProjectId)
       .map((p: any) => ({
         id: byId(`project:${p._id}`),
         type: "project" as const,
@@ -79,7 +78,7 @@ function Page() {
       }))
 
     const blogRows = blogs
-      .filter((b: any) => !selectedProjectId || b.projectId === selectedProjectId)
+      .filter((b: any) => !validProjectId || b.projectId === validProjectId)
       .map((b: any) => {
         const proj = projects.find((p: any) => p._id === b.projectId)
         const compName = proj ? companies.find((c: any) => c._id === proj.companyId)?.name : undefined
@@ -94,13 +93,13 @@ function Page() {
 
     const postRows = posts
       .filter((post: any) => {
-        if (!selectedProjectId && !selectedCompanyId) return true
+        if (!validProjectId && !validCompanyId) return true
         const blog = blogs.find((b: any) => b._id === post.blogId)
         if (!blog) return false
         const proj = projects.find((p: any) => p._id === blog.projectId)
         if (!proj) return false
-        if (selectedProjectId && proj._id !== selectedProjectId) return false
-        if (selectedCompanyId && proj.companyId !== selectedCompanyId) return false
+        if (validProjectId && proj._id !== validProjectId) return false
+        if (validCompanyId && proj.companyId !== validCompanyId) return false
         return true
       })
       .map((post: any) => {
@@ -125,11 +124,11 @@ function Page() {
   // Summary stats for section cards
   const stats = {
     companies: companies.length,
-    projects: selectedCompanyId
-      ? projects.filter((p: any) => p.companyId === selectedCompanyId).length
+    projects: validCompanyId
+      ? projects.filter((p: any) => p.companyId === validCompanyId).length
       : projects.length,
-    blogs: selectedProjectId
-      ? blogs.filter((b: any) => b.projectId === selectedProjectId).length
+    blogs: validProjectId
+      ? blogs.filter((b: any) => b.projectId === validProjectId).length
       : blogs.length,
     posts: posts.length,
   }
@@ -149,10 +148,10 @@ function Page() {
     activityMap[day][key]++
   }
 
-  for (const c of companies) add(toDay(c.createdAt), "companies")
-  for (const p of projects) add(toDay(p.createdAt), "projects")
-  for (const b of blogs) add(toDay(b.createdAt), "blogs")
-  for (const post of posts) add(toDay(post.createdAt), "posts")
+  for (const c of companies) add(toDay(c.createdAt ?? c._creationTime), "companies")
+  for (const p of projects) add(toDay(p.createdAt ?? p._creationTime), "projects")
+  for (const b of blogs) add(toDay(b.createdAt ?? b._creationTime), "blogs")
+  for (const post of posts) add(toDay(post.createdAt ?? post._creationTime), "posts")
 
   // Build a sorted list of dates and pad missing days
   const end = new Date()

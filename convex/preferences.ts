@@ -1,20 +1,7 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-
-const entityTypeValidator = v.union(
-  v.literal("company"),
-  v.literal("project"),
-  v.literal("blog"),
-  v.literal("post")
-);
-
-const entityIdValidator = v.union(
-  v.id("companies"),
-  v.id("projects"),
-  v.id("blogs"),
-  v.id("blogPosts")
-);
+import { entityTypeValidator, entityIdValidator } from "./validators";
 
 export const listAll = query({
   args: {},

@@ -12,6 +12,7 @@ import type * as access from "../access.js";
 import type * as apiKeys from "../apiKeys.js";
 import type * as auth from "../auth.js";
 import type * as autumn from "../autumn.js";
+import type * as batch from "../batch.js";
 import type * as blogPosts from "../blogPosts.js";
 import type * as blogs from "../blogs.js";
 import type * as companies from "../companies.js";
@@ -24,6 +25,7 @@ import type * as projects from "../projects.js";
 import type * as router from "../router.js";
 import type * as sources from "../sources.js";
 import type * as users from "../users.js";
+import type * as validators from "../validators.js";
 
 import type {
   ApiFromModules,
@@ -44,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   apiKeys: typeof apiKeys;
   auth: typeof auth;
   autumn: typeof autumn;
+  batch: typeof batch;
   blogPosts: typeof blogPosts;
   blogs: typeof blogs;
   companies: typeof companies;
@@ -56,6 +59,7 @@ declare const fullApi: ApiFromModules<{
   router: typeof router;
   sources: typeof sources;
   users: typeof users;
+  validators: typeof validators;
 }>;
 declare const fullApiWithMounts: typeof fullApi;
 
