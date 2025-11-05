@@ -2,6 +2,27 @@ import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { entityTypeValidator, entityIdValidator } from "./validators";
+import type { Id } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+
+const entityExists = async (
+  ctx: MutationCtx | QueryCtx,
+  type: "company" | "project" | "blog" | "post",
+  id: Id<"companies"> | Id<"projects"> | Id<"blogs"> | Id<"blogPosts">
+) => {
+  switch (type) {
+    case "company":
+      return (await ctx.db.get(id as Id<"companies">)) !== null;
+    case "project":
+      return (await ctx.db.get(id as Id<"projects">)) !== null;
+    case "blog":
+      return (await ctx.db.get(id as Id<"blogs">)) !== null;
+    case "post":
+      return (await ctx.db.get(id as Id<"blogPosts">)) !== null;
+    default:
+      return false;
+  }
+};
 
 export const listAll = query({
   args: {},
@@ -53,6 +74,8 @@ export const setFavorite = mutation({
     if (existing) {
       await ctx.db.patch(existing._id, { favorite: args.favorite, updatedAt: now });
     } else {
+      const exists = await entityExists(ctx, args.entityType, args.entityId);
+      if (!exists) throw new Error("Entity not found");
       // Place new preference at end of current order range for this user
       const maxPref = await ctx.db
         .query("entityPreferences")
@@ -96,6 +119,8 @@ export const reorder = mutation({
       if (existing) {
         await ctx.db.patch(existing._id, { order: item.order, updatedAt: now });
       } else {
+        const exists = await entityExists(ctx, item.entityType, item.entityId);
+        if (!exists) throw new Error("Entity not found");
         await ctx.db.insert("entityPreferences", {
           userId,
           entityType: item.entityType,

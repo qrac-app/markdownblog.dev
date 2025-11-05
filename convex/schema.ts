@@ -359,6 +359,7 @@ export default defineSchema({
   })
     .index("by_user", ["userId"]) // by_user
     .index("by_user_and_entityType_and_entityId", ["userId", "entityType", "entityId"]) // by_user_and_entityType_and_entityId
+    .index("by_entityType_and_entityId", ["entityType", "entityId"]) // by_entityType_and_entityId
     .index("by_user_and_order", ["userId", "order"]) // by_user_and_order
     .index("by_user_and_favorite", ["userId", "favorite"]), // by_user_and_favorite
 });

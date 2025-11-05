@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { deleteProjectCascade } from "./lib/cascade";
 
 export const list = query({
   args: {},
@@ -86,22 +87,7 @@ export const remove = mutation({
     if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
       throw new Error("Unauthorized: need owner or admin role");
     }
-    // Cascade delete blogs and posts under this project
-    const blogs = await ctx.db
-      .query("blogs")
-      .withIndex("by_project", (q) => q.eq("projectId", args.id))
-      .collect();
-    for (const blog of blogs) {
-      const posts = await ctx.db
-        .query("blogPosts")
-        .withIndex("by_blog", (q) => q.eq("blogId", blog._id))
-        .collect();
-      for (const post of posts) {
-        await ctx.db.delete(post._id);
-      }
-      await ctx.db.delete(blog._id);
-    }
-    await ctx.db.delete(args.id);
+    await deleteProjectCascade(ctx, args.id);
     return null;
   },
 });

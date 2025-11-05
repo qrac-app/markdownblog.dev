@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Doc } from "./_generated/dataModel";
+import { deleteProjectCascade } from "./lib/cascade";
 
 export const list = query({
   args: {},
@@ -144,21 +145,7 @@ export const remove = mutation({
       .collect();
 
     for (const project of projects) {
-      const blogs = await ctx.db
-        .query("blogs")
-        .withIndex("by_project", (q) => q.eq("projectId", project._id))
-        .collect();
-      for (const blog of blogs) {
-        const posts = await ctx.db
-          .query("blogPosts")
-          .withIndex("by_blog", (q) => q.eq("blogId", blog._id))
-          .collect();
-        for (const post of posts) {
-          await ctx.db.delete(post._id);
-        }
-        await ctx.db.delete(blog._id);
-      }
-      await ctx.db.delete(project._id);
+      await deleteProjectCascade(ctx, project._id);
     }
 
     // Remove memberships
@@ -169,6 +156,39 @@ export const remove = mutation({
     for (const m of members) {
       await ctx.db.delete(m._id);
     }
+
+    // Remove company-level documents and sources
+    const companyDocs = await ctx.db
+      .query("inputDocuments")
+      .withIndex("by_entityType_and_entityId", (q) =>
+        q.eq("entityType", "company").eq("entityId", args.id)
+      )
+      .collect();
+    for (const doc of companyDocs) await ctx.db.delete(doc._id);
+
+    const companySources = await ctx.db
+      .query("sources")
+      .withIndex("by_entityType_and_entityId", (q) =>
+        q.eq("entityType", "company").eq("entityId", args.id)
+      )
+      .collect();
+    for (const source of companySources) await ctx.db.delete(source._id);
+
+    // Remove company preferences
+    const companyPrefs = await ctx.db
+      .query("companyPreferences")
+      .withIndex("by_company", (q) => q.eq("companyId", args.id))
+      .collect();
+    for (const pref of companyPrefs) await ctx.db.delete(pref._id);
+
+    // Remove entity-scoped preferences referencing this company
+    const entityPrefs = await ctx.db
+      .query("entityPreferences")
+      .withIndex("by_entityType_and_entityId", (q) =>
+        q.eq("entityType", "company").eq("entityId", args.id)
+      )
+      .collect();
+    for (const pref of entityPrefs) await ctx.db.delete(pref._id);
 
     await ctx.db.delete(args.id);
     return null;

@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { deleteBlogCascade } from "./lib/cascade";
 
 export const list = query({
   args: {},
@@ -127,90 +128,7 @@ export const remove = mutation({
       throw new Error("Unauthorized");
     }
 
-    // Cascade delete blog posts under this blog
-    const posts = await ctx.db
-      .query("blogPosts")
-      .withIndex("by_blog", (q) => q.eq("blogId", args.id))
-      .collect();
-    for (const post of posts) {
-      const postKeywords = await ctx.db
-        .query("postKeywords")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      for (const keyword of postKeywords) await ctx.db.delete(keyword._id);
-
-      const outlines = await ctx.db
-        .query("postOutlineItems")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      for (const outline of outlines) await ctx.db.delete(outline._id);
-
-      const attachments = await ctx.db
-        .query("postAttachments")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      for (const attachment of attachments) await ctx.db.delete(attachment._id);
-
-      const components = await ctx.db
-        .query("postComponents")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      for (const component of components) await ctx.db.delete(component._id);
-
-      const shareAccess = await ctx.db
-        .query("postShareAccess")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      for (const share of shareAccess) await ctx.db.delete(share._id);
-
-      const postDocs = await ctx.db
-        .query("inputDocuments")
-        .withIndex("by_entityType_and_entityId", (q) =>
-          q.eq("entityType", "post").eq("entityId", post._id)
-        )
-        .collect();
-      for (const doc of postDocs) await ctx.db.delete(doc._id);
-
-      const postSources = await ctx.db
-        .query("sources")
-        .withIndex("by_entityType_and_entityId", (q) =>
-          q.eq("entityType", "post").eq("entityId", post._id)
-        )
-        .collect();
-      for (const source of postSources) await ctx.db.delete(source._id);
-
-      await ctx.db.delete(post._id);
-    }
-
-    const blogKeywords = await ctx.db
-      .query("blogKeywords")
-      .withIndex("by_blog", (q) => q.eq("blogId", args.id))
-      .collect();
-    for (const keyword of blogKeywords) await ctx.db.delete(keyword._id);
-
-    const blogGuidelines = await ctx.db
-      .query("blogGuidelines")
-      .withIndex("by_blog", (q) => q.eq("blogId", args.id))
-      .collect();
-    for (const guideline of blogGuidelines) await ctx.db.delete(guideline._id);
-
-    const blogDocs = await ctx.db
-      .query("inputDocuments")
-      .withIndex("by_entityType_and_entityId", (q) =>
-        q.eq("entityType", "blog").eq("entityId", args.id)
-      )
-      .collect();
-    for (const doc of blogDocs) await ctx.db.delete(doc._id);
-
-    const blogSources = await ctx.db
-      .query("sources")
-      .withIndex("by_entityType_and_entityId", (q) =>
-        q.eq("entityType", "blog").eq("entityId", args.id)
-      )
-      .collect();
-    for (const source of blogSources) await ctx.db.delete(source._id);
-
-    await ctx.db.delete(args.id);
+    await deleteBlogCascade(ctx, args.id);
     return null;
   },
 });

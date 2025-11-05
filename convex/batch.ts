@@ -3,6 +3,7 @@ import { v } from "convex/values"
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { entityTypeValidator, entityIdValidator } from "./validators"
 import type { Id } from "./_generated/dataModel"
+import { deleteProjectCascade, deleteBlogCascade, deletePostCascade } from "./lib/cascade"
 
 export const removeMany = mutation({
   args: {
@@ -66,23 +67,7 @@ export const removeMany = mutation({
           .withIndex("by_company", (q) => q.eq("companyId", companyId))
           .collect()
         for (const proj of companyProjects) {
-          const projBlogs = await ctx.db
-            .query("blogs")
-            .withIndex("by_project", (q) => q.eq("projectId", proj._id))
-            .collect()
-          for (const blog of projBlogs) {
-            const blogPosts = await ctx.db
-              .query("blogPosts")
-              .withIndex("by_blog", (q) => q.eq("blogId", blog._id))
-              .collect()
-            for (const post of blogPosts) {
-              await ctx.db.delete(post._id)
-              deletedSet.add(asKey("post", post._id))
-            }
-            await ctx.db.delete(blog._id)
-            deletedSet.add(asKey("blog", blog._id))
-          }
-          await ctx.db.delete(proj._id)
+          await deleteProjectCascade(ctx, proj._id as Id<"projects">)
           deletedSet.add(asKey("project", proj._id))
         }
 
@@ -93,6 +78,37 @@ export const removeMany = mutation({
         for (const m of members) {
           await ctx.db.delete(m._id)
         }
+
+        // Company-scoped cleanup: docs, sources, preferences
+        const companyDocs = await ctx.db
+          .query("inputDocuments")
+          .withIndex("by_entityType_and_entityId", (q) =>
+            q.eq("entityType", "company").eq("entityId", companyId)
+          )
+          .collect()
+        for (const doc of companyDocs) await ctx.db.delete(doc._id)
+
+        const companySources = await ctx.db
+          .query("sources")
+          .withIndex("by_entityType_and_entityId", (q) =>
+            q.eq("entityType", "company").eq("entityId", companyId)
+          )
+          .collect()
+        for (const source of companySources) await ctx.db.delete(source._id)
+
+        const companyPrefs = await ctx.db
+          .query("companyPreferences")
+          .withIndex("by_company", (q) => q.eq("companyId", companyId))
+          .collect()
+        for (const pref of companyPrefs) await ctx.db.delete(pref._id)
+
+        const entityPrefs = await ctx.db
+          .query("entityPreferences")
+          .withIndex("by_entityType_and_entityId", (q) =>
+            q.eq("entityType", "company").eq("entityId", companyId)
+          )
+          .collect()
+        for (const pref of entityPrefs) await ctx.db.delete(pref._id)
 
         await ctx.db.delete(companyId)
         deletedSet.add(asKey("company", companyId))
@@ -125,24 +141,7 @@ export const removeMany = mutation({
           continue
         }
 
-        const projBlogs = await ctx.db
-          .query("blogs")
-          .withIndex("by_project", (q) => q.eq("projectId", projectId))
-          .collect()
-        for (const blog of projBlogs) {
-          const blogPosts = await ctx.db
-            .query("blogPosts")
-            .withIndex("by_blog", (q) => q.eq("blogId", blog._id))
-            .collect()
-          for (const post of blogPosts) {
-            await ctx.db.delete(post._id)
-            deletedSet.add(asKey("post", post._id))
-          }
-          await ctx.db.delete(blog._id)
-          deletedSet.add(asKey("blog", blog._id))
-        }
-
-        await ctx.db.delete(projectId)
+        await deleteProjectCascade(ctx, projectId)
         deletedSet.add(asKey("project", projectId))
       } catch (err) {
         failReasons.set(asKey("project", projectId), (err as any)?.message || "Error")
@@ -180,15 +179,7 @@ export const removeMany = mutation({
           continue
         }
 
-        const blogPosts = await ctx.db
-          .query("blogPosts")
-          .withIndex("by_blog", (q) => q.eq("blogId", blogId))
-          .collect()
-        for (const post of blogPosts) {
-          await ctx.db.delete(post._id)
-          deletedSet.add(asKey("post", post._id))
-        }
-        await ctx.db.delete(blogId)
+        await deleteBlogCascade(ctx, blogId)
         deletedSet.add(asKey("blog", blogId))
       } catch (err) {
         failReasons.set(asKey("blog", blogId), (err as any)?.message || "Error")
@@ -230,7 +221,7 @@ export const removeMany = mutation({
           failReasons.set(asKey("post", postId), "Unauthorized")
           continue
         }
-        await ctx.db.delete(postId)
+        await deletePostCascade(ctx, postId)
         deletedSet.add(asKey("post", postId))
       } catch (err) {
         failReasons.set(asKey("post", postId), (err as any)?.message || "Error")
