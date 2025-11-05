@@ -88,6 +88,10 @@ import {
   TabsList,
   TabsTrigger,
 } from "~/components/ui/tabs"
+import { AddCompanyModal } from "~/components/modals/addCompanyModal"
+import { AddProjectModal } from "~/components/modals/addProjectModal"
+import { AddBlogModal } from "~/components/modals/addBlogModal"
+import { AddPostModal } from "~/components/modals/addPostModal"
 
 export const schema = z.object({
   id: z.string(),
@@ -175,7 +179,7 @@ const columns: ColumnDef<z.infer<typeof schema>>[] = [
     cell: ({ row }) => {
       const parent = row.original.parent
       return (
-        <div className="text-muted-foreground max-w-[20rem] truncate" title={parent ?? ""}>
+        <div className="text-muted-foreground max-w-xs truncate" title={parent ?? ""}>
           {parent ?? "—"}
         </div>
       )
@@ -295,6 +299,16 @@ export function DataTable({
     return acc
   }, [data])
 
+  const companies = React.useMemo(() => {
+    return data.filter((d) => d.type === "company").map(({ id, name }) => ({ id, name }))
+  }, [data])
+  const projects = React.useMemo(() => {
+    return data.filter((d) => d.type === "project").map(({ id, name }) => ({ id, name }))
+  }, [data])
+  const blogs = React.useMemo(() => {
+    return data.filter((d) => d.type === "blog").map(({ id, name }) => ({ id, name }))
+  }, [data])
+
   const dataIds = React.useMemo<UniqueIdentifier[]>(
     () => data?.map(({ id }) => id) || [],
     [data]
@@ -329,6 +343,22 @@ export function DataTable({
     setColumnFilters(view === "all" ? [] : [{ id: "type", value: view }])
     setPagination((p) => ({ ...p, pageIndex: 0 }))
   }, [view])
+
+  const [newType, setNewType] = React.useState<"company" | "project" | "blog" | "post" | null>(null)
+  const [newModalOpen, setNewModalOpen] = React.useState(false)
+
+  function openCreateModal(type: "company" | "project" | "blog" | "post") {
+    setNewType(type)
+    setNewModalOpen(true)
+  }
+
+  function createNewItem(type: "company" | "project" | "blog" | "post", name: string, parent?: string) {
+    const id = (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function")
+      ? globalThis.crypto.randomUUID()
+      : Math.random().toString(36).slice(2)
+    const createdAt = Date.now()
+    setData((prev) => [{ id, type, name, parent, createdAt, status: undefined }, ...prev])
+  }
 
   function TablePane() {
     const visibleIds: UniqueIdentifier[] = table
@@ -546,12 +576,67 @@ export function DataTable({
                 })}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="outline" size="sm">
-            <IconPlus />
-            <span className="hidden lg:inline">Add Section</span>
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                <IconPlus />
+                <span className="hidden lg:inline">Add Element</span>
+                <span className="lg:hidden">Add</span>
+                <IconChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => openCreateModal("company")}>Company</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openCreateModal("project")}>Project</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openCreateModal("blog")}>Blog</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openCreateModal("post")}>Post</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
+      {newType === "company" && (
+        <AddCompanyModal
+          open={newModalOpen}
+          onOpenChange={setNewModalOpen}
+          onCreate={({ name }) => {
+            createNewItem("company", name)
+            setNewModalOpen(false)
+          }}
+        />
+      )}
+      {newType === "project" && (
+        <AddProjectModal
+          open={newModalOpen}
+          onOpenChange={setNewModalOpen}
+          companies={companies}
+          onCreate={({ name, parentCompany }) => {
+            createNewItem("project", name, parentCompany)
+            setNewModalOpen(false)
+          }}
+        />
+      )}
+      {newType === "blog" && (
+        <AddBlogModal
+          open={newModalOpen}
+          onOpenChange={setNewModalOpen}
+          projects={projects}
+          onCreate={({ name, parentProject }) => {
+            createNewItem("blog", name, parentProject)
+            setNewModalOpen(false)
+          }}
+        />
+      )}
+      {newType === "post" && (
+        <AddPostModal
+          open={newModalOpen}
+          onOpenChange={setNewModalOpen}
+          blogs={blogs}
+          onCreate={({ name, parentBlog }) => {
+            createNewItem("post", name, parentBlog)
+            setNewModalOpen(false)
+          }}
+        />
+      )}
       <TabsContent value="all">
         <TablePane />
       </TabsContent>
