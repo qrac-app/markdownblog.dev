@@ -10,16 +10,16 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card"
-import { AddCompanyModal } from "~/components/modals/addCompanyModal"
-import { AddProjectModal } from "~/components/modals/addProjectModal"
-import { AddBlogModal } from "~/components/modals/addBlogModal"
-import { AddPostModal } from "~/components/modals/addPostModal"
+import { AddCompanyModal, type AddCompanyPayload } from "~/components/modals/addCompanyModal"
+import { AddProjectModal, type AddProjectPayload } from "~/components/modals/addProjectModal"
+import { AddBlogModal, type AddBlogPayload } from "~/components/modals/addBlogModal"
+import { AddPostModal, type AddPostPayload } from "~/components/modals/addPostModal"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
-import type { Id } from "../../convex/_generated/dataModel"
 import { toast } from "sonner"
 import CountUp from "./CountUp"
 import { useNavigate } from "@tanstack/react-router"
+import { getErrorMessage } from "~/lib/utils"
 
 type StatsProps = {
   stats: {
@@ -50,10 +50,10 @@ export function SectionCards({ stats }: StatsProps) {
     setNewModalOpen(true)
   }
 
-  async function createNewItem(type: "company" | "project" | "blog" | "post", payload: any) {
+  async function createNewItem(type: "company" | "project" | "blog" | "post", payload: AddCompanyPayload | AddProjectPayload | AddBlogPayload | AddPostPayload) {
     try {
       if (type === "company") {
-        const { name, description, domain, website } = payload
+        const { name, description, domain, website } = payload as AddCompanyPayload
         const newCompanyId = await createCompany({ name, description, domain, website })
         navigate({
           replace: true,
@@ -65,8 +65,10 @@ export function SectionCards({ stats }: StatsProps) {
         })
         toast.success("Company created")
       } else if (type === "project") {
-        const { name, parentCompanyId, description, url } = payload
-        const newProjectId = await createProject({ companyId: parentCompanyId as Id<"companies">, title: name, description, url })
+        const { name, parentCompanyId, description, url } = payload as AddProjectPayload
+        const companyDoc = companiesQuery.find((c) => String(c._id) === String(parentCompanyId))
+        if (!companyDoc) throw new Error("Company not found")
+        const newProjectId = await createProject({ companyId: companyDoc._id, title: name, description, url })
         navigate({
           replace: true,
           search: (prev) => ({
@@ -77,8 +79,10 @@ export function SectionCards({ stats }: StatsProps) {
         })
         toast.success("Project created")
       } else if (type === "blog") {
-        const { name, parentProjectId, description } = payload
-        await createBlog({ projectId: parentProjectId as Id<"projects">, title: name, description })
+        const { name, parentProjectId, description } = payload as AddBlogPayload
+        const projectDoc = projectsQuery.find((p) => String(p._id) === String(parentProjectId))
+        if (!projectDoc) throw new Error("Project not found")
+        await createBlog({ projectId: projectDoc._id, title: name, description })
         navigate({
           replace: true,
           search: (prev) => ({
@@ -88,17 +92,10 @@ export function SectionCards({ stats }: StatsProps) {
         })
         toast.success("Blog created")
       } else if (type === "post") {
-        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload
-        await createPost({
-          blogId: parentBlogId as Id<"blogs">,
-          title: name,
-          topicDescription,
-          lengthInWords,
-          toneOfVoice,
-          pointOfView,
-          language,
-          creativity,
-        })
+        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as AddPostPayload
+        const blogDoc = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
+        if (!blogDoc) throw new Error("Blog not found")
+        await createPost({ blogId: blogDoc._id, title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
         const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
         const parentProjectId = blog?.projectId
         if (parentProjectId) {
@@ -112,9 +109,9 @@ export function SectionCards({ stats }: StatsProps) {
         }
         toast.success("Post created")
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      toast.error(err?.message || "Failed to create")
+      toast.error(getErrorMessage(err) || "Failed to create")
     }
   }
 

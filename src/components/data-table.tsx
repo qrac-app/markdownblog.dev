@@ -8,6 +8,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragOverEvent,
   type UniqueIdentifier,
 } from "@dnd-kit/core"
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers"
@@ -101,10 +102,10 @@ import {
   TabsList,
   TabsTrigger,
 } from "~/components/ui/tabs"
-import { AddCompanyModal } from "~/components/modals/addCompanyModal"
-import { AddProjectModal } from "~/components/modals/addProjectModal"
-import { AddBlogModal } from "~/components/modals/addBlogModal"
-import { AddPostModal } from "~/components/modals/addPostModal"
+import { AddCompanyModal, type AddCompanyPayload } from "~/components/modals/addCompanyModal"
+import { AddProjectModal, type AddProjectPayload } from "~/components/modals/addProjectModal"
+import { AddBlogModal, type AddBlogPayload } from "~/components/modals/addBlogModal"
+import { AddPostModal, type AddPostPayload } from "~/components/modals/addPostModal"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import { toast } from "sonner"
@@ -114,7 +115,7 @@ import { useNavigate } from "@tanstack/react-router"
 type coreEntityType = "company" | "project" | "blog" | "post"
 
 type CompanyEdit = {
-  id: string
+  id: Id<"companies">
   name: string
   description?: string
   domain?: string
@@ -122,24 +123,24 @@ type CompanyEdit = {
 }
 
 type ProjectEdit = {
-  id: string
+  id: Id<"projects">
   title: string
   description?: string
   url?: string
-  companyId: string
+  companyId: Id<"companies">
 }
 
 type BlogEdit = {
-  id: string
+  id: Id<"blogs">
   title: string
   description?: string
-  projectId: string
+  projectId: Id<"projects">
 }
 
 type PostEdit = {
-  id: string
+  id: Id<"blogPosts">
   title: string
-  blogId: string
+  blogId: Id<"blogs">
   topicDescription?: string
   lengthInWords: number
   toneOfVoice: "professional" | "casual" | "technical"
@@ -162,6 +163,10 @@ export const schema = z.object({
   createdAt: z.number(),
   status: z.string().optional(),
 })
+
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : ""
+}
 
 // Create a separate component for the drag handle
 function DragHandle({ id }: { id: UniqueIdentifier }) {
@@ -338,13 +343,13 @@ export function DataTable({
     const { type, id } = parseRowId(row.id)
     try {
       if (type === "company") {
-        const c = companiesQuery.find((x) => x._id === id)
+        const c = companiesQuery.find((x) => String(x._id) === id)
         if (!c) throw new Error("Company not found")
         setEditType("company")
         setEditContext({
           kind: "company",
           company: {
-            id,
+            id: c._id,
             name: c.name,
             description: c.description,
             domain: c.domain,
@@ -353,13 +358,13 @@ export function DataTable({
         })
         setEditModalOpen(true)
       } else if (type === "project") {
-        const p = projectsQuery.find((x) => x._id === id)
+        const p = projectsQuery.find((x) => String(x._id) === id)
         if (!p) throw new Error("Project not found")
         setEditType("project")
         setEditContext({
           kind: "project",
           project: {
-            id,
+            id: p._id,
             title: p.title,
             description: p.description,
             url: p.url,
@@ -368,13 +373,13 @@ export function DataTable({
         })
         setEditModalOpen(true)
       } else if (type === "blog") {
-        const b = blogsQuery.find((x) => x._id === id)
+        const b = blogsQuery.find((x) => String(x._id) === id)
         if (!b) throw new Error("Blog not found")
         setEditType("blog")
         setEditContext({
           kind: "blog",
           blog: {
-            id,
+            id: b._id,
             title: b.title,
             description: b.description,
             projectId: b.projectId,
@@ -382,28 +387,28 @@ export function DataTable({
         })
         setEditModalOpen(true)
       } else if (type === "post") {
-        const p = postsQuery.find((x) => x._id === id)
-        if (!p) throw new Error("Post not found")
+        const postDoc = postsQuery.find((x) => String(x._id) === id)
+        if (!postDoc) throw new Error("Post not found")
         setEditType("post")
         setEditContext({
           kind: "post",
           post: {
-            id,
-            title: p.title,
-            blogId: p.blogId,
-            topicDescription: p.topicDescription || "",
-            lengthInWords: p.lengthInWords,
-            toneOfVoice: p.toneOfVoice,
-            pointOfView: p.pointOfView,
-            language: p.language,
-            creativity: p.creativity,
+            id: postDoc._id,
+            title: postDoc.title,
+            blogId: postDoc.blogId,
+            topicDescription: postDoc.topicDescription || "",
+            lengthInWords: postDoc.lengthInWords,
+            toneOfVoice: postDoc.toneOfVoice,
+            pointOfView: postDoc.pointOfView,
+            language: postDoc.language,
+            creativity: postDoc.creativity,
           },
         })
         setEditModalOpen(true)
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      toast.error(err?.message || "Failed to open edit")
+      toast.error(getErrorMessage(err) || "Failed to open edit")
     }
   }
 
@@ -429,10 +434,11 @@ export function DataTable({
     const { type, id } = deleteContext
     try {
       // Use batch delete even for single item so cascaded children are removed immediately.
-      const payload = { items: [{ entityType: type, entityId: id as any }] }
+      const entityId = getTypedIdFor(type, id)
+      const payload = { items: [{ entityType: type, entityId }] }
       const result = await batchRemove(payload)
       const successes: Array<{ type: string; id: string }> = (result?.deleted || []).map((d) => ({ type: d.entityType, id: d.entityId }))
-      const failures: Array<{ type: string; id: string; reason?: any }> = (result?.failed || []).map((f) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
+      const failures: Array<{ type: string; id: string; reason?: unknown }> = (result?.failed || []).map((f) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
 
       if (successes.length) {
         setData((prev) => prev.filter((r) => !successes.some((s) => r.id === `${s.type}:${s.id}`)))
@@ -441,9 +447,9 @@ export function DataTable({
       if (failures.length) {
         toast.error(`Failed to delete ${failures.length} item(s)`) // summary error
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      toast.error(err?.message || "Failed to delete")
+      toast.error(getErrorMessage(err) || "Failed to delete")
     } finally {
       setDeleteOpen(false)
       setDeleteContext(null)
@@ -454,62 +460,62 @@ export function DataTable({
     if (!batchDeleteTargets.length) return
     try {
       const payload = {
-        items: batchDeleteTargets.map((t) => ({ entityType: t.type, entityId: t.id as any })),
+        items: batchDeleteTargets.map((t) => ({ entityType: t.type, entityId: getTypedIdFor(t.type, t.id) })),
       }
       const result = await batchRemove(payload)
       const successes: Array<{ type: string; id: string }> = (result?.deleted || []).map((d) => ({ type: d.entityType, id: d.entityId }))
-      const failures: Array<{ type: string; id: string; reason?: any }> = (result?.failed || []).map((f) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
+      const failures: Array<{ type: string; id: string; reason?: unknown }> = (result?.failed || []).map((f) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
 
       if (successes.length) toast.success(`Deleted ${successes.length} item(s)`) // summary toast
       if (failures.length) toast.error(`Failed to delete ${failures.length} item(s)`) // summary error
       // Clear selection
       setRowSelection({})
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      toast.error(err?.message || "Failed to delete selected items")
+      toast.error(getErrorMessage(err) || "Failed to delete selected items")
     } finally {
       setBatchDeleteOpen(false)
       setBatchDeleteTargets([])
     }
   }
 
-  async function updateCompanySubmit(id: string, payload: { name: string; description?: string; domain?: string; website?: string }) {
+  async function updateCompanySubmit(id: string, payload: AddCompanyPayload) {
     try {
-      await updateCompany({ id: id as Id<"companies">, name: payload.name, description: payload.description, domain: payload.domain, website: payload.website })
+      await updateCompany({ id: getTypedIdFor("company", id), name: payload.name, description: payload.description, domain: payload.domain, website: payload.website })
       setData((prev) => prev.map((r) => (r.id === `company:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Company updated")
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      toast.error(err?.message || "Failed to update company")
+      toast.error(getErrorMessage(err) || "Failed to update company")
     }
   }
 
-  async function updateProjectSubmit(id: string, payload: { name: string; parentCompanyId: string; description?: string; url?: string }) {
+  async function updateProjectSubmit(id: string, payload: AddProjectPayload) {
     try {
-      await updateProject({ id: id as Id<"projects">, title: payload.name, description: payload.description, url: payload.url })
+      await updateProject({ id: getTypedIdFor("project", id), title: payload.name, description: payload.description, url: payload.url })
       setData((prev) => prev.map((r) => (r.id === `project:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Project updated")
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      toast.error(err?.message || "Failed to update project")
+      toast.error(getErrorMessage(err) || "Failed to update project")
     }
   }
 
-  async function updateBlogSubmit(id: string, payload: { name: string; parentProjectId: string; description?: string }) {
+  async function updateBlogSubmit(id: string, payload: AddBlogPayload) {
     try {
-      await updateBlog({ id: id as Id<"blogs">, title: payload.name, description: payload.description })
+      await updateBlog({ id: getTypedIdFor("blog", id), title: payload.name, description: payload.description })
       setData((prev) => prev.map((r) => (r.id === `blog:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Blog updated")
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      toast.error(err?.message || "Failed to update blog")
+      toast.error(getErrorMessage(err) || "Failed to update blog")
     }
   }
 
-  async function updatePostSubmit(id: string, payload: any) {
+  async function updatePostSubmit(id: string, payload: AddPostPayload) {
     try {
       await updatePost({
-        id: id as Id<"blogPosts">,
+        id: getTypedIdFor("post", id),
         title: payload.name,
         topicDescription: payload.topicDescription,
         lengthInWords: payload.lengthInWords,
@@ -520,9 +526,9 @@ export function DataTable({
       })
       setData((prev) => prev.map((r) => (r.id === `post:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Post updated")
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      toast.error(err?.message || "Failed to update post")
+      toast.error(getErrorMessage(err) || "Failed to update post")
     }
   }
 
@@ -697,15 +703,47 @@ export function DataTable({
   const reorderMutation = useMutation(api.preferences.reorder)
   const navigate = useNavigate({ from: "/dashboard" })
 
+  function getTypedIdFor(type: "company", id: string): Id<"companies">
+  function getTypedIdFor(type: "project", id: string): Id<"projects">
+  function getTypedIdFor(type: "blog", id: string): Id<"blogs">
+  function getTypedIdFor(type: "post", id: string): Id<"blogPosts">
+  function getTypedIdFor(type: coreEntityType, id: string): Id<"companies" | "projects" | "blogs" | "blogPosts">
+  function getTypedIdFor(type: coreEntityType, id: string) {
+    if (type === "company") {
+      const doc = companiesQuery.find((c) => String(c._id) === String(id))
+      if (!doc) throw new Error("Company not found")
+      return doc._id
+    }
+    if (type === "project") {
+      const doc = projectsQuery.find((p) => String(p._id) === String(id))
+      if (!doc) throw new Error("Project not found")
+      return doc._id
+    }
+    if (type === "blog") {
+      const doc = blogsQuery.find((b) => String(b._id) === String(id))
+      if (!doc) throw new Error("Blog not found")
+      return doc._id
+    }
+    if (type === "post") {
+      const doc = postsQuery.find((p) => String(p._id) === String(id))
+      if (!doc) throw new Error("Post not found")
+      return doc._id
+    }
+    throw new Error("Invalid type")
+  }
+
   function openCreateModal(type: coreEntityType) {
     setNewType(type)
     setNewModalOpen(true)
   }
 
-  async function createNewItem(type: coreEntityType, payload: any) {
+  async function createNewItem(
+    type: coreEntityType,
+    payload: AddCompanyPayload | AddProjectPayload | AddBlogPayload | AddPostPayload,
+  ) {
     try {
       if (type === "company") {
-        const { name, description, domain, website } = payload as { name: string; description?: string; domain?: string; website?: string }
+        const { name, description, domain, website } = payload as AddCompanyPayload
         const id = await createCompany({ name, description, domain, website })
         navigate({
           replace: true,
@@ -717,8 +755,8 @@ export function DataTable({
         })
         toast.success("Company created")
       } else if (type === "project") {
-        const { name, parentCompanyId, description, url } = payload as { name: string; parentCompanyId: string; description?: string; url?: string }
-        const id = await createProject({ companyId: parentCompanyId as Id<"companies">, title: name, description, url })
+        const { name, parentCompanyId, description, url } = payload as AddProjectPayload
+        const id = await createProject({ companyId: getTypedIdFor("company", parentCompanyId), title: name, description, url })
         navigate({
           replace: true,
           search: (prev) => ({
@@ -729,8 +767,8 @@ export function DataTable({
         })
         toast.success("Project created")
       } else if (type === "blog") {
-        const { name, parentProjectId, description } = payload as { name: string; parentProjectId: string; description?: string }
-        await createBlog({ projectId: parentProjectId as Id<"projects">, title: name, description })
+        const { name, parentProjectId, description } = payload as AddBlogPayload
+        await createBlog({ projectId: getTypedIdFor("project", parentProjectId), title: name, description })
         navigate({
           replace: true,
           search: (prev) => ({
@@ -740,17 +778,8 @@ export function DataTable({
         })
         toast.success("Blog created")
       } else if (type === "post") {
-        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload
-        await createPost({
-          blogId: parentBlogId as Id<"blogs">,
-          title: name,
-          topicDescription,
-          lengthInWords,
-          toneOfVoice,
-          pointOfView,
-          language,
-          creativity,
-        })
+        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as AddPostPayload
+        await createPost({ blogId: getTypedIdFor("blog", parentBlogId), title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
         const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
         const parentProjectId = blog?.projectId
         if (parentProjectId) {
@@ -764,9 +793,9 @@ export function DataTable({
         }
         toast.success("Post created")
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err)
-      toast.error(err?.message || "Failed to create")
+      toast.error(getErrorMessage(err) || "Failed to create")
     }
   }
 
@@ -926,17 +955,17 @@ export function DataTable({
     const base = existingOrders.length ? Math.min(...existingOrders) : 1
     const items = newOrderIds.map((rowId, idx) => {
       const { type, id } = parseRowId(rowId)
-      return { entityType: type, entityId: id as any, order: base + idx }
+      return { entityType: type, entityId: getTypedIdFor(type, id), order: base + idx }
     })
-    reorderMutation({ items }).catch((err: any) => {
+    reorderMutation({ items }).catch((err: unknown) => {
       console.error(err)
-      toast.error(err?.message || "Failed to reorder")
+      toast.error(getErrorMessage(err) || "Failed to reorder")
     })
   }
 
   function handleDragStart() {}
 
-  function handleDragOver(event: any) {
+  function handleDragOver(event: DragOverEvent) {
     const overId = event?.over ? String(event.over.id) : null
     const isFav = overId ? !!prefByRowId[overId]?.favorite : false
     document.body.style.cursor = isFav ? "not-allowed" : ""
@@ -950,10 +979,10 @@ export function DataTable({
     const { type, id } = parseRowId(row.id)
     const current = !!prefByRowId[row.id]?.favorite
     try {
-      await setFavoriteMutation({ entityType: type, entityId: id as any, favorite: !current })
-    } catch (err: any) {
+      await setFavoriteMutation({ entityType: type, entityId: getTypedIdFor(type, id), favorite: !current })
+    } catch (err: unknown) {
       console.error(err)
-      toast.error(err?.message || "Failed to toggle favorite")
+      toast.error(getErrorMessage(err) || "Failed to toggle favorite")
     }
   }
 

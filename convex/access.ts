@@ -1,6 +1,7 @@
 import { internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import type { Doc } from "./_generated/dataModel";
 
 export const listAccessibleProjects = internalQuery({
   args: {},
@@ -31,7 +32,7 @@ export const listAccessibleProjects = internalQuery({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .collect();
 
-    const memberProjects: Array<any> = [];
+    const memberProjects: Array<Doc<"projects">> = [];
     for (const m of memberships) {
       const projects = await ctx.db
         .query("projects")
@@ -40,7 +41,7 @@ export const listAccessibleProjects = internalQuery({
       memberProjects.push(...projects);
     }
 
-    const dedup = new Map<string, any>();
+    const dedup = new Map<string, Doc<"projects">>();
     for (const p of [...owned, ...memberProjects]) {
       dedup.set(p._id, p);
     }

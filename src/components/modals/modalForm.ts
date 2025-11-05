@@ -16,7 +16,7 @@ export function useModalFormSync<TExisting>(
     } else {
       reset()
     }
-  }, [open, existing])
+  }, [open, existing, populate, reset])
 }
 
 export function submitWithEditGuard<TId extends string, TPayload>(opts: {

@@ -39,7 +39,7 @@ export const list = query({
       if (c) memberCompanies.push(c);
     }
 
-    const dedup = new Map<string, any>();
+    const dedup = new Map<string, Doc<"companies">>();
     for (const c of [...owned, ...memberCompanies]) {
       dedup.set(c._id, c);
     }

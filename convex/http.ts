@@ -5,6 +5,10 @@ import { internal } from "./_generated/api";
 import { sha256Hex } from "./lib/crypto";
 import type { Id } from "./_generated/dataModel";
 
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "Server error";
+}
+
 const http = router;
 
 authComponent.registerRoutes(http, createAuth);
@@ -53,18 +57,18 @@ http.route({
       const toneOptions = ["professional", "casual", "technical"] as const;
       const povOptions = ["first-person", "third-person"] as const;
       const creativityOptions = ["low", "medium", "high"] as const;
-      const toneSet = new Set<string>(toneOptions as readonly string[]);
-      const povSet = new Set<string>(povOptions as readonly string[]);
-      const creativitySet = new Set<string>(creativityOptions as readonly string[]);
+
+      const isOneOf = <T extends readonly string[]>(val: string, options: T): val is T[number] =>
+        (options as readonly string[]).includes(val);
 
       if (
         !blogId || typeof blogId !== "string" ||
         !title || typeof title !== "string" ||
         typeof lengthInWords !== "number" ||
-        !toneOfVoice || typeof toneOfVoice !== "string" || !toneSet.has(toneOfVoice) ||
-        !pointOfView || typeof pointOfView !== "string" || !povSet.has(pointOfView) ||
+        !toneOfVoice || typeof toneOfVoice !== "string" || !isOneOf(toneOfVoice, toneOptions) ||
+        !pointOfView || typeof pointOfView !== "string" || !isOneOf(pointOfView, povOptions) ||
         !language || typeof language !== "string" ||
-        !creativity || typeof creativity !== "string" || !creativitySet.has(creativity)
+        !creativity || typeof creativity !== "string" || !isOneOf(creativity, creativityOptions)
       ) {
         return new Response(
           JSON.stringify({ error: "Invalid body: required fields missing or wrong types" }),
@@ -72,17 +76,21 @@ http.route({
         );
       }
 
+      const tone = toneOfVoice;
+      const pov = pointOfView;
+      const creativityLevel = creativity;
+
       const postId = await ctx.runMutation(internal.blogPosts.createForUser, {
         userId: key.userId,
         blogId: blogId as Id<"blogs">,
         title,
         topicDescription,
         lengthInWords,
-        toneOfVoice: toneOfVoice as typeof toneOptions[number],
-        pointOfView: pointOfView as typeof povOptions[number],
+        toneOfVoice: tone,
+        pointOfView: pov,
         targetAudience,
         language,
-        creativity: creativity as typeof creativityOptions[number],
+        creativity: creativityLevel,
       });
 
       await ctx.runMutation(internal.apiKeys.touch, { id: key._id });
@@ -91,9 +99,10 @@ http.route({
         status: 201,
         headers: { "content-type": "application/json" },
       });
-    } catch (err: any) {
-      const status = err?.message === "Unauthorized" ? 403 : 500;
-      return new Response(JSON.stringify({ error: err?.message || "Server error" }), {
+    } catch (err: unknown) {
+      const message = getErrorMessage(err);
+      const status = message === "Unauthorized" ? 403 : 500;
+      return new Response(JSON.stringify({ error: message }), {
         status,
         headers: { "content-type": "application/json" },
       });

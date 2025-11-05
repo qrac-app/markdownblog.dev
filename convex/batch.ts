@@ -3,43 +3,53 @@ import { v } from "convex/values"
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { entityTypeValidator, entityIdValidator } from "./validators"
 import type { Id } from "./_generated/dataModel"
+import type { MutationCtx } from "./_generated/server"
 import { deleteProjectCascade, deleteBlogCascade, deletePostCascade } from "./lib/cascade"
 
-// Pre-mark children slated for deletion to keep deletedSet accurate and avoid false failures.
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "Error"
+}
+
+type EntityType = "company" | "project" | "blog" | "post"
+type EntityId = Id<"companies"> | Id<"projects"> | Id<"blogs"> | Id<"blogPosts">
+type DeletedItem = { entityType: EntityType; entityId: EntityId }
+type FailedItem = DeletedItem & { reason: string }
+
+// Pre-mark children slated for deletion to keep deleted tracking accurate and avoid false failures.
 async function markProjectChildrenDeleted(
-  ctx: any,
+  ctx: MutationCtx,
   projectId: Id<"projects">,
-  deletedSet: Set<string>,
-  asKey: (type: string, id: string) => string
+  deletedMap: Map<string, DeletedItem>,
+  asKey: (type: EntityType, id: string | EntityId) => string
 ) {
   const projBlogs = await ctx.db
     .query("blogs")
-    .withIndex("by_project", (q: any) => q.eq("projectId", projectId))
+    .withIndex("by_project", (q) => q.eq("projectId", projectId))
     .collect()
   for (const blog of projBlogs) {
-    deletedSet.add(asKey("blog", blog._id))
+    deletedMap.set(asKey("blog", blog._id), { entityType: "blog", entityId: blog._id })
     const blogPosts = await ctx.db
       .query("blogPosts")
-      .withIndex("by_blog", (q: any) => q.eq("blogId", blog._id))
+      .withIndex("by_blog", (q) => q.eq("blogId", blog._id))
       .collect()
     for (const post of blogPosts) {
-      deletedSet.add(asKey("post", post._id))
+      deletedMap.set(asKey("post", post._id), { entityType: "post", entityId: post._id })
     }
   }
 }
 
 async function markBlogChildrenDeleted(
-  ctx: any,
+  ctx: MutationCtx,
   blogId: Id<"blogs">,
-  deletedSet: Set<string>,
-  asKey: (type: string, id: string) => string
+  deletedMap: Map<string, DeletedItem>,
+  asKey: (type: EntityType, id: string | EntityId) => string
 ) {
   const blogPosts = await ctx.db
     .query("blogPosts")
-    .withIndex("by_blog", (q: any) => q.eq("blogId", blogId))
+    .withIndex("by_blog", (q) => q.eq("blogId", blogId))
     .collect()
   for (const post of blogPosts) {
-    deletedSet.add(asKey("post", post._id))
+    deletedMap.set(asKey("post", post._id), { entityType: "post", entityId: post._id })
   }
 }
 
@@ -67,8 +77,8 @@ export const removeMany = mutation({
     const userId = await getAuthUserId(ctx)
     if (!userId) throw new Error("Not authenticated")
 
-    const asKey = (type: string, id: string) => `${type}:${id}`
-    const deletedSet = new Set<string>()
+    const asKey = (type: EntityType, id: string | EntityId) => `${type}:${id}`
+    const deletedMap = new Map<string, DeletedItem>()
     const failReasons = new Map<string, string>()
 
     const companies = args.items.filter((i) => i.entityType === "company")
@@ -101,9 +111,9 @@ export const removeMany = mutation({
           .withIndex("by_company", (q) => q.eq("companyId", companyId))
           .collect()
         for (const proj of companyProjects) {
-          await markProjectChildrenDeleted(ctx, proj._id as Id<"projects">, deletedSet, asKey)
-          await deleteProjectCascade(ctx, proj._id as Id<"projects">)
-          deletedSet.add(asKey("project", proj._id))
+          await markProjectChildrenDeleted(ctx, proj._id, deletedMap, asKey)
+          await deleteProjectCascade(ctx, proj._id)
+          deletedMap.set(asKey("project", proj._id), { entityType: "project", entityId: proj._id })
         }
 
         const members = await ctx.db
@@ -146,21 +156,21 @@ export const removeMany = mutation({
         for (const pref of entityPrefs) await ctx.db.delete(pref._id)
 
         await ctx.db.delete(companyId)
-        deletedSet.add(asKey("company", companyId))
+        deletedMap.set(asKey("company", companyId), { entityType: "company", entityId: companyId })
       } catch (err) {
-        failReasons.set(asKey("company", companyId), (err as any)?.message || "Error")
+        failReasons.set(asKey("company", companyId), getErrorMessage(err))
       }
     }
 
     // Delete projects (cascades: blogs -> posts)
     for (const p of projects) {
       const projectId = p.entityId as Id<"projects">
-      if (deletedSet.has(asKey("project", projectId))) continue
+      if (deletedMap.has(asKey("project", projectId))) continue
       try {
         const project = await ctx.db.get(projectId)
         if (!project) {
           // Might have been deleted via company cascade, otherwise not found
-          if (!deletedSet.has(asKey("project", projectId))) {
+          if (!deletedMap.has(asKey("project", projectId))) {
             failReasons.set(asKey("project", projectId), "Not found")
           }
           continue
@@ -177,22 +187,22 @@ export const removeMany = mutation({
         }
 
         // Pre-mark blogs and posts under this project before cascading deletion.
-        await markProjectChildrenDeleted(ctx, projectId, deletedSet, asKey)
+        await markProjectChildrenDeleted(ctx, projectId, deletedMap, asKey)
         await deleteProjectCascade(ctx, projectId)
-        deletedSet.add(asKey("project", projectId))
+        deletedMap.set(asKey("project", projectId), { entityType: "project", entityId: projectId })
       } catch (err) {
-        failReasons.set(asKey("project", projectId), (err as any)?.message || "Error")
+        failReasons.set(asKey("project", projectId), getErrorMessage(err))
       }
     }
 
     // Delete blogs (cascade: posts)
     for (const b of blogs) {
       const blogId = b.entityId as Id<"blogs">
-      if (deletedSet.has(asKey("blog", blogId))) continue
+      if (deletedMap.has(asKey("blog", blogId))) continue
       try {
         const blog = await ctx.db.get(blogId)
         if (!blog) {
-          if (!deletedSet.has(asKey("blog", blogId))) {
+          if (!deletedMap.has(asKey("blog", blogId))) {
             failReasons.set(asKey("blog", blogId), "Not found")
           }
           continue
@@ -217,22 +227,22 @@ export const removeMany = mutation({
         }
 
         // Pre-mark posts under this blog before cascading deletion.
-        await markBlogChildrenDeleted(ctx, blogId, deletedSet, asKey)
+        await markBlogChildrenDeleted(ctx, blogId, deletedMap, asKey)
         await deleteBlogCascade(ctx, blogId)
-        deletedSet.add(asKey("blog", blogId))
+        deletedMap.set(asKey("blog", blogId), { entityType: "blog", entityId: blogId })
       } catch (err) {
-        failReasons.set(asKey("blog", blogId), (err as any)?.message || "Error")
+        failReasons.set(asKey("blog", blogId), getErrorMessage(err))
       }
     }
 
     // Delete posts
     for (const po of posts) {
       const postId = po.entityId as Id<"blogPosts">
-      if (deletedSet.has(asKey("post", postId))) continue
+      if (deletedMap.has(asKey("post", postId))) continue
       try {
         const post = await ctx.db.get(postId)
         if (!post) {
-          if (!deletedSet.has(asKey("post", postId))) {
+          if (!deletedMap.has(asKey("post", postId))) {
             failReasons.set(asKey("post", postId), "Not found")
           }
           continue
@@ -261,26 +271,19 @@ export const removeMany = mutation({
           continue
         }
         await deletePostCascade(ctx, postId)
-        deletedSet.add(asKey("post", postId))
+        deletedMap.set(asKey("post", postId), { entityType: "post", entityId: postId })
       } catch (err) {
-        failReasons.set(asKey("post", postId), (err as any)?.message || "Error")
+        failReasons.set(asKey("post", postId), getErrorMessage(err))
       }
     }
 
-    // Build deleted from everything removed (requested and cascaded)
-    const deleted: Array<{ entityType: any; entityId: any }> = []
-    for (const key of Array.from(deletedSet.values())) {
-      const [entityType, entityId] = key.split(":")
-      if (entityType === "company" || entityType === "project" || entityType === "blog" || entityType === "post") {
-        deleted.push({ entityType, entityId })
-      }
-    }
+    const deleted = Array.from(deletedMap.values())
 
     // Failures are only for requested items not deleted
-    const failed: Array<{ entityType: any; entityId: any; reason: string }> = []
+    const failed: FailedItem[] = []
     for (const item of args.items) {
-      const key = asKey(item.entityType, item.entityId as string)
-      if (!deletedSet.has(key)) {
+      const key = asKey(item.entityType, item.entityId)
+      if (!deletedMap.has(key)) {
         const reason = failReasons.get(key) || "Unauthorized or not found"
         failed.push({ entityType: item.entityType, entityId: item.entityId, reason })
       }

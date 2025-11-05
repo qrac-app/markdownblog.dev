@@ -1,17 +1,18 @@
 import { components } from "./_generated/api";
 import { Autumn } from "@useautumn/convex";
+import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
 
 export const autumn = new Autumn(components.autumn, {
 	secretKey: process.env.AUTUMN_SECRET_KEY ?? "",
-	identify: async (ctx: any) => {
+	identify: async (ctx: QueryCtx | MutationCtx | ActionCtx) => {
 		const user = await ctx.auth.getUserIdentity();
-		if (!user) return null
+		if (!user) return null;
 
 		return {
-			customerId: user.subject as string,
+			customerId: user.subject,
 			customerData: {
-				name: user.name as string,
-				email: user.email as string,
+				name: user.name ?? "",
+				email: user.email ?? "",
 			},
 		};
 	},

@@ -47,6 +47,11 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [pointOfView, setPointOfView] = React.useState<"first-person" | "third-person">("third-person")
   const [language, setLanguage] = React.useState("en")
   const [creativity, setCreativity] = React.useState<"low" | "medium" | "high">("medium")
+  const toneOptions = ["professional", "casual", "technical"] as const
+  const povOptions = ["first-person", "third-person"] as const
+  const creativityOptions = ["low", "medium", "high"] as const
+  const isOneOf = <T extends readonly string[]>(val: string, options: T): val is T[number] =>
+    (options as readonly string[]).includes(val)
   const isEdit = !!existingPost
   const resetForm = () => {
     setName("")
@@ -148,7 +153,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         </div>
         <div className="grid gap-2">
           <Label>Tone of Voice</Label>
-          <Select value={toneOfVoice} onValueChange={(v) => setToneOfVoice(v as any)}>
+          <Select value={toneOfVoice} onValueChange={(v) => { if (isOneOf(v, toneOptions)) setToneOfVoice(v) } }>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Select tone" />
             </SelectTrigger>
@@ -161,7 +166,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         </div>
         <div className="grid gap-2">
           <Label>Point of View</Label>
-          <Select value={pointOfView} onValueChange={(v) => setPointOfView(v as any)}>
+          <Select value={pointOfView} onValueChange={(v) => { if (isOneOf(v, povOptions)) setPointOfView(v) } }>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Select POV" />
             </SelectTrigger>
@@ -173,7 +178,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         </div>
         <div className="grid gap-2">
           <Label>Creativity</Label>
-          <Select value={creativity} onValueChange={(v) => setCreativity(v as any)}>
+          <Select value={creativity} onValueChange={(v) => { if (isOneOf(v, creativityOptions)) setCreativity(v) } }>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Select creativity" />
             </SelectTrigger>

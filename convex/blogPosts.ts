@@ -2,8 +2,11 @@ import { mutation, query, internalMutation } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { deletePostCascade } from "./lib/cascade";
+import type { Doc } from "./_generated/dataModel";
+import type { Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
 
-async function generateUniqueSlug(ctx: any, blogId: string, baseTitle: string) {
+async function generateUniqueSlug(ctx: MutationCtx, blogId: Id<"blogs">, baseTitle: string) {
   const base = baseTitle
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -14,7 +17,7 @@ async function generateUniqueSlug(ctx: any, blogId: string, baseTitle: string) {
   while (
     (await ctx.db
       .query("blogPosts")
-      .withIndex("by_blog_and_slug", (q: any) => q.eq("blogId", blogId).eq("slug", candidate))
+      .withIndex("by_blog_and_slug", (q) => q.eq("blogId", blogId).eq("slug", candidate))
       .unique())
   ) {
     candidate = `${base}-${n++}`;
@@ -262,7 +265,7 @@ export const update = mutation({
       throw new Error("Unauthorized");
     }
 
-    const patch: any = {};
+    const patch: Partial<Doc<"blogPosts">> = {};
     if (args.title !== undefined) patch.title = args.title;
     if (args.topicDescription !== undefined) patch.topicDescription = args.topicDescription;
     if (args.lengthInWords !== undefined) patch.lengthInWords = args.lengthInWords;
