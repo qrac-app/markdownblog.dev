@@ -21,6 +21,7 @@ import type * as http from "../http.js";
 import type * as inputDocuments from "../inputDocuments.js";
 import type * as lib_cascade from "../lib/cascade.js";
 import type * as lib_crypto from "../lib/crypto.js";
+import type * as lib_error from "../lib/error.js";
 import type * as preferences from "../preferences.js";
 import type * as projects from "../projects.js";
 import type * as router from "../router.js";
@@ -56,6 +57,7 @@ declare const fullApi: ApiFromModules<{
   inputDocuments: typeof inputDocuments;
   "lib/cascade": typeof lib_cascade;
   "lib/crypto": typeof lib_crypto;
+  "lib/error": typeof lib_error;
   preferences: typeof preferences;
   projects: typeof projects;
   router: typeof router;

@@ -111,6 +111,7 @@ import { api } from "../../convex/_generated/api"
 import { toast } from "sonner"
 import type { Id } from "convex/_generated/dataModel"
 import { useNavigate } from "@tanstack/react-router"
+import { getErrorMessage } from "~/lib/utils"
 
 type coreEntityType = "company" | "project" | "blog" | "post"
 
@@ -163,10 +164,6 @@ export const schema = z.object({
   createdAt: z.number(),
   status: z.string().optional(),
 })
-
-function getErrorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : ""
-}
 
 // Create a separate component for the drag handle
 function DragHandle({ id }: { id: UniqueIdentifier }) {

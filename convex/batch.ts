@@ -5,10 +5,7 @@ import { entityTypeValidator, entityIdValidator } from "./validators"
 import type { Id } from "./_generated/dataModel"
 import type { MutationCtx } from "./_generated/server"
 import { deleteProjectCascade, deleteBlogCascade, deletePostCascade } from "./lib/cascade"
-
-function getErrorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "Error"
-}
+import { getErrorMessage } from "./lib/error"
 
 type EntityType = "company" | "project" | "blog" | "post"
 type EntityId = Id<"companies"> | Id<"projects"> | Id<"blogs"> | Id<"blogPosts">

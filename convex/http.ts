@@ -4,10 +4,7 @@ import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { sha256Hex } from "./lib/crypto";
 import type { Id } from "./_generated/dataModel";
-
-function getErrorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : "Server error";
-}
+import { getErrorMessage } from "./lib/error";
 
 const http = router;
 
