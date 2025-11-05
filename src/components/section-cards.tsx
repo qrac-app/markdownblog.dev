@@ -17,6 +17,7 @@ import { AddPostModal } from "~/components/modals/addPostModal"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import { toast } from "sonner"
+import CountUp from "./CountUp"
 
 type StatsProps = {
   stats: {
@@ -86,7 +87,7 @@ export function SectionCards({ stats }: StatsProps) {
         <CardHeader>
           <CardDescription>Total Companies</CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            {new Intl.NumberFormat(undefined).format(stats.companies)}
+            <CountUp to={stats.companies} />
           </CardTitle>
           <CardAction>
             <Button variant="outline" onClick={() => openCreateModal("company")}>
@@ -97,10 +98,10 @@ export function SectionCards({ stats }: StatsProps) {
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">
-            Companies you own or are a member of
+            Companies
           </div>
           <div className="text-muted-foreground">
-            Company-level scope
+            Companies you own or are a member of
           </div>
         </CardFooter>
       </Card>
@@ -108,7 +109,7 @@ export function SectionCards({ stats }: StatsProps) {
         <CardHeader>
           <CardDescription>Total Projects</CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            {new Intl.NumberFormat(undefined).format(stats.projects)}
+            <CountUp to={stats.projects} />
           </CardTitle>
           <CardAction>
             <Button variant="outline" onClick={() => openCreateModal("project")}>
@@ -119,10 +120,10 @@ export function SectionCards({ stats }: StatsProps) {
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">
-            Projects you can access
+            Projects
           </div>
           <div className="text-muted-foreground">
-            Project-level scope
+            Projects you can access
           </div>
         </CardFooter>
       </Card>
@@ -130,7 +131,7 @@ export function SectionCards({ stats }: StatsProps) {
         <CardHeader>
           <CardDescription>Total Blogs</CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            {new Intl.NumberFormat(undefined).format(stats.blogs)}
+            <CountUp to={stats.blogs} />
           </CardTitle>
           <CardAction>
             <Button variant="outline" onClick={() => openCreateModal("blog")}>
@@ -141,16 +142,16 @@ export function SectionCards({ stats }: StatsProps) {
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">
-            Blogs across your projects
+            Blogs
           </div>
-          <div className="text-muted-foreground">Engagement exceed targets</div>
+          <div className="text-muted-foreground">Blogs across your projects</div>
         </CardFooter>
       </Card>
       <Card className="@container/card">
         <CardHeader>
           <CardDescription>Total Blog Posts</CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            {new Intl.NumberFormat(undefined).format(stats.posts)}
+            <CountUp to={stats.posts} />
           </CardTitle>
           <CardAction>
             <Button variant="outline" onClick={() => openCreateModal("post")}>
@@ -161,9 +162,9 @@ export function SectionCards({ stats }: StatsProps) {
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">
-            Total generated and draft posts
+            Posts
           </div>
-          <div className="text-muted-foreground">Meets growth projections</div>
+          <div className="text-muted-foreground">Total generated and draft blog posts</div>
         </CardFooter>
       </Card>
       {newType === "company" && (
