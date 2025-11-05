@@ -40,10 +40,10 @@ function Page() {
   const selectedCompanyId = dashboardSearch.companyId
 
   // Validate selections against current data; treat invalid ids as undefined
-  const validCompanyId = selectedCompanyId && companies.some((c: any) => c._id === selectedCompanyId)
+  const validCompanyId = selectedCompanyId && companies.some((c) => c._id === selectedCompanyId)
     ? selectedCompanyId
     : undefined
-  const validProjectId = selectedProjectId && projects.some((p: any) => p._id === selectedProjectId)
+  const validProjectId = selectedProjectId && projects.some((p) => p._id === selectedProjectId)
     ? selectedProjectId
     : undefined
 
@@ -58,7 +58,7 @@ function Page() {
     const byId = (id: string) => id
 
     // Show all companies regardless of selectedCompanyId to ensure new companies are visible.
-    const companyRows = companies.map((c: any) => ({
+    const companyRows = companies.map((c) => ({
       id: byId(`company:${c._id}`),
       type: "company" as const,
       name: c.name,
@@ -67,21 +67,21 @@ function Page() {
     }))
 
     const projectRows = projects
-      .filter((p: any) => !validCompanyId || p.companyId === validCompanyId)
-      .filter((p: any) => !validProjectId || p._id === validProjectId)
-      .map((p: any) => ({
+      .filter((p) => !validCompanyId || p.companyId === validCompanyId)
+      .filter((p) => !validProjectId || p._id === validProjectId)
+      .map((p) => ({
         id: byId(`project:${p._id}`),
         type: "project" as const,
         name: p.title,
-        parent: companies.find((c: any) => c._id === p.companyId)?.name,
+        parent: companies.find((c) => c._id === p.companyId)?.name,
         createdAt: p.createdAt ?? p._creationTime,
       }))
 
     const blogRows = blogs
-      .filter((b: any) => !validProjectId || b.projectId === validProjectId)
-      .map((b: any) => {
-        const proj = projects.find((p: any) => p._id === b.projectId)
-        const compName = proj ? companies.find((c: any) => c._id === proj.companyId)?.name : undefined
+      .filter((b) => !validProjectId || b.projectId === validProjectId)
+      .map((b) => {
+        const proj = projects.find((p) => p._id === b.projectId)
+        const compName = proj ? companies.find((c) => c._id === proj.companyId)?.name : undefined
         return {
           id: byId(`blog:${b._id}`),
           type: "blog" as const,
@@ -92,20 +92,20 @@ function Page() {
       })
 
     const postRows = posts
-      .filter((post: any) => {
+      .filter((post) => {
         if (!validProjectId && !validCompanyId) return true
-        const blog = blogs.find((b: any) => b._id === post.blogId)
+        const blog = blogs.find((b) => b._id === post.blogId)
         if (!blog) return false
-        const proj = projects.find((p: any) => p._id === blog.projectId)
+        const proj = projects.find((p) => p._id === blog.projectId)
         if (!proj) return false
         if (validProjectId && proj._id !== validProjectId) return false
         if (validCompanyId && proj.companyId !== validCompanyId) return false
         return true
       })
-      .map((post: any) => {
-        const blog = blogs.find((b: any) => b._id === post.blogId)
-        const proj = blog ? projects.find((p: any) => p._id === blog.projectId) : null
-        const compName = proj ? companies.find((c: any) => c._id === proj.companyId)?.name : undefined
+      .map((post) => {
+        const blog = blogs.find((b) => b._id === post.blogId)
+        const proj = blog ? projects.find((p) => p._id === blog.projectId) : null
+        const compName = proj ? companies.find((c) => c._id === proj.companyId)?.name : undefined
         return {
           id: byId(`post:${post._id}`),
           type: "post" as const,
@@ -125,10 +125,10 @@ function Page() {
   const stats = {
     companies: companies.length,
     projects: validCompanyId
-      ? projects.filter((p: any) => p.companyId === validCompanyId).length
+      ? projects.filter((p) => p.companyId === validCompanyId).length
       : projects.length,
     blogs: validProjectId
-      ? blogs.filter((b: any) => b.projectId === validProjectId).length
+      ? blogs.filter((b) => b.projectId === validProjectId).length
       : blogs.length,
     posts: posts.length,
   }

@@ -53,7 +53,7 @@ export function NavMain({
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton
                     tooltip={item.title}
-                    className={item.isActive ? "bg-secondary" : ""}
+                    className={item.isActive || hasActiveChild ? "bg-secondary" : ""}
                   >
                     {item.icon && <span className="mr-2">{item.icon}</span>}
                     <span>{item.title}</span>

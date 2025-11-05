@@ -43,8 +43,8 @@ export function CompanySwitcher() {
 
   const [activeCompanyId, setActiveCompanyId] = React.useState<string | null>(dashboardSearch.companyId ?? null)
   const activeCompany =
-    companies.find((c: any) => c._id === activeCompanyId) ||
-    companies.find((c: any) => c._id === dashboardSearch.companyId) ||
+    companies.find((c) => c._id === activeCompanyId) ||
+    companies.find((c) => c._id === dashboardSearch.companyId) ||
     companies[0] ||
     null
 
@@ -58,7 +58,7 @@ export function CompanySwitcher() {
 
   React.useEffect(() => {
     // Prefer the companyId from URL if present & valid
-    if (dashboardSearch.companyId && companies.some((c: any) => c._id === dashboardSearch.companyId)) {
+    if (dashboardSearch.companyId && companies.some((c) => c._id === dashboardSearch.companyId)) {
       setActiveCompanyId(dashboardSearch.companyId)
       return
     }
@@ -164,7 +164,7 @@ export function CompanySwitcher() {
                   No companies yet
                 </DropdownMenuItem>
               )}
-              {companies.map((company: any, index: number) => (
+              {companies.map((company, index) => (
                 <DropdownMenuItem
                   key={company._id}
                   onClick={() => {

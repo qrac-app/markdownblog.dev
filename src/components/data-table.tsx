@@ -108,6 +108,9 @@ import { AddPostModal } from "~/components/modals/addPostModal"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import { toast } from "sonner"
+import type { Id } from "convex/_generated/dataModel"
+
+type coreEntityType = "company" | "project" | "blog" | "post"
 
 export const schema = z.object({
   id: z.string(),
@@ -175,7 +178,7 @@ export function DataTable({
   React.useEffect(() => {
     setData(initialData)
   }, [initialData])
-  const [view, setView] = React.useState<"all" | "company" | "project" | "blog" | "post">("all")
+  const [view, setView] = React.useState<"all" | coreEntityType>("all")
   const [showFavoritesOnly, setShowFavoritesOnly] = React.useState(false)
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnVisibility, setColumnVisibility] =
@@ -196,9 +199,9 @@ export function DataTable({
     useSensor(KeyboardSensor, {})
   )
   const counts = React.useMemo<
-    Record<"company" | "project" | "blog" | "post", number>
+    Record<coreEntityType, number>
   >(() => {
-    const acc: Record<"company" | "project" | "blog" | "post", number> = {
+    const acc: Record<coreEntityType, number> = {
       company: 0,
       project: 0,
       blog: 0,
@@ -221,10 +224,10 @@ export function DataTable({
   const debouncedSearchQuery = useDebouncedValue(searchQuery, 300)
 
   // Load per-user preferences for favorites and ordering
-  const preferences = useQuery(api.preferences.listAll, {}) || []
+  const preferences = useQuery(api.preferences.listAll, {}) ?? []
   const prefByRowId = React.useMemo(() => {
     const map: Record<string, { favorite: boolean; order: number }> = {}
-    for (const p of preferences as Array<any>) {
+    for (const p of preferences) {
       map[`${p.entityType}:${p.entityId}`] = {
         favorite: !!p.favorite,
         order: typeof p.order === "number" ? p.order : Number.MAX_SAFE_INTEGER,
@@ -243,7 +246,7 @@ export function DataTable({
         __order: pref?.order ?? Number.MAX_SAFE_INTEGER,
       }
     })
-    withMeta.sort((a: any, b: any) => {
+    withMeta.sort((a, b) => {
       if (a.__favorite !== b.__favorite) return a.__favorite ? -1 : 1
       if (a.__order !== b.__order) return a.__order - b.__order
       return (a.createdAt || 0) - (b.createdAt || 0)
@@ -274,44 +277,44 @@ export function DataTable({
 
   // Edit modal state
   const [editModalOpen, setEditModalOpen] = React.useState(false)
-  const [editType, setEditType] = React.useState<"company" | "project" | "blog" | "post" | null>(null)
+  const [editType, setEditType] = React.useState<coreEntityType | null>(null)
   const [editContext, setEditContext] = React.useState<any>(null)
 
   // Delete confirmation state
   const [deleteOpen, setDeleteOpen] = React.useState(false)
-  const [deleteContext, setDeleteContext] = React.useState<{ type: "company" | "project" | "blog" | "post"; id: string; name: string } | null>(null)
+  const [deleteContext, setDeleteContext] = React.useState<{ type: coreEntityType; id: string; name: string } | null>(null)
   // Batch delete confirmation state
   const [batchDeleteOpen, setBatchDeleteOpen] = React.useState(false)
-  const [batchDeleteTargets, setBatchDeleteTargets] = React.useState<Array<{ type: "company" | "project" | "blog" | "post"; id: string; name: string }>>([])
+  const [batchDeleteTargets, setBatchDeleteTargets] = React.useState<Array<{ type: coreEntityType; id: string; name: string }>>([])
 
-  function parseRowId(rowId: string): { type: "company" | "project" | "blog" | "post"; id: string } {
+  function parseRowId(rowId: string): { type: coreEntityType; id: string } {
     const [type, ...rest] = rowId.split(":")
-    return { type: type as any, id: rest.join(":") }
+    return { type: type as coreEntityType, id: rest.join(":") }
   }
 
   function openEdit(row: z.infer<typeof schema>) {
     const { type, id } = parseRowId(row.id)
     try {
       if (type === "company") {
-        const c = companiesQuery.find((x: any) => x._id === id)
+        const c = companiesQuery.find((x) => x._id === id)
         if (!c) throw new Error("Company not found")
         setEditType("company")
         setEditContext({ id, name: c.name, description: c.description, domain: c.domain, website: c.website })
         setEditModalOpen(true)
       } else if (type === "project") {
-        const p = projectsQuery.find((x: any) => x._id === id)
+        const p = projectsQuery.find((x) => x._id === id)
         if (!p) throw new Error("Project not found")
         setEditType("project")
         setEditContext({ id, title: p.title, description: p.description, url: p.url, companyId: p.companyId })
         setEditModalOpen(true)
       } else if (type === "blog") {
-        const b = blogsQuery.find((x: any) => x._id === id)
+        const b = blogsQuery.find((x) => x._id === id)
         if (!b) throw new Error("Blog not found")
         setEditType("blog")
         setEditContext({ id, title: b.title, description: b.description, projectId: b.projectId })
         setEditModalOpen(true)
       } else if (type === "post") {
-        const p = postsQuery.find((x: any) => x._id === id)
+        const p = postsQuery.find((x) => x._id === id)
         if (!p) throw new Error("Post not found")
         setEditType("post")
         setEditContext({
@@ -355,10 +358,10 @@ export function DataTable({
     const { type, id } = deleteContext
     try {
       // Use batch delete even for single item so cascaded children are removed immediately.
-      const payload = { items: [{ entityType: type as any, entityId: id as any }] }
-      const result = await batchRemove(payload as any)
-      const successes: Array<{ type: string; id: string }> = (result?.deleted || []).map((d: any) => ({ type: d.entityType, id: d.entityId }))
-      const failures: Array<{ type: string; id: string; reason?: any }> = (result?.failed || []).map((f: any) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
+      const payload = { items: [{ entityType: type, entityId: id as any }] }
+      const result = await batchRemove(payload)
+      const successes: Array<{ type: string; id: string }> = (result?.deleted || []).map((d) => ({ type: d.entityType, id: d.entityId }))
+      const failures: Array<{ type: string; id: string; reason?: any }> = (result?.failed || []).map((f) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
 
       if (successes.length) {
         setData((prev) => prev.filter((r) => !successes.some((s) => r.id === `${s.type}:${s.id}`)))
@@ -380,11 +383,11 @@ export function DataTable({
     if (!batchDeleteTargets.length) return
     try {
       const payload = {
-        items: batchDeleteTargets.map((t) => ({ entityType: t.type as any, entityId: t.id as any })),
+        items: batchDeleteTargets.map((t) => ({ entityType: t.type, entityId: t.id as any })),
       }
-      const result = await batchRemove(payload as any)
-      const successes: Array<{ type: string; id: string }> = (result?.deleted || []).map((d: any) => ({ type: d.entityType, id: d.entityId }))
-      const failures: Array<{ type: string; id: string; reason?: any }> = (result?.failed || []).map((f: any) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
+      const result = await batchRemove(payload)
+      const successes: Array<{ type: string; id: string }> = (result?.deleted || []).map((d) => ({ type: d.entityType, id: d.entityId }))
+      const failures: Array<{ type: string; id: string; reason?: any }> = (result?.failed || []).map((f) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
 
       if (successes.length) toast.success(`Deleted ${successes.length} item(s)`) // summary toast
       if (failures.length) toast.error(`Failed to delete ${failures.length} item(s)`) // summary error
@@ -401,7 +404,7 @@ export function DataTable({
 
   async function updateCompanySubmit(id: string, payload: { name: string; description?: string; domain?: string; website?: string }) {
     try {
-      await updateCompany({ id: id as any, name: payload.name, description: payload.description, domain: payload.domain, website: payload.website })
+      await updateCompany({ id: id as Id<"companies">, name: payload.name, description: payload.description, domain: payload.domain, website: payload.website })
       setData((prev) => prev.map((r) => (r.id === `company:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Company updated")
     } catch (err: any) {
@@ -412,7 +415,7 @@ export function DataTable({
 
   async function updateProjectSubmit(id: string, payload: { name: string; parentCompanyId: string; description?: string; url?: string }) {
     try {
-      await updateProject({ id: id as any, title: payload.name, description: payload.description, url: payload.url })
+      await updateProject({ id: id as Id<"projects">, title: payload.name, description: payload.description, url: payload.url })
       setData((prev) => prev.map((r) => (r.id === `project:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Project updated")
     } catch (err: any) {
@@ -423,7 +426,7 @@ export function DataTable({
 
   async function updateBlogSubmit(id: string, payload: { name: string; parentProjectId: string; description?: string }) {
     try {
-      await updateBlog({ id: id as any, title: payload.name, description: payload.description })
+      await updateBlog({ id: id as Id<"blogs">, title: payload.name, description: payload.description })
       setData((prev) => prev.map((r) => (r.id === `blog:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Blog updated")
     } catch (err: any) {
@@ -435,7 +438,7 @@ export function DataTable({
   async function updatePostSubmit(id: string, payload: any) {
     try {
       await updatePost({
-        id: id as any,
+        id: id as Id<"blogPosts">,
         title: payload.name,
         topicDescription: payload.topicDescription,
         lengthInWords: payload.lengthInWords,
@@ -607,7 +610,7 @@ export function DataTable({
     setPagination((p) => ({ ...p, pageIndex: 0 }))
   }, [view])
 
-  const [newType, setNewType] = React.useState<"company" | "project" | "blog" | "post" | null>(null)
+  const [newType, setNewType] = React.useState<coreEntityType | null>(null)
   const [newModalOpen, setNewModalOpen] = React.useState(false)
 
   const companiesQuery = useQuery(api.companies.list, {}) || []
@@ -622,12 +625,12 @@ export function DataTable({
   const setFavoriteMutation = useMutation(api.preferences.setFavorite)
   const reorderMutation = useMutation(api.preferences.reorder)
 
-  function openCreateModal(type: "company" | "project" | "blog" | "post") {
+  function openCreateModal(type: coreEntityType) {
     setNewType(type)
     setNewModalOpen(true)
   }
 
-  async function createNewItem(type: "company" | "project" | "blog" | "post", payload: any) {
+  async function createNewItem(type: coreEntityType, payload: any) {
     try {
       const now = Date.now()
       if (type === "company") {
@@ -637,20 +640,20 @@ export function DataTable({
         toast.success("Company created")
       } else if (type === "project") {
         const { name, parentCompanyId, description, url } = payload as { name: string; parentCompanyId: string; description?: string; url?: string }
-        const id = await createProject({ companyId: parentCompanyId as any, title: name, description, url })
-        const parentName = companiesQuery.find((c: any) => c._id === parentCompanyId)?.name ?? parentCompanyId
+        const id = await createProject({ companyId: parentCompanyId as Id<"companies">, title: name, description, url })
+        const parentName = companiesQuery.find((c) => c._id === parentCompanyId)?.name ?? parentCompanyId
         setData((prev) => [{ id: `project:${id}`, type: "project", name, parent: parentName, createdAt: now, status: undefined }, ...prev])
         toast.success("Project created")
       } else if (type === "blog") {
         const { name, parentProjectId, description } = payload as { name: string; parentProjectId: string; description?: string }
-        const id = await createBlog({ projectId: parentProjectId as any, title: name, description })
-        const parentName = projectsQuery.find((p: any) => p._id === parentProjectId)?.title ?? parentProjectId
+        const id = await createBlog({ projectId: parentProjectId as Id<"projects">, title: name, description })
+        const parentName = projectsQuery.find((p) => p._id === parentProjectId)?.title ?? parentProjectId
         setData((prev) => [{ id: `blog:${id}`, type: "blog", name, parent: parentName, createdAt: now, status: undefined }, ...prev])
         toast.success("Blog created")
       } else if (type === "post") {
-        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as any
+        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload
         const id = await createPost({
-          blogId: parentBlogId as any,
+          blogId: parentBlogId as Id<"blogs">,
           title: name,
           topicDescription,
           lengthInWords,
@@ -659,7 +662,7 @@ export function DataTable({
           language,
           creativity,
         })
-        const parentName = blogsQuery.find((b: any) => b._id === parentBlogId)?.title ?? parentBlogId
+        const parentName = blogsQuery.find((b) => b._id === parentBlogId)?.title ?? parentBlogId
         setData((prev) => [{ id: `post:${id}`, type: "post", name, parent: parentName, createdAt: now, status: undefined }, ...prev])
         toast.success("Post created")
       }
@@ -849,7 +852,7 @@ export function DataTable({
     const { type, id } = parseRowId(row.id)
     const current = !!prefByRowId[row.id]?.favorite
     try {
-      await setFavoriteMutation({ entityType: type as any, entityId: id as any, favorite: !current })
+      await setFavoriteMutation({ entityType: type, entityId: id as any, favorite: !current })
     } catch (err: any) {
       console.error(err)
       toast.error(err?.message || "Failed to toggle favorite")
@@ -857,12 +860,12 @@ export function DataTable({
   }
 
   return (
-    <Tabs value={view} onValueChange={(v) => setView(v as any)} className="w-full flex-col justify-start gap-6">
+    <Tabs value={view} onValueChange={(v) => setView(v as coreEntityType)} className="w-full flex-col justify-start gap-6">
       <div className="flex items-center justify-between px-4 lg:px-6">
         <Label htmlFor="view-selector" className="sr-only">
           View
         </Label>
-        <Select value={view} onValueChange={(v) => setView(v as any)}>
+        <Select value={view} onValueChange={(v) => setView(v as coreEntityType)}>
           <SelectTrigger
             className="flex w-fit @4xl/main:hidden"
             size="sm"
@@ -981,7 +984,7 @@ export function DataTable({
         <AddCompanyModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          existingCompanies={companiesQuery.map((c: any) => ({ id: c._id, name: c.name }))}
+          existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
           onCreate={({ name, description, domain, website }) => {
             createNewItem("company", { name, description, domain, website })
             setNewModalOpen(false)
@@ -992,7 +995,7 @@ export function DataTable({
         <AddCompanyModal
           open={editModalOpen}
           onOpenChange={setEditModalOpen}
-          existingCompanies={companiesQuery.map((c: any) => ({ id: c._id, name: c.name }))}
+          existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
           existingCompany={editContext}
           onUpdate={(id, payload) => {
             updateCompanySubmit(id, payload)
@@ -1007,8 +1010,8 @@ export function DataTable({
         <AddProjectModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          companies={companiesQuery.map((c: any) => ({ id: c._id, name: c.name }))}
-          existingProjects={projectsQuery.map((p: any) => ({ id: p._id, title: p.title }))}
+          companies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
+          existingProjects={projectsQuery.map((p) => ({ id: p._id, title: p.title }))}
           onCreate={({ name, parentCompanyId, description, url }) => {
             createNewItem("project", { name, parentCompanyId, description, url })
             setNewModalOpen(false)
@@ -1019,8 +1022,8 @@ export function DataTable({
         <AddProjectModal
           open={editModalOpen}
           onOpenChange={setEditModalOpen}
-          companies={companiesQuery.map((c: any) => ({ id: c._id, name: c.name }))}
-          existingProjects={projectsQuery.map((p: any) => ({ id: p._id, title: p.title }))}
+          companies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
+          existingProjects={projectsQuery.map((p) => ({ id: p._id, title: p.title }))}
           existingProject={editContext}
           onUpdate={(id, payload) => {
             updateProjectSubmit(id, payload)
@@ -1035,8 +1038,8 @@ export function DataTable({
         <AddBlogModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          projects={projectsQuery.map((p: any) => ({ id: p._id, name: p.title }))}
-          existingBlogs={blogsQuery.map((b: any) => ({ id: b._id, title: b.title }))}
+          projects={projectsQuery.map((p) => ({ id: p._id, name: p.title }))}
+          existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title }))}
           onCreate={({ name, parentProjectId, description }) => {
             createNewItem("blog", { name, parentProjectId, description })
             setNewModalOpen(false)
@@ -1047,8 +1050,8 @@ export function DataTable({
         <AddBlogModal
           open={editModalOpen}
           onOpenChange={setEditModalOpen}
-          projects={projectsQuery.map((p: any) => ({ id: p._id, name: p.title }))}
-          existingBlogs={blogsQuery.map((b: any) => ({ id: b._id, title: b.title }))}
+          projects={projectsQuery.map((p) => ({ id: p._id, name: p.title }))}
+          existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title }))}
           existingBlog={editContext}
           onUpdate={(id, payload) => {
             updateBlogSubmit(id, payload)
@@ -1063,8 +1066,8 @@ export function DataTable({
         <AddPostModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          blogs={blogsQuery.map((b: any) => ({ id: b._id, name: b.title }))}
-          existingPosts={postsQuery.map((p: any) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
+          blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
+          existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
           onCreate={(payload) => {
             createNewItem("post", payload)
             setNewModalOpen(false)
@@ -1075,8 +1078,8 @@ export function DataTable({
         <AddPostModal
           open={editModalOpen}
           onOpenChange={setEditModalOpen}
-          blogs={blogsQuery.map((b: any) => ({ id: b._id, name: b.title }))}
-          existingPosts={postsQuery.map((p: any) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
+          blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
+          existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
           existingPost={editContext}
           onUpdate={(id, payload) => {
             updatePostSubmit(id, payload)

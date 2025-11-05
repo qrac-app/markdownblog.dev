@@ -30,14 +30,14 @@ function Input({ className, type, icon, inputSize = "md", ...props }: InputProps
   }
 
   return (
-    <div className={cn("relative w-full", className)}>
-      <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+    <div className="relative w-full">
+      <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground" aria-hidden="true">
         {icon}
       </span>
       <input
         type={type}
         data-slot="input"
-        className={cn(baseClasses, "py-1 pl-9 pr-3")}
+        className={cn(baseClasses, "py-1 pl-9 pr-3", className)}
         {...props}
       />
     </div>

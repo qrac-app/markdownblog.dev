@@ -40,12 +40,12 @@ export function NavProjects() {
 
   const filtered = React.useMemo(() => {
     if (!dashboardSearch.companyId) return []
-    return (projects as any[]).filter((p) => p.companyId === dashboardSearch.companyId)
+    return (projects).filter((p) => p.companyId === dashboardSearch.companyId)
   }, [projects, dashboardSearch.companyId])
 
   const [createOpen, setCreateOpen] = React.useState(false)
-  const companyOptions: Array<CompanyOption> = companies.map((c: any) => ({ id: String(c._id), name: c.name }))
-  const existingProjects = (projects as any[]).map((p) => ({ id: String(p._id), title: p.title }))
+  const companyOptions: Array<CompanyOption> = companies.map((c) => ({ id: String(c._id), name: c.name }))
+  const existingProjects = (projects).map((p) => ({ id: String(p._id), title: p.title }))
 
   async function handleCreate(payload: AddProjectPayload) {
     try {
@@ -73,7 +73,7 @@ export function NavProjects() {
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupLabel>Projects</SidebarGroupLabel>
       <SidebarMenu>
-        {filtered.map((item: any) => (
+        {filtered.map((item) => (
           <SidebarMenuItem key={String(item._id)}>
             <SidebarMenuButton asChild>
               <Link

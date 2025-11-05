@@ -16,6 +16,7 @@ import { AddBlogModal } from "~/components/modals/addBlogModal"
 import { AddPostModal } from "~/components/modals/addPostModal"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
+import type { Id } from "../../convex/_generated/dataModel"
 import { toast } from "sonner"
 import CountUp from "./CountUp"
 
@@ -50,21 +51,21 @@ export function SectionCards({ stats }: StatsProps) {
   async function createNewItem(type: "company" | "project" | "blog" | "post", payload: any) {
     try {
       if (type === "company") {
-        const { name, description, domain, website } = payload as { name: string; description?: string; domain?: string; website?: string }
+        const { name, description, domain, website } = payload
         await createCompany({ name, description, domain, website })
         toast.success("Company created")
       } else if (type === "project") {
-        const { name, parentCompanyId, description, url } = payload as { name: string; parentCompanyId: string; description?: string; url?: string }
-        await createProject({ companyId: parentCompanyId as any, title: name, description, url })
+        const { name, parentCompanyId, description, url } = payload
+        await createProject({ companyId: parentCompanyId as Id<"companies">, title: name, description, url })
         toast.success("Project created")
       } else if (type === "blog") {
-        const { name, parentProjectId, description } = payload as { name: string; parentProjectId: string; description?: string }
-        await createBlog({ projectId: parentProjectId as any, title: name, description })
+        const { name, parentProjectId, description } = payload
+        await createBlog({ projectId: parentProjectId as Id<"projects">, title: name, description })
         toast.success("Blog created")
       } else if (type === "post") {
-        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as any
+        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload
         await createPost({
-          blogId: parentBlogId as any,
+          blogId: parentBlogId as Id<"blogs">,
           title: name,
           topicDescription,
           lengthInWords,
@@ -171,7 +172,7 @@ export function SectionCards({ stats }: StatsProps) {
         <AddCompanyModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          existingCompanies={companiesQuery.map((c: any) => ({ id: c._id, name: c.name }))}
+          existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
           onCreate={({ name, description, domain, website }) => {
             createNewItem("company", { name, description, domain, website })
             setNewModalOpen(false)
@@ -182,8 +183,8 @@ export function SectionCards({ stats }: StatsProps) {
         <AddProjectModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          companies={companiesQuery.map((c: any) => ({ id: c._id, name: c.name }))}
-          existingProjects={projectsQuery.map((p: any) => ({ id: p._id, title: p.title }))}
+          companies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
+          existingProjects={projectsQuery.map((p) => ({ id: p._id, title: p.title }))}
           onCreate={({ name, parentCompanyId, description, url }) => {
             createNewItem("project", { name, parentCompanyId, description, url })
             setNewModalOpen(false)
@@ -194,8 +195,8 @@ export function SectionCards({ stats }: StatsProps) {
         <AddBlogModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          projects={projectsQuery.map((p: any) => ({ id: p._id, name: p.title }))}
-          existingBlogs={blogsQuery.map((b: any) => ({ id: b._id, title: b.title }))}
+          projects={projectsQuery.map((p) => ({ id: p._id, name: p.title }))}
+          existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title }))}
           onCreate={({ name, parentProjectId, description }) => {
             createNewItem("blog", { name, parentProjectId, description })
             setNewModalOpen(false)
@@ -206,8 +207,8 @@ export function SectionCards({ stats }: StatsProps) {
         <AddPostModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          blogs={blogsQuery.map((b: any) => ({ id: b._id, name: b.title }))}
-          existingPosts={postsQuery.map((p: any) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
+          blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
+          existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
           onCreate={(payload) => {
             createNewItem("post", payload)
             setNewModalOpen(false)

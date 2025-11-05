@@ -19,7 +19,7 @@ export function DashboardPageWrapper({ children }: { children: React.ReactNode }
         convexQuery(api.projects.list, {})
     )
     const selectedProjectId = dashboardSearch.projectId
-    const selectedProject = projects.find((p: any) => p._id === selectedProjectId) || null
+    const selectedProject = projects.find((p) => p._id === selectedProjectId) || null
 
     return (
         <SidebarProvider>
