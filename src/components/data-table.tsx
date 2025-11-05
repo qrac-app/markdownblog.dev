@@ -266,6 +266,9 @@ export function DataTable({
   // Delete confirmation state
   const [deleteOpen, setDeleteOpen] = React.useState(false)
   const [deleteContext, setDeleteContext] = React.useState<{ type: "company" | "project" | "blog" | "post"; id: string; name: string } | null>(null)
+  // Batch delete confirmation state
+  const [batchDeleteOpen, setBatchDeleteOpen] = React.useState(false)
+  const [batchDeleteTargets, setBatchDeleteTargets] = React.useState<Array<{ type: "company" | "project" | "blog" | "post"; id: string; name: string }>>([])
 
   function parseRowId(rowId: string): { type: "company" | "project" | "blog" | "post"; id: string } {
     const [type, ...rest] = rowId.split(":")
@@ -322,19 +325,34 @@ export function DataTable({
     setDeleteOpen(true)
   }
 
+  function openBatchDelete() {
+    const rows = table.getFilteredSelectedRowModel().rows
+    if (!rows.length) return
+    const targets = rows.map((r) => {
+      const { type, id } = parseRowId(r.original.id)
+      return { type, id, name: r.original.name }
+    })
+    setBatchDeleteTargets(targets)
+    setBatchDeleteOpen(true)
+  }
+
+  async function deleteItemByType(type: "company" | "project" | "blog" | "post", id: string) {
+    if (type === "company") {
+      await removeCompany({ id: id as any })
+    } else if (type === "project") {
+      await removeProject({ id: id as any })
+    } else if (type === "blog") {
+      await removeBlog({ id: id as any })
+    } else if (type === "post") {
+      await removePost({ id: id as any })
+    }
+  }
+
   async function confirmDelete() {
     if (!deleteContext) return
     const { type, id } = deleteContext
     try {
-      if (type === "company") {
-        await removeCompany({ id: id as any })
-      } else if (type === "project") {
-        await removeProject({ id: id as any })
-      } else if (type === "blog") {
-        await removeBlog({ id: id as any })
-      } else if (type === "post") {
-        await removePost({ id: id as any })
-      }
+      await deleteItemByType(type, id)
       setData((prev) => prev.filter((r) => r.id !== `${type}:${id}`))
       toast.success("Deleted")
     } catch (err: any) {
@@ -343,6 +361,45 @@ export function DataTable({
     } finally {
       setDeleteOpen(false)
       setDeleteContext(null)
+    }
+  }
+
+  async function confirmBatchDelete() {
+    if (!batchDeleteTargets.length) return
+    try {
+      const results = await Promise.allSettled(
+        batchDeleteTargets.map((t) => deleteItemByType(t.type, t.id))
+      )
+      const successes: Array<{ type: string; id: string }> = []
+      const failures: Array<{ type: string; id: string; reason?: any }> = []
+      results.forEach((res, idx) => {
+        const target = batchDeleteTargets[idx]
+        if (res.status === "fulfilled") {
+          successes.push({ type: target.type, id: target.id })
+        } else {
+          failures.push({ type: target.type, id: target.id, reason: res.reason })
+        }
+      })
+
+      if (successes.length) {
+        setData((prev) =>
+          prev.filter(
+            (r) => !successes.some((s) => r.id === `${s.type}:${s.id}`)
+          )
+        )
+        toast.success(`Deleted ${successes.length} item(s)`) // summary toast
+      }
+      if (failures.length) {
+        toast.error(`Failed to delete ${failures.length} item(s)`) // summary error
+      }
+      // Clear selection
+      setRowSelection({})
+    } catch (err: any) {
+      console.error(err)
+      toast.error(err?.message || "Failed to delete selected items")
+    } finally {
+      setBatchDeleteOpen(false)
+      setBatchDeleteTargets([])
     }
   }
 
@@ -825,6 +882,18 @@ export function DataTable({
           </TabsTrigger>
         </TabsList>
         <div className="flex items-center gap-2">
+          {/* Batch delete button appears when rows are selected */}
+          {table.getFilteredSelectedRowModel().rows.length > 0 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={openBatchDelete}
+            >
+              <IconTrash />
+              <span className="hidden lg:inline">Delete Selected</span>
+              <span className="lg:hidden">Delete</span>
+            </Button>
+          )}
           <Button
             variant={showFavoritesOnly ? "secondary" : "outline"}
             size="sm"
@@ -1160,6 +1229,23 @@ export function DataTable({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {/* Batch delete confirmation dialog */}
+      <AlertDialog open={batchDeleteOpen} onOpenChange={setBatchDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {`Delete ${batchDeleteTargets.length} selected item(s)`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove the selected items. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmBatchDelete}>Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
