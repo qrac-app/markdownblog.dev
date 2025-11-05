@@ -33,6 +33,10 @@ const data = {
       isActive: true,
       items: [
         {
+          title: "Overview",
+          url: "/dashboard",
+        },
+        {
           title: "Companies",
           url: "/dashboard/companies",
         },
