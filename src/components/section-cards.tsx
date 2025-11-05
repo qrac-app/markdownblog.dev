@@ -17,7 +17,7 @@ import { AddPostModal, type AddPostPayload } from "~/components/modals/addPostMo
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import { toast } from "sonner"
-import CountUp from "./CountUp"
+import CountUp from "~/components/count-up"
 import { useNavigate } from "@tanstack/react-router"
 import { getErrorMessage } from "~/lib/utils"
 
