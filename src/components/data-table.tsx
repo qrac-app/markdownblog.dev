@@ -10,7 +10,7 @@ import {
   type DragEndEvent,
   type UniqueIdentifier,
 } from "@dnd-kit/core"
-import { restrictToVerticalAxis } from "@dnd-kit/modifiers"
+import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers"
 import {
   arrayMove,
   SortableContext,
@@ -679,8 +679,11 @@ export function DataTable({
         <div className="overflow-hidden rounded-lg border">
           <DndContext
             collisionDetection={closestCenter}
-            modifiers={[restrictToVerticalAxis]}
+            modifiers={[restrictToVerticalAxis, restrictToParentElement]}
             onDragEnd={handleDragEnd}
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
+            onDragCancel={handleDragCancel}
             sensors={sensors}
             id={sortableId}
           >
@@ -805,6 +808,7 @@ export function DataTable({
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
+    document.body.style.cursor = ""
     if (!active || !over) return
     const activeId = String(active.id)
     const overId = String(over.id)
@@ -827,6 +831,18 @@ export function DataTable({
       console.error(err)
       toast.error(err?.message || "Failed to reorder")
     })
+  }
+
+  function handleDragStart() {}
+
+  function handleDragOver(event: any) {
+    const overId = event?.over ? String(event.over.id) : null
+    const isFav = overId ? !!prefByRowId[overId]?.favorite : false
+    document.body.style.cursor = isFav ? "not-allowed" : ""
+  }
+
+  function handleDragCancel() {
+    document.body.style.cursor = ""
   }
 
   async function toggleFavorite(row: z.infer<typeof schema>) {
@@ -1093,8 +1109,11 @@ export function DataTable({
         <div className="overflow-hidden rounded-lg border">
           <DndContext
             collisionDetection={closestCenter}
-            modifiers={[restrictToVerticalAxis]}
+            modifiers={[restrictToVerticalAxis, restrictToParentElement]}
             onDragEnd={handleDragEnd}
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
+            onDragCancel={handleDragCancel}
             sensors={sensors}
             id={sortableId}
           >
