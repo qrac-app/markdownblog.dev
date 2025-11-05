@@ -1,7 +1,7 @@
 import { Separator } from "@radix-ui/react-separator";
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "../ui/breadcrumb";
 import { SidebarTrigger } from "../ui/sidebar";
-import { useSearch } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import type { Doc } from "convex/_generated/dataModel";
 
 interface HeaderProps {
@@ -24,9 +24,8 @@ export function DashboardHeader({ projects }: HeaderProps) {
                 <Breadcrumb>
                     <BreadcrumbList>
                         <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbItem className="hidden md:block">
                             <BreadcrumbLink asChild>
-                                <Link to="/dashboard">Dashboard</Link>
+                                <Link to="/dashboard" search={{ projectId: selectedProjectId, companyId: selectedProject?.companyId }}>Dashboard</Link>
                             </BreadcrumbLink>
                         </BreadcrumbItem>
                         <BreadcrumbSeparator className="hidden md:block" />
@@ -34,7 +33,6 @@ export function DashboardHeader({ projects }: HeaderProps) {
                             <BreadcrumbPage>
                                 {selectedProject ? `Blogs: ${selectedProject.title}` : "Blogs"}
                             </BreadcrumbPage>
-                        </BreadcrumbItem>
                         </BreadcrumbItem>
                     </BreadcrumbList>
                 </Breadcrumb>
