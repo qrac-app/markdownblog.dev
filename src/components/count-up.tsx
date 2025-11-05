@@ -16,7 +16,7 @@ interface CountUpProps {
 
 export default function CountUp({
   to,
-  from = 0,
+  from: fromProp,
   direction = 'up',
   delay = 0,
   duration = 2,
@@ -27,7 +27,8 @@ export default function CountUp({
   onEnd
 }: CountUpProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const motionValue = useMotionValue(direction === 'down' ? to : from);
+  const startValue = direction === 'down' ? (fromProp ?? to) : (fromProp ?? 0);
+  const motionValue = useMotionValue(startValue);
 
   const damping = 20 + 40 * (1 / duration);
   const stiffness = 100 * (1 / duration);
@@ -50,7 +51,7 @@ export default function CountUp({
     return 0;
   };
 
-  const maxDecimals = Math.max(getDecimalPlaces(from), getDecimalPlaces(to));
+  const maxDecimals = Math.max(getDecimalPlaces(startValue), getDecimalPlaces(to));
 
   const formatValue = useCallback(
     (latest: number) => {
@@ -71,9 +72,10 @@ export default function CountUp({
 
   useEffect(() => {
     if (ref.current) {
-      ref.current.textContent = formatValue(direction === 'down' ? to : from);
+      motionValue.set(startValue);
+      ref.current.textContent = formatValue(startValue);
     }
-  }, [from, to, direction, formatValue]);
+  }, [formatValue, motionValue, startValue]);
 
   useEffect(() => {
     if (isInView && startWhen) {
@@ -82,7 +84,7 @@ export default function CountUp({
       }
 
       const timeoutId = setTimeout(() => {
-        motionValue.set(direction === 'down' ? from : to);
+        motionValue.set(to);
       }, delay * 1000);
 
       const durationTimeoutId = setTimeout(
@@ -99,7 +101,7 @@ export default function CountUp({
         clearTimeout(durationTimeoutId);
       };
     }
-  }, [isInView, startWhen, motionValue, direction, from, to, delay, onStart, onEnd, duration]);
+  }, [isInView, startWhen, motionValue, to, delay, onStart, onEnd, duration]);
 
   useEffect(() => {
     const unsubscribe = springValue.on('change', (latest: number) => {
