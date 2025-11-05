@@ -172,7 +172,10 @@ export const removeMany = mutation({
             q.eq("companyId", project.companyId).eq("userId", userId)
           )
           .unique()
-        if (!membership && project.userId !== userId) {
+        const isProjectOwner = project.userId === userId
+        const isCompanyAdmin =
+          membership && (membership.role === "owner" || membership.role === "admin")
+        if (!isProjectOwner && !isCompanyAdmin) {
           failReasons.set(asKey("blog", blogId), "Unauthorized")
           continue
         }
@@ -220,7 +223,10 @@ export const removeMany = mutation({
             q.eq("companyId", project.companyId).eq("userId", userId)
           )
           .unique()
-        if (!membership && post.userId !== userId) {
+        const isProjectOwner = project.userId === userId
+        const isCompanyAdmin =
+          membership && (membership.role === "owner" || membership.role === "admin")
+        if (!isProjectOwner && !isCompanyAdmin) {
           failReasons.set(asKey("post", postId), "Unauthorized")
           continue
         }

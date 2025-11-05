@@ -295,7 +295,10 @@ export const remove = mutation({
         q.eq("companyId", project.companyId).eq("userId", userId)
       )
       .unique();
-    if (!membership && post.userId !== userId) {
+    const isProjectOwner = project.userId === userId;
+    const isCompanyAdmin =
+      membership && (membership.role === "owner" || membership.role === "admin");
+    if (!isProjectOwner && !isCompanyAdmin) {
       throw new Error("Unauthorized");
     }
 
