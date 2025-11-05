@@ -28,17 +28,18 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
     setDescription("")
   }
   React.useEffect(() => {
-    if (open && existingBlog) {
+    if (!open) {
+      resetForm()
+      return
+    }
+    if (existingBlog) {
       setName(existingBlog.title || "")
       setParentProjectId(existingBlog.projectId || "")
       setDescription(existingBlog.description || "")
-    }
-  }, [open, existingBlog])
-  React.useEffect(() => {
-    if (!open) {
+    } else {
       resetForm()
     }
-  }, [open])
+  }, [open, existingBlog])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n) return false
@@ -50,13 +51,18 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
     const nameClean = name.trim()
     if (!nameClean || !parentProjectId || duplicate) return
     const payload: AddBlogPayload = { name: nameClean, parentProjectId, description: description.trim() || undefined }
-    if (isEdit && existingBlog && onUpdate) {
+    if (isEdit && existingBlog) {
+      if (!onUpdate) {
+        console.error("Missing update handler in edit mode; refusing to create.")
+        return
+      }
       onUpdate(existingBlog.id, payload)
       onOpenChange(false)
-    } else {
-      onCreate(payload)
-      resetForm()
+      return
     }
+
+    onCreate(payload)
+    resetForm()
   }
 
   return (

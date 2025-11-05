@@ -58,7 +58,11 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     setCreativity("medium")
   }
   React.useEffect(() => {
-    if (open && existingPost) {
+    if (!open) {
+      resetForm()
+      return
+    }
+    if (existingPost) {
       setName(existingPost.title || "")
       setParentBlogId(existingPost.blogId || "")
       setTopicDescription(existingPost.topicDescription || "")
@@ -67,13 +71,10 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       setPointOfView(existingPost.pointOfView)
       setLanguage(existingPost.language || "en")
       setCreativity(existingPost.creativity)
-    }
-  }, [open, existingPost])
-  React.useEffect(() => {
-    if (!open) {
+    } else {
       resetForm()
     }
-  }, [open])
+  }, [open, existingPost])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n || !parentBlogId) return false
@@ -94,13 +95,18 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       language: formatLanguageCode(language),
       creativity,
     }
-    if (isEdit && existingPost && onUpdate) {
+    if (isEdit && existingPost) {
+      if (!onUpdate) {
+        console.error("Missing update handler in edit mode; refusing to create.")
+        return
+      }
       onUpdate(existingPost.id, payload)
       onOpenChange(false)
-    } else {
-      onCreate(payload)
-      resetForm()
+      return
     }
+
+    onCreate(payload)
+    resetForm()
   }
 
   return (

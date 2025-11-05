@@ -31,18 +31,19 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
     setUrl("")
   }
   React.useEffect(() => {
-    if (open && existingProject) {
+    if (!open) {
+      resetForm()
+      return
+    }
+    if (existingProject) {
       setName(existingProject.title || "")
       setParentCompanyId(existingProject.companyId || "")
       setDescription(existingProject.description || "")
       setUrl(existingProject.url || "")
-    }
-  }, [open, existingProject])
-  React.useEffect(() => {
-    if (!open) {
+    } else {
       resetForm()
     }
-  }, [open])
+  }, [open, existingProject])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n) return false

@@ -66,13 +66,18 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
       domain: domainNorm || undefined,
       website: websiteNorm || undefined,
     }
-    if (isEdit && existingCompany && onUpdate) {
+    if (isEdit && existingCompany) {
+      if (!onUpdate) {
+        console.error("Missing update handler in edit mode; refusing to create.")
+        return
+      }
       onUpdate(existingCompany.id, payload)
       onOpenChange(false)
-    } else {
-      onCreate(payload)
-      resetForm()
+      return
     }
+
+    onCreate(payload)
+    resetForm()
   }
 
   return (
