@@ -13,35 +13,51 @@ type AddBlogModalProps = {
   projects: Array<ProjectOption>
   onCreate: (payload: AddBlogPayload) => void
   existingBlogs?: Array<{ id: string; title: string }>
+  existingBlog?: { id: string; title: string; description?: string; projectId: string }
+  onUpdate?: (id: string, payload: AddBlogPayload) => void
 }
 
-export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingBlogs = [] }: AddBlogModalProps) {
+export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingBlogs = [], existingBlog, onUpdate }: AddBlogModalProps) {
   const [name, setName] = React.useState("")
   const [parentProjectId, setParentProjectId] = React.useState<string>("")
   const [description, setDescription] = React.useState("")
+  const isEdit = !!existingBlog
+  React.useEffect(() => {
+    if (open && existingBlog) {
+      setName(existingBlog.title || "")
+      setParentProjectId(existingBlog.projectId || "")
+      setDescription(existingBlog.description || "")
+    }
+  }, [open, existingBlog])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n) return false
-    return existingBlogs.some((b) => b.title.trim().toLowerCase() === n)
-  }, [name, existingBlogs])
+    return existingBlogs.some((b) => b.title.trim().toLowerCase() === n && (!existingBlog || b.id !== existingBlog.id))
+  }, [name, existingBlogs, existingBlog])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!name.trim() || !parentProjectId || duplicate) return
-    onCreate({ name: name.trim(), parentProjectId, description: description.trim() || undefined })
-    setName("")
-    setParentProjectId("")
-    setDescription("")
+    const nameClean = name.trim()
+    if (!nameClean || !parentProjectId || duplicate) return
+    const payload: AddBlogPayload = { name: nameClean, parentProjectId, description: description.trim() || undefined }
+    if (isEdit && existingBlog && onUpdate) {
+      onUpdate(existingBlog.id, payload)
+    } else {
+      onCreate(payload)
+      setName("")
+      setParentProjectId("")
+      setDescription("")
+    }
   }
 
   return (
     <ModalScaffold
       open={open}
       onOpenChange={onOpenChange}
-      title="Add Blog"
-      description="Create a new blog under a project."
+      title={isEdit ? "Edit Blog" : "Add Blog"}
+      description={isEdit ? "Update blog details." : "Create a new blog under a project."}
       onSubmit={handleSubmit}
-      submitLabel="Create Blog"
+      submitLabel={isEdit ? "Update Blog" : "Create Blog"}
       submitDisabled={!name.trim() || !parentProjectId || projects.length === 0 || duplicate}
     >
       <div className="grid gap-2">
@@ -59,7 +75,7 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
       ) : null}
       <div className="grid gap-2">
         <Label>Project</Label>
-        <Select value={parentProjectId} onValueChange={setParentProjectId}>
+        <Select value={parentProjectId} onValueChange={setParentProjectId} disabled={isEdit}>
           <SelectTrigger>
             <SelectValue placeholder={projects.length ? "Select project" : "No elements found"} />
           </SelectTrigger>

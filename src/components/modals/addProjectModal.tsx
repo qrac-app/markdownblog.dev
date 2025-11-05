@@ -3,6 +3,7 @@ import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { ModalScaffold } from "./modalScaffold"
+import { normalizeHttpUrl } from "~/lib/validators"
 
 export type CompanyOption = { id: string; name: string }
 export type AddProjectPayload = { name: string; parentCompanyId: string; description?: string; url?: string }
@@ -13,38 +14,69 @@ type AddProjectModalProps = {
   companies: Array<CompanyOption>
   onCreate: (payload: AddProjectPayload) => void
   existingProjects?: Array<{ id: string; title: string }>
+  existingProject?: { id: string; title: string; description?: string; url?: string; companyId: string }
+  onUpdate?: (id: string, payload: AddProjectPayload) => void
 }
 
-export function AddProjectModal({ open, onOpenChange, companies, onCreate, existingProjects = [] }: AddProjectModalProps) {
+export function AddProjectModal({ open, onOpenChange, companies, onCreate, existingProjects = [], existingProject, onUpdate }: AddProjectModalProps) {
   const [name, setName] = React.useState("")
   const [parentCompanyId, setParentCompanyId] = React.useState<string>("")
   const [description, setDescription] = React.useState("")
   const [url, setUrl] = React.useState("")
+  const isEdit = !!existingProject
+  React.useEffect(() => {
+    if (open && existingProject) {
+      setName(existingProject.title || "")
+      setParentCompanyId(existingProject.companyId || "")
+      setDescription(existingProject.description || "")
+      setUrl(existingProject.url || "")
+    }
+  }, [open, existingProject])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n) return false
-    return existingProjects.some((p) => p.title.trim().toLowerCase() === n)
-  }, [name, existingProjects])
+    return existingProjects.some((p) => p.title.trim().toLowerCase() === n && (!existingProject || p.id !== existingProject.id))
+  }, [name, existingProjects, existingProject])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!name.trim() || !parentCompanyId || duplicate) return
-    onCreate({ name: name.trim(), parentCompanyId, description: description.trim() || undefined, url: url.trim() || undefined })
-    setName("")
-    setParentCompanyId("")
-    setDescription("")
-    setUrl("")
+    const nameClean = name.trim()
+    if (!nameClean || !parentCompanyId || duplicate) return
+    const urlNorm = url.trim() ? normalizeHttpUrl(url.trim()) : undefined
+    const hasUrlError = !!url.trim() && !urlNorm
+    if (hasUrlError) return
+    const payload: AddProjectPayload = {
+      name: nameClean,
+      parentCompanyId,
+      description: description.trim() || undefined,
+      url: urlNorm || undefined,
+    }
+    if (isEdit && existingProject && onUpdate) {
+      onUpdate(existingProject.id, payload)
+    } else {
+      onCreate(payload)
+      setName("")
+      setParentCompanyId("")
+      setDescription("")
+      setUrl("")
+    }
   }
 
   return (
     <ModalScaffold
       open={open}
       onOpenChange={onOpenChange}
-      title="Add Project"
-      description="Create a new project under a company."
+      title={isEdit ? "Edit Project" : "Add Project"}
+      description={isEdit ? "Update project details." : "Create a new project under a company."}
       onSubmit={handleSubmit}
-      submitLabel="Create Project"
-      submitDisabled={!name.trim() || !parentCompanyId || companies.length === 0 || duplicate}
+      submitLabel={isEdit ? "Update Project" : "Create Project"}
+      submitDisabled={
+        !name.trim() ||
+        !parentCompanyId ||
+        companies.length === 0 ||
+        duplicate ||
+        (!!url.trim() && !normalizeHttpUrl(url.trim()))
+      }
     >
       <div className="grid gap-2">
         <Label htmlFor="project-name">Name</Label>
@@ -61,7 +93,7 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
       ) : null}
       <div className="grid gap-2">
         <Label>Company</Label>
-        <Select value={parentCompanyId} onValueChange={setParentCompanyId}>
+        <Select value={parentCompanyId} onValueChange={setParentCompanyId} disabled={isEdit}>
           <SelectTrigger>
             <SelectValue placeholder={companies.length ? "Select company" : "No elements found"} />
           </SelectTrigger>
@@ -81,6 +113,9 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
       <div className="grid gap-2">
         <Label htmlFor="project-url">Website URL</Label>
         <Input id="project-url" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
+        {!!url.trim() && !normalizeHttpUrl(url.trim()) ? (
+          <div className="text-destructive text-sm">Enter a valid URL starting with http or https</div>
+        ) : null}
       </div>
     </ModalScaffold>
   )

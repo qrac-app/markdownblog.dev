@@ -3,6 +3,7 @@ import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { ModalScaffold } from "./modalScaffold"
+import { formatLanguageCode } from "~/lib/validators"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -22,9 +23,21 @@ type AddPostModalProps = {
   blogs: Array<BlogOption>
   onCreate: (payload: AddPostPayload) => void
   existingPosts?: Array<{ id: string; title: string; blogId?: string }>
+  existingPost?: {
+    id: string
+    title: string
+    blogId: string
+    topicDescription?: string
+    lengthInWords: number
+    toneOfVoice: "professional" | "casual" | "technical"
+    pointOfView: "first-person" | "third-person"
+    language: string
+    creativity: "low" | "medium" | "high"
+  }
+  onUpdate?: (id: string, payload: AddPostPayload) => void
 }
 
-export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPosts = [] }: AddPostModalProps) {
+export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPosts = [], existingPost, onUpdate }: AddPostModalProps) {
   const [name, setName] = React.useState("")
   const [parentBlogId, setParentBlogId] = React.useState<string>("")
   const [topicDescription, setTopicDescription] = React.useState("")
@@ -33,43 +46,62 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [pointOfView, setPointOfView] = React.useState<"first-person" | "third-person">("third-person")
   const [language, setLanguage] = React.useState("en")
   const [creativity, setCreativity] = React.useState<"low" | "medium" | "high">("medium")
+  const isEdit = !!existingPost
+  React.useEffect(() => {
+    if (open && existingPost) {
+      setName(existingPost.title || "")
+      setParentBlogId(existingPost.blogId || "")
+      setTopicDescription(existingPost.topicDescription || "")
+      setLengthInWords(existingPost.lengthInWords || 800)
+      setToneOfVoice(existingPost.toneOfVoice)
+      setPointOfView(existingPost.pointOfView)
+      setLanguage(existingPost.language || "en")
+      setCreativity(existingPost.creativity)
+    }
+  }, [open, existingPost])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n || !parentBlogId) return false
-    return existingPosts.some((p) => (p.title.trim().toLowerCase() === n))
-  }, [name, parentBlogId, existingPosts])
+    return existingPosts.some((p) => (p.title.trim().toLowerCase() === n) && (!existingPost || p.id !== existingPost.id))
+  }, [name, parentBlogId, existingPosts, existingPost])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!name.trim() || !parentBlogId || duplicate) return
-    onCreate({
-      name: name.trim(),
+    const nameClean = name.trim()
+    if (!nameClean || !parentBlogId || duplicate) return
+    const payload: AddPostPayload = {
+      name: nameClean,
       parentBlogId,
       topicDescription: topicDescription.trim() || undefined,
       lengthInWords,
       toneOfVoice,
       pointOfView,
-      language,
+      language: formatLanguageCode(language),
       creativity,
-    })
-    setName("")
-    setParentBlogId("")
-    setTopicDescription("")
-    setLengthInWords(800)
-    setToneOfVoice("professional")
-    setPointOfView("third-person")
-    setLanguage("en")
-    setCreativity("medium")
+    }
+    if (isEdit && existingPost && onUpdate) {
+      onUpdate(existingPost.id, payload)
+    } else {
+      onCreate(payload)
+      setName("")
+      setParentBlogId("")
+      setTopicDescription("")
+      setLengthInWords(800)
+      setToneOfVoice("professional")
+      setPointOfView("third-person")
+      setLanguage("en")
+      setCreativity("medium")
+    }
   }
 
   return (
     <ModalScaffold
       open={open}
       onOpenChange={onOpenChange}
-      title="Add Post"
-      description="Create a new post under a blog."
+      title={isEdit ? "Edit Post" : "Add Post"}
+      description={isEdit ? "Update post details." : "Create a new post under a blog."}
       onSubmit={handleSubmit}
-      submitLabel="Create Post"
+      submitLabel={isEdit ? "Update Post" : "Create Post"}
       submitDisabled={!name.trim() || !parentBlogId || blogs.length === 0 || duplicate}
     >
       <div className="grid gap-2">
@@ -87,7 +119,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       ) : null}
       <div className="grid gap-2">
         <Label>Blog</Label>
-        <Select value={parentBlogId} onValueChange={setParentBlogId}>
+        <Select value={parentBlogId} onValueChange={setParentBlogId} disabled={isEdit}>
           <SelectTrigger>
             <SelectValue placeholder={blogs.length ? "Select blog" : "No elements found"} />
           </SelectTrigger>

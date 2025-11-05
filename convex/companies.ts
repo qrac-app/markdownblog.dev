@@ -79,3 +79,98 @@ export const create = mutation({
     return companyId;
   },
 });
+
+export const update = mutation({
+  args: {
+    id: v.id("companies"),
+    name: v.optional(v.string()),
+    description: v.optional(v.string()),
+    domain: v.optional(v.string()),
+    website: v.optional(v.string()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+
+    const company = await ctx.db.get(args.id);
+    if (!company) return null;
+
+    const membership = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company_and_user", (q) =>
+        q.eq("companyId", args.id).eq("userId", userId)
+      )
+      .unique();
+    if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
+      throw new Error("Unauthorized: need owner or admin role");
+    }
+
+    const patch: Partial<Doc<"companies">> = {};
+    if (args.name !== undefined) patch.name = args.name;
+    if (args.description !== undefined) patch.description = args.description;
+    if (args.domain !== undefined) patch.domain = args.domain;
+    if (args.website !== undefined) patch.website = args.website;
+    patch.updatedAt = Date.now();
+    await ctx.db.patch(args.id, patch);
+    return null;
+  },
+});
+
+export const remove = mutation({
+  args: { id: v.id("companies") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+
+    const company = await ctx.db.get(args.id);
+    if (!company) return null;
+
+    const membership = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company_and_user", (q) =>
+        q.eq("companyId", args.id).eq("userId", userId)
+      )
+      .unique();
+    if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
+      throw new Error("Unauthorized: need owner or admin role");
+    }
+
+    // Cascade delete projects, blogs, posts under this company
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_company", (q) => q.eq("companyId", args.id))
+      .collect();
+
+    for (const project of projects) {
+      const blogs = await ctx.db
+        .query("blogs")
+        .withIndex("by_project", (q) => q.eq("projectId", project._id))
+        .collect();
+      for (const blog of blogs) {
+        const posts = await ctx.db
+          .query("blogPosts")
+          .withIndex("by_blog", (q) => q.eq("blogId", blog._id))
+          .collect();
+        for (const post of posts) {
+          await ctx.db.delete(post._id);
+        }
+        await ctx.db.delete(blog._id);
+      }
+      await ctx.db.delete(project._id);
+    }
+
+    // Remove memberships
+    const members = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company", (q) => q.eq("companyId", args.id))
+      .collect();
+    for (const m of members) {
+      await ctx.db.delete(m._id);
+    }
+
+    await ctx.db.delete(args.id);
+    return null;
+  },
+});

@@ -66,6 +66,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "~/components/ui/alert-dialog"
 import { Label } from "~/components/ui/label"
 import {
   Select,
@@ -124,119 +134,6 @@ function DragHandle({ id }: { id: UniqueIdentifier }) {
     </Button>
   )
 }
-
-const columns: ColumnDef<z.infer<typeof schema>>[] = [
-  {
-    id: "drag",
-    header: () => null,
-    cell: ({ row }) => <DragHandle id={row.original.id} />,
-  },
-  {
-    id: "select",
-    header: ({ table }) => (
-      <div className="flex items-center justify-center">
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      </div>
-    ),
-    cell: ({ row }) => (
-      <div className="flex items-center justify-center">
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      </div>
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
-  {
-    accessorKey: "name",
-    header: "Name",
-    cell: ({ row }) => {
-      return <TableCellViewer item={row.original} />
-    },
-    enableHiding: false,
-  },
-  {
-    accessorKey: "type",
-    header: "Type",
-    cell: ({ row }) => (
-      <div className="w-32">
-        <Badge variant="outline" className="text-muted-foreground px-1.5">
-          {row.original.type}
-        </Badge>
-      </div>
-    ),
-  },
-  {
-    accessorKey: "parent",
-    header: "Parent",
-    cell: ({ row }) => {
-      const parent = row.original.parent
-      return (
-        <div className="text-muted-foreground max-w-xs truncate" title={parent ?? ""}>
-          {parent ?? "—"}
-        </div>
-      )
-    },
-  },
-  {
-    accessorKey: "status",
-    header: "Status",
-    cell: ({ row }) => {
-      const status = row.original.status ?? "—"
-      return (
-        <Badge variant="outline" className="text-muted-foreground px-1.5">
-          {status}
-        </Badge>
-      )
-    },
-  },
-  {
-    accessorKey: "createdAt",
-    header: () => <div className="w-full text-right">Created</div>,
-    cell: ({ row }) => {
-      const formatted = new Intl.DateTimeFormat(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "2-digit",
-      }).format(row.original.createdAt)
-      return <div className="text-right text-muted-foreground">{formatted}</div>
-    },
-  },
-  {
-    id: "actions",
-    cell: () => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-            size="icon"
-          >
-            <IconDotsVertical />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem>Edit</DropdownMenuItem>
-          <DropdownMenuItem>Make a copy</DropdownMenuItem>
-          <DropdownMenuItem>Favorite</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ),
-  },
-]
 
 function DraggableRow({ row }: { row: Row<z.infer<typeof schema>> }) {
   const { transform, transition, setNodeRef, isDragging } = useSortable({
@@ -310,6 +207,269 @@ export function DataTable({
     () => data?.map(({ id }) => id) || [],
     [data]
   )
+
+  // Mutations for update/remove across entity types
+  const updateCompany = useMutation(api.companies.update)
+  const removeCompany = useMutation(api.companies.remove)
+  const updateProject = useMutation(api.projects.update)
+  const removeProject = useMutation(api.projects.remove)
+  const updateBlog = useMutation(api.blogs.update)
+  const removeBlog = useMutation(api.blogs.remove)
+  const updatePost = useMutation(api.blogPosts.update)
+  const removePost = useMutation(api.blogPosts.remove)
+
+  // Edit modal state
+  const [editModalOpen, setEditModalOpen] = React.useState(false)
+  const [editType, setEditType] = React.useState<"company" | "project" | "blog" | "post" | null>(null)
+  const [editContext, setEditContext] = React.useState<any>(null)
+
+  // Delete confirmation state
+  const [deleteOpen, setDeleteOpen] = React.useState(false)
+  const [deleteContext, setDeleteContext] = React.useState<{ type: "company" | "project" | "blog" | "post"; id: string; name: string } | null>(null)
+
+  function parseRowId(rowId: string): { type: "company" | "project" | "blog" | "post"; id: string } {
+    const [type, ...rest] = rowId.split(":")
+    return { type: type as any, id: rest.join(":") }
+  }
+
+  function openEdit(row: z.infer<typeof schema>) {
+    const { type, id } = parseRowId(row.id)
+    try {
+      if (type === "company") {
+        const c = companiesQuery.find((x: any) => x._id === id)
+        if (!c) throw new Error("Company not found")
+        setEditType("company")
+        setEditContext({ id, name: c.name, description: c.description, domain: c.domain, website: c.website })
+        setEditModalOpen(true)
+      } else if (type === "project") {
+        const p = projectsQuery.find((x: any) => x._id === id)
+        if (!p) throw new Error("Project not found")
+        setEditType("project")
+        setEditContext({ id, title: p.title, description: p.description, url: p.url, companyId: p.companyId })
+        setEditModalOpen(true)
+      } else if (type === "blog") {
+        const b = blogsQuery.find((x: any) => x._id === id)
+        if (!b) throw new Error("Blog not found")
+        setEditType("blog")
+        setEditContext({ id, title: b.title, description: b.description, projectId: b.projectId })
+        setEditModalOpen(true)
+      } else if (type === "post") {
+        const p = postsQuery.find((x: any) => x._id === id)
+        if (!p) throw new Error("Post not found")
+        setEditType("post")
+        setEditContext({
+          id,
+          title: p.title,
+          blogId: p.blogId,
+          topicDescription: p.topicDescription || "",
+          lengthInWords: p.lengthInWords,
+          toneOfVoice: p.toneOfVoice,
+          pointOfView: p.pointOfView,
+          language: p.language,
+          creativity: p.creativity,
+        })
+        setEditModalOpen(true)
+      }
+    } catch (err: any) {
+      console.error(err)
+      toast.error(err?.message || "Failed to open edit")
+    }
+  }
+
+  function openDelete(row: z.infer<typeof schema>) {
+    const { type, id } = parseRowId(row.id)
+    setDeleteContext({ type, id, name: row.name })
+    setDeleteOpen(true)
+  }
+
+  async function confirmDelete() {
+    if (!deleteContext) return
+    const { type, id } = deleteContext
+    try {
+      if (type === "company") {
+        await removeCompany({ id: id as any })
+      } else if (type === "project") {
+        await removeProject({ id: id as any })
+      } else if (type === "blog") {
+        await removeBlog({ id: id as any })
+      } else if (type === "post") {
+        await removePost({ id: id as any })
+      }
+      setData((prev) => prev.filter((r) => r.id !== `${type}:${id}`))
+      toast.success("Deleted")
+    } catch (err: any) {
+      console.error(err)
+      toast.error(err?.message || "Failed to delete")
+    } finally {
+      setDeleteOpen(false)
+      setDeleteContext(null)
+    }
+  }
+
+  async function updateCompanySubmit(id: string, payload: { name: string; description?: string; domain?: string; website?: string }) {
+    try {
+      await updateCompany({ id: id as any, name: payload.name, description: payload.description, domain: payload.domain, website: payload.website })
+      setData((prev) => prev.map((r) => (r.id === `company:${id}` ? { ...r, name: payload.name } : r)))
+      toast.success("Company updated")
+    } catch (err: any) {
+      console.error(err)
+      toast.error(err?.message || "Failed to update company")
+    }
+  }
+
+  async function updateProjectSubmit(id: string, payload: { name: string; parentCompanyId: string; description?: string; url?: string }) {
+    try {
+      await updateProject({ id: id as any, title: payload.name, description: payload.description, url: payload.url })
+      setData((prev) => prev.map((r) => (r.id === `project:${id}` ? { ...r, name: payload.name } : r)))
+      toast.success("Project updated")
+    } catch (err: any) {
+      console.error(err)
+      toast.error(err?.message || "Failed to update project")
+    }
+  }
+
+  async function updateBlogSubmit(id: string, payload: { name: string; parentProjectId: string; description?: string }) {
+    try {
+      await updateBlog({ id: id as any, title: payload.name, description: payload.description })
+      setData((prev) => prev.map((r) => (r.id === `blog:${id}` ? { ...r, name: payload.name } : r)))
+      toast.success("Blog updated")
+    } catch (err: any) {
+      console.error(err)
+      toast.error(err?.message || "Failed to update blog")
+    }
+  }
+
+  async function updatePostSubmit(id: string, payload: any) {
+    try {
+      await updatePost({
+        id: id as any,
+        title: payload.name,
+        topicDescription: payload.topicDescription,
+        lengthInWords: payload.lengthInWords,
+        toneOfVoice: payload.toneOfVoice,
+        pointOfView: payload.pointOfView,
+        language: payload.language,
+        creativity: payload.creativity,
+      })
+      setData((prev) => prev.map((r) => (r.id === `post:${id}` ? { ...r, name: payload.name } : r)))
+      toast.success("Post updated")
+    } catch (err: any) {
+      console.error(err)
+      toast.error(err?.message || "Failed to update post")
+    }
+  }
+
+  const columns: ColumnDef<z.infer<typeof schema>>[] = [
+    {
+      id: "drag",
+      header: () => null,
+      cell: ({ row }) => <DragHandle id={row.original.id} />,
+    },
+    {
+      id: "select",
+      header: ({ table }) => (
+        <div className="flex items-center justify-center">
+          <Checkbox
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && "indeterminate")
+            }
+            onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+            aria-label="Select all"
+          />
+        </div>
+      ),
+      cell: ({ row }) => (
+        <div className="flex items-center justify-center">
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label="Select row"
+          />
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
+    {
+      accessorKey: "name",
+      header: "Name",
+      cell: ({ row }) => {
+        return <TableCellViewer item={row.original} />
+      },
+      enableHiding: false,
+    },
+    {
+      accessorKey: "type",
+      header: "Type",
+      cell: ({ row }) => (
+        <div className="w-32">
+          <Badge variant="outline" className="text-muted-foreground px-1.5">
+            {row.original.type}
+          </Badge>
+        </div>
+      ),
+    },
+    {
+      accessorKey: "parent",
+      header: "Parent",
+      cell: ({ row }) => {
+        const parent = row.original.parent
+        return (
+          <div className="text-muted-foreground max-w-xs truncate" title={parent ?? ""}>
+            {parent ?? "—"}
+          </div>
+        )
+      },
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const status = row.original.status ?? "—"
+        return (
+          <Badge variant="outline" className="text-muted-foreground px-1.5">
+            {status}
+          </Badge>
+        )
+      },
+    },
+    {
+      accessorKey: "createdAt",
+      header: () => <div className="w-full text-right">Created</div>,
+      cell: ({ row }) => {
+        const formatted = new Intl.DateTimeFormat(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+        }).format(row.original.createdAt)
+        return <div className="text-right text-muted-foreground">{formatted}</div>
+      },
+    },
+    {
+      id: "actions",
+      cell: ({ row }) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+              size="icon"
+            >
+              <IconDotsVertical />
+              <span className="sr-only">Open menu</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-40">
+            <DropdownMenuItem onClick={() => openEdit(row.original)}>Edit</DropdownMenuItem>
+            <DropdownMenuItem disabled>Favorite</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={() => openDelete(row.original)}>Delete</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ]
 
   const table = useReactTable({
     data,
@@ -646,6 +806,21 @@ export function DataTable({
           }}
         />
       )}
+      {editType === "company" && (
+        <AddCompanyModal
+          open={editModalOpen}
+          onOpenChange={setEditModalOpen}
+          existingCompanies={companiesQuery.map((c: any) => ({ id: c._id, name: c.name }))}
+          existingCompany={editContext}
+          onUpdate={(id, payload) => {
+            updateCompanySubmit(id, payload)
+            setEditModalOpen(false)
+            setEditContext(null)
+            setEditType(null)
+          }}
+          onCreate={() => {}}
+        />
+      )}
       {newType === "project" && (
         <AddProjectModal
           open={newModalOpen}
@@ -656,6 +831,22 @@ export function DataTable({
             createNewItem("project", { name, parentCompanyId, description, url })
             setNewModalOpen(false)
           }}
+        />
+      )}
+      {editType === "project" && (
+        <AddProjectModal
+          open={editModalOpen}
+          onOpenChange={setEditModalOpen}
+          companies={companiesQuery.map((c: any) => ({ id: c._id, name: c.name }))}
+          existingProjects={projectsQuery.map((p: any) => ({ id: p._id, title: p.title }))}
+          existingProject={editContext}
+          onUpdate={(id, payload) => {
+            updateProjectSubmit(id, payload)
+            setEditModalOpen(false)
+            setEditContext(null)
+            setEditType(null)
+          }}
+          onCreate={() => {}}
         />
       )}
       {newType === "blog" && (
@@ -670,6 +861,22 @@ export function DataTable({
           }}
         />
       )}
+      {editType === "blog" && (
+        <AddBlogModal
+          open={editModalOpen}
+          onOpenChange={setEditModalOpen}
+          projects={projectsQuery.map((p: any) => ({ id: p._id, name: p.title }))}
+          existingBlogs={blogsQuery.map((b: any) => ({ id: b._id, title: b.title }))}
+          existingBlog={editContext}
+          onUpdate={(id, payload) => {
+            updateBlogSubmit(id, payload)
+            setEditModalOpen(false)
+            setEditContext(null)
+            setEditType(null)
+          }}
+          onCreate={() => {}}
+        />
+      )}
       {newType === "post" && (
         <AddPostModal
           open={newModalOpen}
@@ -680,6 +887,22 @@ export function DataTable({
             createNewItem("post", payload)
             setNewModalOpen(false)
           }}
+        />
+      )}
+      {editType === "post" && (
+        <AddPostModal
+          open={editModalOpen}
+          onOpenChange={setEditModalOpen}
+          blogs={blogsQuery.map((b: any) => ({ id: b._id, name: b.title }))}
+          existingPosts={postsQuery.map((p: any) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
+          existingPost={editContext}
+          onUpdate={(id, payload) => {
+            updatePostSubmit(id, payload)
+            setEditModalOpen(false)
+            setEditContext(null)
+            setEditType(null)
+          }}
+          onCreate={() => {}}
         />
       )}
       <TabsContent value="all">
@@ -830,6 +1053,25 @@ export function DataTable({
           </div>
         </div>
       </TabsContent>
+      {/* Delete confirmation dialog */}
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {deleteContext ? `Delete ${deleteContext.type}` : "Delete"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteContext
+                ? `Are you sure you want to delete "${deleteContext.name}"? This will permanently remove it.`
+                : "Are you sure you want to delete this item?"}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Tabs>
   )
 }

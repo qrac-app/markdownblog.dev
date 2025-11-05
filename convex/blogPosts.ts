@@ -220,3 +220,85 @@ export const updateStatus = mutation({
     return null;
   },
 });
+
+export const update = mutation({
+  args: {
+    id: v.id("blogPosts"),
+    title: v.optional(v.string()),
+    topicDescription: v.optional(v.string()),
+    lengthInWords: v.optional(v.number()),
+    toneOfVoice: v.optional(
+      v.union(v.literal("professional"), v.literal("casual"), v.literal("technical"))
+    ),
+    pointOfView: v.optional(
+      v.union(v.literal("first-person"), v.literal("third-person"))
+    ),
+    language: v.optional(v.string()),
+    creativity: v.optional(
+      v.union(v.literal("low"), v.literal("medium"), v.literal("high"))
+    ),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+
+    const post = await ctx.db.get(args.id);
+    if (!post) return null;
+
+    const blog = await ctx.db.get(post.blogId);
+    if (!blog) return null;
+    const project = await ctx.db.get(blog.projectId);
+    if (!project) return null;
+    const membership = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company_and_user", (q) =>
+        q.eq("companyId", project.companyId).eq("userId", userId)
+      )
+      .unique();
+    if (!membership && post.userId !== userId) {
+      throw new Error("Unauthorized");
+    }
+
+    const patch: any = {};
+    if (args.title !== undefined) patch.title = args.title;
+    if (args.topicDescription !== undefined) patch.topicDescription = args.topicDescription;
+    if (args.lengthInWords !== undefined) patch.lengthInWords = args.lengthInWords;
+    if (args.toneOfVoice !== undefined) patch.toneOfVoice = args.toneOfVoice;
+    if (args.pointOfView !== undefined) patch.pointOfView = args.pointOfView;
+    if (args.language !== undefined) patch.language = args.language;
+    if (args.creativity !== undefined) patch.creativity = args.creativity;
+    patch.updatedAt = Date.now();
+    await ctx.db.patch(args.id, patch);
+    return null;
+  },
+});
+
+export const remove = mutation({
+  args: { id: v.id("blogPosts") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+
+    const post = await ctx.db.get(args.id);
+    if (!post) return null;
+
+    const blog = await ctx.db.get(post.blogId);
+    if (!blog) return null;
+    const project = await ctx.db.get(blog.projectId);
+    if (!project) return null;
+    const membership = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company_and_user", (q) =>
+        q.eq("companyId", project.companyId).eq("userId", userId)
+      )
+      .unique();
+    if (!membership && post.userId !== userId) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.delete(args.id);
+    return null;
+  },
+});
