@@ -24,6 +24,12 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
   const [description, setDescription] = React.useState("")
   const [url, setUrl] = React.useState("")
   const isEdit = !!existingProject
+  const resetForm = () => {
+    setName("")
+    setParentCompanyId("")
+    setDescription("")
+    setUrl("")
+  }
   React.useEffect(() => {
     if (open && existingProject) {
       setName(existingProject.title || "")
@@ -32,6 +38,11 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
       setUrl(existingProject.url || "")
     }
   }, [open, existingProject])
+  React.useEffect(() => {
+    if (!open) {
+      resetForm()
+    }
+  }, [open])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n) return false
@@ -53,12 +64,10 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
     }
     if (isEdit && existingProject && onUpdate) {
       onUpdate(existingProject.id, payload)
+      onOpenChange(false)
     } else {
       onCreate(payload)
-      setName("")
-      setParentCompanyId("")
-      setDescription("")
-      setUrl("")
+      resetForm()
     }
   }
 

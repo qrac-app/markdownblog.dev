@@ -26,6 +26,12 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
   const [domain, setDomain] = React.useState("")
   const [website, setWebsite] = React.useState("")
   const isEdit = !!existingCompany
+  const resetForm = () => {
+    setName("")
+    setDescription("")
+    setDomain("")
+    setWebsite("")
+  }
   React.useEffect(() => {
     if (open && existingCompany) {
       setName(existingCompany.name || "")
@@ -34,6 +40,11 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
       setWebsite(existingCompany.website || "")
     }
   }, [open, existingCompany])
+  React.useEffect(() => {
+    if (!open) {
+      resetForm()
+    }
+  }, [open])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n) return false
@@ -57,12 +68,10 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
     }
     if (isEdit && existingCompany && onUpdate) {
       onUpdate(existingCompany.id, payload)
+      onOpenChange(false)
     } else {
       onCreate(payload)
-      setName("")
-      setDescription("")
-      setDomain("")
-      setWebsite("")
+      resetForm()
     }
   }
 

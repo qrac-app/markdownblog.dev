@@ -47,6 +47,16 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [language, setLanguage] = React.useState("en")
   const [creativity, setCreativity] = React.useState<"low" | "medium" | "high">("medium")
   const isEdit = !!existingPost
+  const resetForm = () => {
+    setName("")
+    setParentBlogId("")
+    setTopicDescription("")
+    setLengthInWords(800)
+    setToneOfVoice("professional")
+    setPointOfView("third-person")
+    setLanguage("en")
+    setCreativity("medium")
+  }
   React.useEffect(() => {
     if (open && existingPost) {
       setName(existingPost.title || "")
@@ -59,6 +69,11 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       setCreativity(existingPost.creativity)
     }
   }, [open, existingPost])
+  React.useEffect(() => {
+    if (!open) {
+      resetForm()
+    }
+  }, [open])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n || !parentBlogId) return false
@@ -81,16 +96,10 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     }
     if (isEdit && existingPost && onUpdate) {
       onUpdate(existingPost.id, payload)
+      onOpenChange(false)
     } else {
       onCreate(payload)
-      setName("")
-      setParentBlogId("")
-      setTopicDescription("")
-      setLengthInWords(800)
-      setToneOfVoice("professional")
-      setPointOfView("third-person")
-      setLanguage("en")
-      setCreativity("medium")
+      resetForm()
     }
   }
 

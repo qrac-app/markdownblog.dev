@@ -22,6 +22,11 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
   const [parentProjectId, setParentProjectId] = React.useState<string>("")
   const [description, setDescription] = React.useState("")
   const isEdit = !!existingBlog
+  const resetForm = () => {
+    setName("")
+    setParentProjectId("")
+    setDescription("")
+  }
   React.useEffect(() => {
     if (open && existingBlog) {
       setName(existingBlog.title || "")
@@ -29,6 +34,11 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
       setDescription(existingBlog.description || "")
     }
   }, [open, existingBlog])
+  React.useEffect(() => {
+    if (!open) {
+      resetForm()
+    }
+  }, [open])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n) return false
@@ -42,11 +52,10 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
     const payload: AddBlogPayload = { name: nameClean, parentProjectId, description: description.trim() || undefined }
     if (isEdit && existingBlog && onUpdate) {
       onUpdate(existingBlog.id, payload)
+      onOpenChange(false)
     } else {
       onCreate(payload)
-      setName("")
-      setParentProjectId("")
-      setDescription("")
+      resetForm()
     }
   }
 
