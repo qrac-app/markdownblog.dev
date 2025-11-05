@@ -13,7 +13,7 @@ type AddBlogModalProps = {
   onOpenChange: (open: boolean) => void
   projects: Array<ProjectOption>
   onCreate: (payload: AddBlogPayload) => void
-  existingBlogs?: Array<{ id: string; title: string }>
+  existingBlogs?: Array<{ id: string; title: string; projectId?: string }>
   existingBlog?: { id: string; title: string; description?: string; projectId: string }
   onUpdate?: (id: string, payload: AddBlogPayload) => void
 }
@@ -35,9 +35,14 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
   }, resetForm)
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
-    if (!n) return false
-    return existingBlogs.some((b) => b.title.trim().toLowerCase() === n && (!existingBlog || b.id !== existingBlog.id))
-  }, [name, existingBlogs, existingBlog])
+    if (!n || !parentProjectId) return false
+    return existingBlogs.some(
+      (b) =>
+        b.title.trim().toLowerCase() === n &&
+        b.projectId === parentProjectId &&
+        (!existingBlog || b.id !== existingBlog.id)
+    )
+  }, [name, parentProjectId, existingBlogs, existingBlog])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()

@@ -14,7 +14,7 @@ type AddProjectModalProps = {
   onOpenChange: (open: boolean) => void
   companies: Array<CompanyOption>
   onCreate: (payload: AddProjectPayload) => void
-  existingProjects?: Array<{ id: string; title: string }>
+  existingProjects?: Array<{ id: string; title: string; companyId?: string }>
   existingProject?: { id: string; title: string; description?: string; url?: string; companyId: string }
   onUpdate?: (id: string, payload: AddProjectPayload) => void
 }
@@ -39,9 +39,14 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
   }, resetForm)
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
-    if (!n) return false
-    return existingProjects.some((p) => p.title.trim().toLowerCase() === n && (!existingProject || p.id !== existingProject.id))
-  }, [name, existingProjects, existingProject])
+    if (!n || !parentCompanyId) return false
+    return existingProjects.some(
+      (p) =>
+        p.title.trim().toLowerCase() === n &&
+        p.companyId === parentCompanyId &&
+        (!existingProject || p.id !== existingProject.id)
+    )
+  }, [name, parentCompanyId, existingProjects, existingProject])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()

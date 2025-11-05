@@ -740,7 +740,7 @@ export function DataTable({
   async function createNewItem(
     type: coreEntityType,
     payload: AddCompanyPayload | AddProjectPayload | AddBlogPayload | AddPostPayload,
-  ) {
+  ): Promise<boolean> {
     try {
       if (type === "company") {
         const { name, description, domain, website } = payload as AddCompanyPayload
@@ -754,6 +754,7 @@ export function DataTable({
           }),
         })
         toast.success("Company created")
+        return true
       } else if (type === "project") {
         const { name, parentCompanyId, description, url } = payload as AddProjectPayload
         const id = await createProject({ companyId: getTypedIdFor("company", parentCompanyId), title: name, description, url })
@@ -766,6 +767,7 @@ export function DataTable({
           }),
         })
         toast.success("Project created")
+        return true
       } else if (type === "blog") {
         const { name, parentProjectId, description } = payload as AddBlogPayload
         await createBlog({ projectId: getTypedIdFor("project", parentProjectId), title: name, description })
@@ -777,6 +779,7 @@ export function DataTable({
           }),
         })
         toast.success("Blog created")
+        return true
       } else if (type === "post") {
         const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as AddPostPayload
         await createPost({ blogId: getTypedIdFor("blog", parentBlogId), title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
@@ -792,11 +795,14 @@ export function DataTable({
           })
         }
         toast.success("Post created")
+        return true
       }
     } catch (err: unknown) {
       console.error(err)
       toast.error(getErrorMessage(err) || "Failed to create")
+      return false
     }
+    return false
   }
 
   function TablePane() {
@@ -1112,9 +1118,10 @@ export function DataTable({
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
           existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
-          onCreate={({ name, description, domain, website }) => {
-            createNewItem("company", { name, description, domain, website })
-            setNewModalOpen(false)
+          onCreate={async ({ name, description, domain, website }) => {
+            if (await createNewItem("company", { name, description, domain, website })) {
+              setNewModalOpen(false)
+            }
           }}
         />
       )}
@@ -1124,8 +1131,8 @@ export function DataTable({
           onOpenChange={setEditModalOpen}
           existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
           existingCompany={editContext?.kind === "company" ? editContext.company : undefined}
-          onUpdate={(id, payload) => {
-            updateCompanySubmit(id, payload)
+          onUpdate={async (id, payload) => {
+            await updateCompanySubmit(id, payload)
             setEditModalOpen(false)
             setEditContext(null)
             setEditType(null)
@@ -1138,10 +1145,11 @@ export function DataTable({
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
           companies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
-          existingProjects={projectsQuery.map((p) => ({ id: p._id, title: p.title }))}
-          onCreate={({ name, parentCompanyId, description, url }) => {
-            createNewItem("project", { name, parentCompanyId, description, url })
-            setNewModalOpen(false)
+          existingProjects={projectsQuery.map((p) => ({ id: p._id, title: p.title, companyId: p.companyId }))}
+          onCreate={async ({ name, parentCompanyId, description, url }) => {
+            if (await createNewItem("project", { name, parentCompanyId, description, url })) {
+              setNewModalOpen(false)
+            }
           }}
         />
       )}
@@ -1150,10 +1158,10 @@ export function DataTable({
           open={editModalOpen}
           onOpenChange={setEditModalOpen}
           companies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
-          existingProjects={projectsQuery.map((p) => ({ id: p._id, title: p.title }))}
+          existingProjects={projectsQuery.map((p) => ({ id: p._id, title: p.title, companyId: p.companyId }))}
           existingProject={editContext?.kind === "project" ? editContext.project : undefined}
-          onUpdate={(id, payload) => {
-            updateProjectSubmit(id, payload)
+          onUpdate={async (id, payload) => {
+            await updateProjectSubmit(id, payload)
             setEditModalOpen(false)
             setEditContext(null)
             setEditType(null)
@@ -1166,10 +1174,11 @@ export function DataTable({
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
           projects={projectsQuery.map((p) => ({ id: p._id, name: p.title }))}
-          existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title }))}
-          onCreate={({ name, parentProjectId, description }) => {
-            createNewItem("blog", { name, parentProjectId, description })
-            setNewModalOpen(false)
+          existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title, projectId: b.projectId }))}
+          onCreate={async ({ name, parentProjectId, description }) => {
+            if (await createNewItem("blog", { name, parentProjectId, description })) {
+              setNewModalOpen(false)
+            }
           }}
         />
       )}
@@ -1178,10 +1187,10 @@ export function DataTable({
           open={editModalOpen}
           onOpenChange={setEditModalOpen}
           projects={projectsQuery.map((p) => ({ id: p._id, name: p.title }))}
-          existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title }))}
+          existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title, projectId: b.projectId }))}
           existingBlog={editContext?.kind === "blog" ? editContext.blog : undefined}
-          onUpdate={(id, payload) => {
-            updateBlogSubmit(id, payload)
+          onUpdate={async (id, payload) => {
+            await updateBlogSubmit(id, payload)
             setEditModalOpen(false)
             setEditContext(null)
             setEditType(null)
@@ -1195,9 +1204,10 @@ export function DataTable({
           onOpenChange={setNewModalOpen}
           blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
           existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
-          onCreate={(payload) => {
-            createNewItem("post", payload)
-            setNewModalOpen(false)
+          onCreate={async (payload) => {
+            if (await createNewItem("post", payload)) {
+              setNewModalOpen(false)
+            }
           }}
         />
       )}
@@ -1208,8 +1218,8 @@ export function DataTable({
           blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
           existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
           existingPost={editContext?.kind === "post" ? editContext.post : undefined}
-          onUpdate={(id, payload) => {
-            updatePostSubmit(id, payload)
+          onUpdate={async (id, payload) => {
+            await updatePostSubmit(id, payload)
             setEditModalOpen(false)
             setEditContext(null)
             setEditType(null)

@@ -76,7 +76,12 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n || !parentBlogId) return false
-    return existingPosts.some((p) => (p.title.trim().toLowerCase() === n) && (!existingPost || p.id !== existingPost.id))
+    return existingPosts.some(
+      (p) =>
+        p.title.trim().toLowerCase() === n &&
+        p.blogId === parentBlogId &&
+        (!existingPost || p.id !== existingPost.id)
+    )
   }, [name, parentBlogId, existingPosts, existingPost])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {

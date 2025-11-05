@@ -19,26 +19,34 @@ export function useModalFormSync<TExisting>(
   }, [open, existing, populate, reset])
 }
 
-export function submitWithEditGuard<TId extends string, TPayload>(opts: {
+export async function submitWithEditGuard<TId extends string, TPayload>(opts: {
   isEdit: boolean
   existingId?: TId
-  onUpdate?: (id: TId, payload: TPayload) => void
-  onCreate: (payload: TPayload) => void
+  onUpdate?: (id: TId, payload: TPayload) => Promise<void> | void
+  onCreate: (payload: TPayload) => Promise<void> | void
   payload: TPayload
   onOpenChange: (open: boolean) => void
   reset: () => void
-}) {
+}): Promise<void> {
   const { isEdit, existingId, onUpdate, onCreate, payload, onOpenChange, reset } = opts
   if (isEdit && existingId) {
     if (!onUpdate) {
       console.error("Missing update handler in edit mode; refusing to create.")
       return
     }
-    onUpdate(existingId, payload)
-    onOpenChange(false)
+    try {
+      await onUpdate(existingId, payload)
+      onOpenChange(false)
+    } catch (err) {
+      console.error(err)
+    }
     return
   }
 
-  onCreate(payload)
-  reset()
+  try {
+    await onCreate(payload)
+    reset()
+  } catch (err) {
+    console.error(err)
+  }
 }
