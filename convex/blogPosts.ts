@@ -256,7 +256,8 @@ export const update = mutation({
         q.eq("companyId", project.companyId).eq("userId", userId)
       )
       .unique();
-    if (!membership && post.userId !== userId) {
+    const isProjectOwner = project.userId === userId;
+    if (!membership && post.userId !== userId && !isProjectOwner) {
       throw new Error("Unauthorized");
     }
 
