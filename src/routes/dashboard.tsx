@@ -4,14 +4,12 @@ import { fetchAuth } from "~/server/auth"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
-import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
-import AlertCircle from "~icons/lucide/alert-circle"
 import { ChartAreaInteractive } from "~/components/chart-area-interactive"
 import { DataTable } from "~/components/data-table"
 import { SectionCards } from "~/components/section-cards"
 import data from "src/app/dashboard/data.json"
 import { useState } from "react"
-import { useSearch, useNavigate } from "@tanstack/react-router"
+import { useSearch } from "@tanstack/react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { convexQuery } from "@convex-dev/react-query"
 import { useMutation } from "convex/react"
@@ -48,7 +46,6 @@ function Page() {
   )
   const createBlog = useMutation(api.blogs.create)
   const dashboardSearch = useSearch({ from: "/dashboard" })
-  const navigate = useNavigate({ from: "/dashboard" })
   const selectedProjectId = dashboardSearch.projectId
   const selectedProject = projects.find((p: any) => p._id === selectedProjectId) || null
 
@@ -88,29 +85,6 @@ function Page() {
   return (
     <DashboardPageWrapper>
       <div className="flex flex-1 flex-col gap-6 p-4 pt-0">
-        {selectedProjectId && !selectedProject && (
-          <Alert variant="destructive" className="mb-2">
-            <AlertCircle />
-            <AlertTitle>Project not found</AlertTitle>
-            <AlertDescription>
-              <div className="flex items-center justify-between w-full gap-3">
-                <span>Selected project does not exist.</span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    navigate({
-                      replace: true,
-                      search: (prev) => ({ ...prev, projectId: undefined }),
-                    })
-                  }
-                >
-                  Clear selection
-                </Button>
-              </div>
-            </AlertDescription>
-          </Alert>
-        )}
         <section className="rounded-xl border p-4">
           <h2 className="text-lg font-semibold">Create Blog</h2>
           <form onSubmit={handleCreate} className="mt-3 grid gap-3 md:grid-cols-2">

@@ -7,17 +7,52 @@ import { DashboardHeader } from "~/components/dashboard/header"
 import { convexQuery } from "@convex-dev/react-query"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { api } from "convex/_generated/api"
+import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
+import AlertCircle from "~icons/lucide/alert-circle"
+import { useNavigate, useSearch } from "@tanstack/react-router"
+import { Button } from "../ui/button"
 
 export function DashboardPageWrapper({ children }: { children: React.ReactNode }) {
+    const dashboardSearch = useSearch({ from: "/dashboard" })
+    const navigate = useNavigate({ from: "/dashboard" })
     const { data: projects } = useSuspenseQuery(
         convexQuery(api.projects.list, {})
     )
+    const selectedProjectId = dashboardSearch.projectId
+    const selectedProject = projects.find((p: any) => p._id === selectedProjectId) || null
 
     return (
         <SidebarProvider>
             <AppSidebar />
             <SidebarInset>
                 <DashboardHeader projects={projects} />
+
+                <div className="px-4">
+                    {selectedProjectId && !selectedProject && (
+                        <Alert variant="destructive" className="mb-2">
+                            <AlertCircle />
+                            <AlertTitle>Project not found</AlertTitle>
+                            <AlertDescription>
+                                <div className="flex items-center justify-between w-full gap-3">
+                                    <span>Selected project does not exist.</span>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            navigate({
+                                                replace: true,
+                                                search: (prev) => ({ ...prev, projectId: undefined }),
+                                            })
+                                        }
+                                    >
+                                        Clear selection
+                                    </Button>
+                                </div>
+                            </AlertDescription>
+                        </Alert>
+                    )}
+                </div>
+
                 {children}
             </SidebarInset>
         </SidebarProvider>
