@@ -26,17 +26,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "~/components/ui/sidebar"
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "~/components/ui/dialog"
-import { Button } from "~/components/ui/button"
-import { Label } from "~/components/ui/label"
-import { Input } from "~/components/ui/input"
 import React from "react"
+import { AddProjectModal, type AddProjectPayload, type CompanyOption } from "~/components/modals/addProjectModal"
 
 export function NavProjects() {
   const { isMobile } = useSidebar()
@@ -45,6 +36,7 @@ export function NavProjects() {
   const navigate = useNavigate({ from: "/dashboard" })
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const projects = useQuery(api.projects.list, {}) || []
+  const companies = useQuery(api.companies.list, {}) || []
 
   const filtered = React.useMemo(() => {
     if (!dashboardSearch.companyId) return []
@@ -52,58 +44,28 @@ export function NavProjects() {
   }, [projects, dashboardSearch.companyId])
 
   const [createOpen, setCreateOpen] = React.useState(false)
-  const [title, setTitle] = React.useState("")
-  const [description, setDescription] = React.useState("")
-  const [url, setUrl] = React.useState("")
-  const [submitting, setSubmitting] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
+  const companyOptions: Array<CompanyOption> = companies.map((c: any) => ({ id: String(c._id), name: c.name }))
+  const existingProjects = (projects as any[]).map((p) => ({ id: String(p._id), title: p.title }))
 
-  async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setError(null)
-    const trimmedTitle = title.trim()
-    if (!trimmedTitle) {
-      setError("Title is required")
-      return
-    }
-    if (!dashboardSearch.companyId) {
-      setError("Select a company before creating a project")
-      return
-    }
-    let normalizedUrl: string | undefined = undefined
-    const candidate = url.trim()
-    if (candidate) {
-      try {
-        const parsed = new URL(candidate)
-        normalizedUrl = parsed.toString()
-      } catch {
-        setError("URL must be a valid URL")
-        return
-      }
-    }
-    setSubmitting(true)
+  async function handleCreate(payload: AddProjectPayload) {
     try {
       const id = await createProject({
-        companyId: dashboardSearch.companyId as Id<"companies">,
-        title: trimmedTitle,
-        description: description.trim() || undefined,
-        url: normalizedUrl,
+        companyId: payload.parentCompanyId as Id<"companies">,
+        title: payload.name,
+        description: payload.description,
+        url: payload.url,
       })
-      setTitle("")
-      setDescription("")
-      setUrl("")
       navigate({
         replace: true,
         search: (prev) => ({
           ...prev,
+          companyId: payload.parentCompanyId,
           projectId: id,
         }),
       })
       setCreateOpen(false)
     } catch (err) {
-      setError((err as Error).message)
-    } finally {
-      setSubmitting(false)
+      console.error(err)
     }
   }
 
@@ -191,53 +153,13 @@ export function NavProjects() {
         </SidebarMenuItem>
       </SidebarMenu>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create Project</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="mt-2 grid gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="title">Title</Label>
-              <Input
-                id="title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="My Website"
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="description">Description</Label>
-              <Input
-                id="description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Optional description"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="url">Website URL</Label>
-              <Input
-                id="url"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://example.com"
-                type="url"
-              />
-            </div>
-            <DialogFooter className="mt-2">
-              <Button type="submit" disabled={submitting || !dashboardSearch.companyId}>
-                {submitting ? "Creating..." : "Create project"}
-              </Button>
-              {!dashboardSearch.companyId && (
-                <p className="text-destructive text-sm">Select a company first</p>
-              )}
-              {error && <p className="text-destructive text-sm">{error}</p>}
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <AddProjectModal
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        companies={companyOptions}
+        onCreate={handleCreate}
+        existingProjects={existingProjects}
+      />
     </SidebarGroup>
   )
 }
