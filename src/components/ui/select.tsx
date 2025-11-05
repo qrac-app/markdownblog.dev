@@ -79,7 +79,13 @@ function SelectContent({
               "h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1"
           )}
         >
-          {children}
+          {React.Children.count(children) === 0 ? (
+            <div className="text-muted-foreground px-2 py-1.5 text-sm">
+              No elements found
+            </div>
+          ) : (
+            children
+          )}
         </SelectPrimitive.Viewport>
         <SelectScrollDownButton />
       </SelectPrimitive.Content>

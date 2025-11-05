@@ -70,15 +70,14 @@ function Page() {
   }> => {
     const byId = (id: string) => id
 
-    const companyRows = companies
-      .filter((c: any) => !selectedCompanyId || c._id === selectedCompanyId)
-      .map((c: any) => ({
-        id: byId(`company:${c._id}`),
-        type: "company" as const,
-        name: c.name,
-        parent: undefined,
-        createdAt: c.createdAt,
-      }))
+    // Show all companies regardless of selectedCompanyId to ensure new companies are visible.
+    const companyRows = companies.map((c: any) => ({
+      id: byId(`company:${c._id}`),
+      type: "company" as const,
+      name: c.name,
+      parent: undefined,
+      createdAt: c.createdAt ?? c._creationTime,
+    }))
 
     const projectRows = projects
       .filter((p: any) => !selectedCompanyId || p.companyId === selectedCompanyId)
@@ -88,7 +87,7 @@ function Page() {
         type: "project" as const,
         name: p.title,
         parent: companies.find((c: any) => c._id === p.companyId)?.name,
-        createdAt: p.createdAt,
+        createdAt: p.createdAt ?? p._creationTime,
       }))
 
     const blogRows = blogs
@@ -101,7 +100,7 @@ function Page() {
           type: "blog" as const,
           name: b.title,
           parent: proj ? `${compName ?? ""} › ${proj.title}`.trim() : undefined,
-          createdAt: b.createdAt,
+          createdAt: b.createdAt ?? b._creationTime,
         }
       })
 
@@ -125,7 +124,7 @@ function Page() {
           type: "post" as const,
           name: post.title,
           parent: proj ? `${compName ?? ""} › ${proj.title} › ${blog?.title ?? ""}`.trim() : undefined,
-          createdAt: post.createdAt,
+          createdAt: post.createdAt ?? post._creationTime,
           status: post.publicationStatus ?? post.generationStatus,
         }
       })

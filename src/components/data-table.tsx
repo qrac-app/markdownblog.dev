@@ -92,6 +92,9 @@ import { AddCompanyModal } from "~/components/modals/addCompanyModal"
 import { AddProjectModal } from "~/components/modals/addProjectModal"
 import { AddBlogModal } from "~/components/modals/addBlogModal"
 import { AddPostModal } from "~/components/modals/addPostModal"
+import { useMutation, useQuery } from "convex/react"
+import { api } from "../../convex/_generated/api"
+import { toast } from "sonner"
 
 export const schema = z.object({
   id: z.string(),
@@ -266,6 +269,10 @@ export function DataTable({
   data: z.infer<typeof schema>[]
 }) {
   const [data, setData] = React.useState(() => initialData)
+  // Keep table data in sync when the parent provides updated rows from queries.
+  React.useEffect(() => {
+    setData(initialData)
+  }, [initialData])
   const [view, setView] = React.useState<"all" | "company" | "project" | "blog" | "post">("all")
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnVisibility, setColumnVisibility] =
@@ -297,16 +304,6 @@ export function DataTable({
       acc[row.type]++
     }
     return acc
-  }, [data])
-
-  const companies = React.useMemo(() => {
-    return data.filter((d) => d.type === "company").map(({ id, name }) => ({ id, name }))
-  }, [data])
-  const projects = React.useMemo(() => {
-    return data.filter((d) => d.type === "project").map(({ id, name }) => ({ id, name }))
-  }, [data])
-  const blogs = React.useMemo(() => {
-    return data.filter((d) => d.type === "blog").map(({ id, name }) => ({ id, name }))
   }, [data])
 
   const dataIds = React.useMemo<UniqueIdentifier[]>(
@@ -347,17 +344,61 @@ export function DataTable({
   const [newType, setNewType] = React.useState<"company" | "project" | "blog" | "post" | null>(null)
   const [newModalOpen, setNewModalOpen] = React.useState(false)
 
+  const companiesQuery = useQuery(api.companies.list, {}) || []
+  const projectsQuery = useQuery(api.projects.list, {}) || []
+  const blogsQuery = useQuery(api.blogs.list, {}) || []
+  const postsQuery = useQuery(api.blogPosts.list, {}) || []
+
+  const createCompany = useMutation(api.companies.create)
+  const createProject = useMutation(api.projects.create)
+  const createBlog = useMutation(api.blogs.create)
+  const createPost = useMutation(api.blogPosts.create)
+
   function openCreateModal(type: "company" | "project" | "blog" | "post") {
     setNewType(type)
     setNewModalOpen(true)
   }
 
-  function createNewItem(type: "company" | "project" | "blog" | "post", name: string, parent?: string) {
-    const id = (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function")
-      ? globalThis.crypto.randomUUID()
-      : Math.random().toString(36).slice(2)
-    const createdAt = Date.now()
-    setData((prev) => [{ id, type, name, parent, createdAt, status: undefined }, ...prev])
+  async function createNewItem(type: "company" | "project" | "blog" | "post", payload: any) {
+    try {
+      const now = Date.now()
+      if (type === "company") {
+        const { name, description, domain, website } = payload as { name: string; description?: string; domain?: string; website?: string }
+        const id = await createCompany({ name, description, domain, website })
+        setData((prev) => [{ id: `company:${id}`, type: "company", name, parent: undefined, createdAt: now, status: undefined }, ...prev])
+        toast.success("Company created")
+      } else if (type === "project") {
+        const { name, parentCompanyId, description, url } = payload as { name: string; parentCompanyId: string; description?: string; url?: string }
+        const id = await createProject({ companyId: parentCompanyId as any, title: name, description, url })
+        const parentName = companiesQuery.find((c: any) => c._id === parentCompanyId)?.name ?? parentCompanyId
+        setData((prev) => [{ id: `project:${id}`, type: "project", name, parent: parentName, createdAt: now, status: undefined }, ...prev])
+        toast.success("Project created")
+      } else if (type === "blog") {
+        const { name, parentProjectId, description } = payload as { name: string; parentProjectId: string; description?: string }
+        const id = await createBlog({ projectId: parentProjectId as any, title: name, description })
+        const parentName = projectsQuery.find((p: any) => p._id === parentProjectId)?.title ?? parentProjectId
+        setData((prev) => [{ id: `blog:${id}`, type: "blog", name, parent: parentName, createdAt: now, status: undefined }, ...prev])
+        toast.success("Blog created")
+      } else if (type === "post") {
+        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as any
+        const id = await createPost({
+          blogId: parentBlogId as any,
+          title: name,
+          topicDescription,
+          lengthInWords,
+          toneOfVoice,
+          pointOfView,
+          language,
+          creativity,
+        })
+        const parentName = blogsQuery.find((b: any) => b._id === parentBlogId)?.title ?? parentBlogId
+        setData((prev) => [{ id: `post:${id}`, type: "post", name, parent: parentName, createdAt: now, status: undefined }, ...prev])
+        toast.success("Post created")
+      }
+    } catch (err: any) {
+      console.error(err)
+      toast.error(err?.message || "Failed to create")
+    }
   }
 
   function TablePane() {
@@ -598,8 +639,9 @@ export function DataTable({
         <AddCompanyModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          onCreate={({ name }) => {
-            createNewItem("company", name)
+          existingCompanies={companiesQuery.map((c: any) => ({ id: c._id, name: c.name }))}
+          onCreate={({ name, description, domain, website }) => {
+            createNewItem("company", { name, description, domain, website })
             setNewModalOpen(false)
           }}
         />
@@ -608,9 +650,10 @@ export function DataTable({
         <AddProjectModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          companies={companies}
-          onCreate={({ name, parentCompany }) => {
-            createNewItem("project", name, parentCompany)
+          companies={companiesQuery.map((c: any) => ({ id: c._id, name: c.name }))}
+          existingProjects={projectsQuery.map((p: any) => ({ id: p._id, title: p.title }))}
+          onCreate={({ name, parentCompanyId, description, url }) => {
+            createNewItem("project", { name, parentCompanyId, description, url })
             setNewModalOpen(false)
           }}
         />
@@ -619,9 +662,10 @@ export function DataTable({
         <AddBlogModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          projects={projects}
-          onCreate={({ name, parentProject }) => {
-            createNewItem("blog", name, parentProject)
+          projects={projectsQuery.map((p: any) => ({ id: p._id, name: p.title }))}
+          existingBlogs={blogsQuery.map((b: any) => ({ id: b._id, title: b.title }))}
+          onCreate={({ name, parentProjectId, description }) => {
+            createNewItem("blog", { name, parentProjectId, description })
             setNewModalOpen(false)
           }}
         />
@@ -630,9 +674,10 @@ export function DataTable({
         <AddPostModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          blogs={blogs}
-          onCreate={({ name, parentBlog }) => {
-            createNewItem("post", name, parentBlog)
+          blogs={blogsQuery.map((b: any) => ({ id: b._id, name: b.title }))}
+          existingPosts={postsQuery.map((p: any) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
+          onCreate={(payload) => {
+            createNewItem("post", payload)
             setNewModalOpen(false)
           }}
         />

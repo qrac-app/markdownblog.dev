@@ -5,25 +5,33 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~
 import { ModalScaffold } from "./modalScaffold"
 
 export type ProjectOption = { id: string; name: string }
-export type AddBlogPayload = { name: string; parentProject: string }
+export type AddBlogPayload = { name: string; parentProjectId: string; description?: string }
 
 type AddBlogModalProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   projects: Array<ProjectOption>
   onCreate: (payload: AddBlogPayload) => void
+  existingBlogs?: Array<{ id: string; title: string }>
 }
 
-export function AddBlogModal({ open, onOpenChange, projects, onCreate }: AddBlogModalProps) {
+export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingBlogs = [] }: AddBlogModalProps) {
   const [name, setName] = React.useState("")
-  const [parentProject, setParentProject] = React.useState<string>("")
+  const [parentProjectId, setParentProjectId] = React.useState<string>("")
+  const [description, setDescription] = React.useState("")
+  const duplicate = React.useMemo(() => {
+    const n = name.trim().toLowerCase()
+    if (!n) return false
+    return existingBlogs.some((b) => b.title.trim().toLowerCase() === n)
+  }, [name, existingBlogs])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!name.trim() || !parentProject) return
-    onCreate({ name: name.trim(), parentProject })
+    if (!name.trim() || !parentProjectId || duplicate) return
+    onCreate({ name: name.trim(), parentProjectId, description: description.trim() || undefined })
     setName("")
-    setParentProject("")
+    setParentProjectId("")
+    setDescription("")
   }
 
   return (
@@ -34,6 +42,7 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate }: AddBlog
       description="Create a new blog under a project."
       onSubmit={handleSubmit}
       submitLabel="Create Blog"
+      submitDisabled={!name.trim() || !parentProjectId || projects.length === 0 || duplicate}
     >
       <div className="grid gap-2">
         <Label htmlFor="blog-name">Name</Label>
@@ -45,20 +54,27 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate }: AddBlog
           required
         />
       </div>
+      {duplicate ? (
+        <div className="text-destructive text-sm">A blog with this name already exists.</div>
+      ) : null}
       <div className="grid gap-2">
         <Label>Project</Label>
-        <Select value={parentProject} onValueChange={setParentProject}>
+        <Select value={parentProjectId} onValueChange={setParentProjectId}>
           <SelectTrigger>
-            <SelectValue placeholder="Select project" />
+            <SelectValue placeholder={projects.length ? "Select project" : "No elements found"} />
           </SelectTrigger>
           <SelectContent>
             {projects.map((p) => (
-              <SelectItem key={p.id} value={p.name}>
+              <SelectItem key={p.id} value={p.id}>
                 {p.name}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="blog-description">Description</Label>
+        <Input id="blog-description" placeholder="Brief description" value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
     </ModalScaffold>
   )

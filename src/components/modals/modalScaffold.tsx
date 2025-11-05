@@ -18,6 +18,7 @@ type ModalScaffoldProps = {
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void
   children: React.ReactNode
   submitLabel?: string
+  submitDisabled?: boolean
 }
 
 export function ModalScaffold({
@@ -28,6 +29,7 @@ export function ModalScaffold({
   onSubmit,
   children,
   submitLabel = "Create",
+  submitDisabled = false,
 }: ModalScaffoldProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -46,7 +48,7 @@ export function ModalScaffold({
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit">{submitLabel}</Button>
+            <Button type="submit" disabled={submitDisabled}>{submitLabel}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
