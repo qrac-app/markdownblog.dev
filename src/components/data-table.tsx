@@ -30,6 +30,7 @@ import IconStar from "~icons/tabler/star"
 import IconStarFilled from "~icons/tabler/star-filled"
 import IconTrash from "~icons/tabler/trash"
 import IconPencil from "~icons/tabler/pencil"
+import IconSearch from "~icons/tabler/search"
 import {
   type ColumnDef,
   type ColumnFiltersState,
@@ -78,6 +79,7 @@ import {
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog"
 import { Label } from "~/components/ui/label"
+import { Input } from "~/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -186,6 +188,7 @@ export function DataTable({
     pageIndex: 0,
     pageSize: 10,
   })
+  const [searchQuery, setSearchQuery] = React.useState("")
   const sortableId = React.useId()
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
@@ -206,6 +209,16 @@ export function DataTable({
     }
     return acc
   }, [data])
+
+  function useDebouncedValue<T>(value: T, delay: number) {
+    const [debounced, setDebounced] = React.useState(value)
+    React.useEffect(() => {
+      const timer = setTimeout(() => setDebounced(value), delay)
+      return () => clearTimeout(timer)
+    }, [value, delay])
+    return debounced
+  }
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, 300)
 
   // Load per-user preferences for favorites and ordering
   const preferences = useQuery(api.preferences.listAll, {}) || []
@@ -239,9 +252,13 @@ export function DataTable({
   }, [data, prefByRowId])
 
   const tableData = React.useMemo(() => {
-    if (!showFavoritesOnly) return sortedData
-    return sortedData.filter((r) => prefByRowId[r.id]?.favorite)
-  }, [sortedData, showFavoritesOnly, prefByRowId])
+    const base = showFavoritesOnly
+      ? sortedData.filter((r) => prefByRowId[r.id]?.favorite)
+      : sortedData
+    const q = debouncedSearchQuery.trim().toLowerCase()
+    if (!q) return base
+    return base.filter((r) => r.name.toLowerCase().includes(q))
+  }, [sortedData, showFavoritesOnly, prefByRowId, debouncedSearchQuery])
 
   const dataIds = React.useMemo<UniqueIdentifier[]>(
     () => tableData?.map(({ id }) => id) || [],
@@ -861,6 +878,16 @@ export function DataTable({
           </TabsTrigger>
         </TabsList>
         <div className="flex items-center gap-2">
+          <div className="w-44 sm:w-60">
+            <Input
+              icon={<IconSearch className="size-4 text-muted-foreground" />}
+              inputSize="sm"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by name"
+              aria-label="Search by name"
+            />
+          </div>
           {/* Batch delete button appears when rows are selected */}
           {table.getFilteredSelectedRowModel().rows.length > 0 && (
             <Button
