@@ -19,6 +19,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { toast } from "sonner"
 import CountUp from "./CountUp"
+import { useNavigate } from "@tanstack/react-router"
 
 type StatsProps = {
   stats: {
@@ -42,6 +43,7 @@ export function SectionCards({ stats }: StatsProps) {
   const createProject = useMutation(api.projects.create)
   const createBlog = useMutation(api.blogs.create)
   const createPost = useMutation(api.blogPosts.create)
+  const navigate = useNavigate({ from: "/dashboard" })
 
   function openCreateModal(type: "company" | "project" | "blog" | "post") {
     setNewType(type)
@@ -52,15 +54,38 @@ export function SectionCards({ stats }: StatsProps) {
     try {
       if (type === "company") {
         const { name, description, domain, website } = payload
-        await createCompany({ name, description, domain, website })
+        const newCompanyId = await createCompany({ name, description, domain, website })
+        navigate({
+          replace: true,
+          search: (prev) => ({
+            ...prev,
+            companyId: newCompanyId,
+            projectId: undefined,
+          }),
+        })
         toast.success("Company created")
       } else if (type === "project") {
         const { name, parentCompanyId, description, url } = payload
-        await createProject({ companyId: parentCompanyId as Id<"companies">, title: name, description, url })
+        const newProjectId = await createProject({ companyId: parentCompanyId as Id<"companies">, title: name, description, url })
+        navigate({
+          replace: true,
+          search: (prev) => ({
+            ...prev,
+            companyId: parentCompanyId,
+            projectId: newProjectId,
+          }),
+        })
         toast.success("Project created")
       } else if (type === "blog") {
         const { name, parentProjectId, description } = payload
         await createBlog({ projectId: parentProjectId as Id<"projects">, title: name, description })
+        navigate({
+          replace: true,
+          search: (prev) => ({
+            ...prev,
+            projectId: parentProjectId,
+          }),
+        })
         toast.success("Blog created")
       } else if (type === "post") {
         const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload
@@ -74,6 +99,17 @@ export function SectionCards({ stats }: StatsProps) {
           language,
           creativity,
         })
+        const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
+        const parentProjectId = blog?.projectId
+        if (parentProjectId) {
+          navigate({
+            replace: true,
+            search: (prev) => ({
+              ...prev,
+              projectId: parentProjectId,
+            }),
+          })
+        }
         toast.success("Post created")
       }
     } catch (err: any) {

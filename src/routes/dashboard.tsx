@@ -4,7 +4,6 @@ import { fetchAuth } from "~/server/auth"
 import { ChartAreaInteractive } from "~/components/chart-area-interactive"
 import { DataTable } from "~/components/data-table"
 import { SectionCards } from "~/components/section-cards"
-import { useSearch } from "@tanstack/react-router"
 import { useQuery } from "convex/react"
 import { api } from "convex/_generated/api"
 
@@ -35,17 +34,8 @@ function Page() {
   const projects = useQuery(api.projects.list, {}) || []
   const blogs = useQuery(api.blogs.list, {}) || []
   const posts = useQuery(api.blogPosts.list, {}) || []
-  const dashboardSearch = useSearch({ from: "/dashboard" })
-  const selectedProjectId = dashboardSearch.projectId
-  const selectedCompanyId = dashboardSearch.companyId
 
-  // Validate selections against current data; treat invalid ids as undefined
-  const validCompanyId = selectedCompanyId && companies.some((c) => c._id === selectedCompanyId)
-    ? selectedCompanyId
-    : undefined
-  const validProjectId = selectedProjectId && projects.some((p) => p._id === selectedProjectId)
-    ? selectedProjectId
-    : undefined
+  const getCreatedAt = (ts?: number, fallback?: number) => (typeof ts === "number" ? ts : (fallback ?? 0))
 
   const tableRows = ((): Array<{
     id: string
@@ -57,79 +47,59 @@ function Page() {
   }> => {
     const byId = (id: string) => id
 
-    // Show all companies regardless of selectedCompanyId to ensure new companies are visible.
+    // Companies: honor filter scope
     const companyRows = companies.map((c) => ({
       id: byId(`company:${c._id}`),
       type: "company" as const,
       name: c.name,
       parent: undefined,
-      createdAt: c.createdAt ?? c._creationTime,
+      createdAt: getCreatedAt(c.createdAt, c._creationTime),
     }))
 
-    const projectRows = projects
-      .filter((p) => !validCompanyId || p.companyId === validCompanyId)
-      .filter((p) => !validProjectId || p._id === validProjectId)
-      .map((p) => ({
-        id: byId(`project:${p._id}`),
-        type: "project" as const,
-        name: p.title,
-        parent: companies.find((c) => c._id === p.companyId)?.name,
-        createdAt: p.createdAt ?? p._creationTime,
-      }))
+    const projectRows = projects.map((p) => ({
+      id: byId(`project:${p._id}`),
+      type: "project" as const,
+      name: p.title,
+      parent: companies.find((c) => c._id === p.companyId)?.name,
+      createdAt: getCreatedAt(p.createdAt, p._creationTime),
+    }))
 
-    const blogRows = blogs
-      .filter((b) => !validProjectId || b.projectId === validProjectId)
-      .map((b) => {
-        const proj = projects.find((p) => p._id === b.projectId)
-        const compName = proj ? companies.find((c) => c._id === proj.companyId)?.name : undefined
-        return {
-          id: byId(`blog:${b._id}`),
-          type: "blog" as const,
-          name: b.title,
-          parent: proj ? `${compName ?? ""} › ${proj.title}`.trim() : undefined,
-          createdAt: b.createdAt ?? b._creationTime,
-        }
-      })
+    const blogRows = blogs.map((b) => {
+      const proj = projects.find((p) => p._id === b.projectId)
+      const compName = proj ? companies.find((c) => c._id === proj.companyId)?.name : undefined
+      return {
+        id: byId(`blog:${b._id}`),
+        type: "blog" as const,
+        name: b.title,
+        parent: proj ? `${compName ?? ""} › ${proj?.title ?? ""}`.trim() : undefined,
+        createdAt: getCreatedAt(b.createdAt, b._creationTime),
+      }
+    })
 
-    const postRows = posts
-      .filter((post) => {
-        if (!validProjectId && !validCompanyId) return true
-        const blog = blogs.find((b) => b._id === post.blogId)
-        if (!blog) return false
-        const proj = projects.find((p) => p._id === blog.projectId)
-        if (!proj) return false
-        if (validProjectId && proj._id !== validProjectId) return false
-        if (validCompanyId && proj.companyId !== validCompanyId) return false
-        return true
-      })
-      .map((post) => {
-        const blog = blogs.find((b) => b._id === post.blogId)
-        const proj = blog ? projects.find((p) => p._id === blog.projectId) : null
-        const compName = proj ? companies.find((c) => c._id === proj.companyId)?.name : undefined
-        return {
-          id: byId(`post:${post._id}`),
-          type: "post" as const,
-          name: post.title,
-          parent: proj ? `${compName ?? ""} › ${proj.title} › ${blog?.title ?? ""}`.trim() : undefined,
-          createdAt: post.createdAt ?? post._creationTime,
-          status: post.publicationStatus ?? post.generationStatus,
-        }
-      })
+    const postRows = posts.map((post) => {
+      const blog = blogs.find((b) => b._id === post.blogId)
+      const proj = blog ? projects.find((p) => p._id === blog.projectId) : null
+      const compName = proj ? companies.find((c) => c._id === proj.companyId)?.name : undefined
+      return {
+        id: byId(`post:${post._id}`),
+        type: "post" as const,
+        name: post.title,
+        parent: proj ? `${compName ?? ""} › ${proj?.title ?? ""} › ${blog?.title ?? ""}`.trim() : undefined,
+        createdAt: getCreatedAt(post.createdAt, post._creationTime),
+        status: post.publicationStatus ?? post.generationStatus,
+      }
+    })
 
     const rows = [...companyRows, ...projectRows, ...blogRows, ...postRows]
     rows.sort((a, b) => b.createdAt - a.createdAt)
     return rows
   })()
 
-  // Summary stats for section cards
+  // Summary stats for section cards (aligned with unified filtering)
   const stats = {
     companies: companies.length,
-    projects: validCompanyId
-      ? projects.filter((p) => p.companyId === validCompanyId).length
-      : projects.length,
-    blogs: validProjectId
-      ? blogs.filter((b) => b.projectId === validProjectId).length
-      : blogs.length,
+    projects: projects.length,
+    blogs: blogs.length,
     posts: posts.length,
   }
 
@@ -148,10 +118,10 @@ function Page() {
     activityMap[day][key]++
   }
 
-  for (const c of companies) add(toDay(c.createdAt ?? c._creationTime), "companies")
-  for (const p of projects) add(toDay(p.createdAt ?? p._creationTime), "projects")
-  for (const b of blogs) add(toDay(b.createdAt ?? b._creationTime), "blogs")
-  for (const post of posts) add(toDay(post.createdAt ?? post._creationTime), "posts")
+  for (const c of companies) add(toDay(getCreatedAt(c.createdAt, c._creationTime)), "companies")
+  for (const p of projects) add(toDay(getCreatedAt(p.createdAt, p._creationTime)), "projects")
+  for (const b of blogs) add(toDay(getCreatedAt(b.createdAt, b._creationTime)), "blogs")
+  for (const post of posts) add(toDay(getCreatedAt(post.createdAt, post._creationTime)), "posts")
 
   // Build a sorted list of dates and pad missing days
   const end = new Date()

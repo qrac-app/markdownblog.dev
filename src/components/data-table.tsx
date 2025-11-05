@@ -109,8 +109,50 @@ import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import { toast } from "sonner"
 import type { Id } from "convex/_generated/dataModel"
+import { useNavigate } from "@tanstack/react-router"
 
 type coreEntityType = "company" | "project" | "blog" | "post"
+
+type CompanyEdit = {
+  id: string
+  name: string
+  description?: string
+  domain?: string
+  website?: string
+}
+
+type ProjectEdit = {
+  id: string
+  title: string
+  description?: string
+  url?: string
+  companyId: string
+}
+
+type BlogEdit = {
+  id: string
+  title: string
+  description?: string
+  projectId: string
+}
+
+type PostEdit = {
+  id: string
+  title: string
+  blogId: string
+  topicDescription?: string
+  lengthInWords: number
+  toneOfVoice: "professional" | "casual" | "technical"
+  pointOfView: "first-person" | "third-person"
+  language: string
+  creativity: "low" | "medium" | "high"
+}
+
+type EditContext =
+  | { kind: "company"; company: CompanyEdit }
+  | { kind: "project"; project: ProjectEdit }
+  | { kind: "blog"; blog: BlogEdit }
+  | { kind: "post"; post: PostEdit }
 
 export const schema = z.object({
   id: z.string(),
@@ -278,7 +320,7 @@ export function DataTable({
   // Edit modal state
   const [editModalOpen, setEditModalOpen] = React.useState(false)
   const [editType, setEditType] = React.useState<coreEntityType | null>(null)
-  const [editContext, setEditContext] = React.useState<any>(null)
+  const [editContext, setEditContext] = React.useState<EditContext | null>(null)
 
   // Delete confirmation state
   const [deleteOpen, setDeleteOpen] = React.useState(false)
@@ -299,34 +341,63 @@ export function DataTable({
         const c = companiesQuery.find((x) => x._id === id)
         if (!c) throw new Error("Company not found")
         setEditType("company")
-        setEditContext({ id, name: c.name, description: c.description, domain: c.domain, website: c.website })
+        setEditContext({
+          kind: "company",
+          company: {
+            id,
+            name: c.name,
+            description: c.description,
+            domain: c.domain,
+            website: c.website,
+          },
+        })
         setEditModalOpen(true)
       } else if (type === "project") {
         const p = projectsQuery.find((x) => x._id === id)
         if (!p) throw new Error("Project not found")
         setEditType("project")
-        setEditContext({ id, title: p.title, description: p.description, url: p.url, companyId: p.companyId })
+        setEditContext({
+          kind: "project",
+          project: {
+            id,
+            title: p.title,
+            description: p.description,
+            url: p.url,
+            companyId: p.companyId,
+          },
+        })
         setEditModalOpen(true)
       } else if (type === "blog") {
         const b = blogsQuery.find((x) => x._id === id)
         if (!b) throw new Error("Blog not found")
         setEditType("blog")
-        setEditContext({ id, title: b.title, description: b.description, projectId: b.projectId })
+        setEditContext({
+          kind: "blog",
+          blog: {
+            id,
+            title: b.title,
+            description: b.description,
+            projectId: b.projectId,
+          },
+        })
         setEditModalOpen(true)
       } else if (type === "post") {
         const p = postsQuery.find((x) => x._id === id)
         if (!p) throw new Error("Post not found")
         setEditType("post")
         setEditContext({
-          id,
-          title: p.title,
-          blogId: p.blogId,
-          topicDescription: p.topicDescription || "",
-          lengthInWords: p.lengthInWords,
-          toneOfVoice: p.toneOfVoice,
-          pointOfView: p.pointOfView,
-          language: p.language,
-          creativity: p.creativity,
+          kind: "post",
+          post: {
+            id,
+            title: p.title,
+            blogId: p.blogId,
+            topicDescription: p.topicDescription || "",
+            lengthInWords: p.lengthInWords,
+            toneOfVoice: p.toneOfVoice,
+            pointOfView: p.pointOfView,
+            language: p.language,
+            creativity: p.creativity,
+          },
         })
         setEditModalOpen(true)
       }
@@ -624,6 +695,7 @@ export function DataTable({
   const createPost = useMutation(api.blogPosts.create)
   const setFavoriteMutation = useMutation(api.preferences.setFavorite)
   const reorderMutation = useMutation(api.preferences.reorder)
+  const navigate = useNavigate({ from: "/dashboard" })
 
   function openCreateModal(type: coreEntityType) {
     setNewType(type)
@@ -632,27 +704,44 @@ export function DataTable({
 
   async function createNewItem(type: coreEntityType, payload: any) {
     try {
-      const now = Date.now()
       if (type === "company") {
         const { name, description, domain, website } = payload as { name: string; description?: string; domain?: string; website?: string }
         const id = await createCompany({ name, description, domain, website })
-        setData((prev) => [{ id: `company:${id}`, type: "company", name, parent: undefined, createdAt: now, status: undefined }, ...prev])
+        navigate({
+          replace: true,
+          search: (prev) => ({
+            ...prev,
+            companyId: id,
+            projectId: undefined,
+          }),
+        })
         toast.success("Company created")
       } else if (type === "project") {
         const { name, parentCompanyId, description, url } = payload as { name: string; parentCompanyId: string; description?: string; url?: string }
         const id = await createProject({ companyId: parentCompanyId as Id<"companies">, title: name, description, url })
-        const parentName = companiesQuery.find((c) => c._id === parentCompanyId)?.name ?? parentCompanyId
-        setData((prev) => [{ id: `project:${id}`, type: "project", name, parent: parentName, createdAt: now, status: undefined }, ...prev])
+        navigate({
+          replace: true,
+          search: (prev) => ({
+            ...prev,
+            companyId: parentCompanyId,
+            projectId: id,
+          }),
+        })
         toast.success("Project created")
       } else if (type === "blog") {
         const { name, parentProjectId, description } = payload as { name: string; parentProjectId: string; description?: string }
-        const id = await createBlog({ projectId: parentProjectId as Id<"projects">, title: name, description })
-        const parentName = projectsQuery.find((p) => p._id === parentProjectId)?.title ?? parentProjectId
-        setData((prev) => [{ id: `blog:${id}`, type: "blog", name, parent: parentName, createdAt: now, status: undefined }, ...prev])
+        await createBlog({ projectId: parentProjectId as Id<"projects">, title: name, description })
+        navigate({
+          replace: true,
+          search: (prev) => ({
+            ...prev,
+            projectId: parentProjectId,
+          }),
+        })
         toast.success("Blog created")
       } else if (type === "post") {
         const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload
-        const id = await createPost({
+        await createPost({
           blogId: parentBlogId as Id<"blogs">,
           title: name,
           topicDescription,
@@ -662,8 +751,17 @@ export function DataTable({
           language,
           creativity,
         })
-        const parentName = blogsQuery.find((b) => b._id === parentBlogId)?.title ?? parentBlogId
-        setData((prev) => [{ id: `post:${id}`, type: "post", name, parent: parentName, createdAt: now, status: undefined }, ...prev])
+        const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
+        const parentProjectId = blog?.projectId
+        if (parentProjectId) {
+          navigate({
+            replace: true,
+            search: (prev) => ({
+              ...prev,
+              projectId: parentProjectId,
+            }),
+          })
+        }
         toast.success("Post created")
       }
     } catch (err: any) {
@@ -996,7 +1094,7 @@ export function DataTable({
           open={editModalOpen}
           onOpenChange={setEditModalOpen}
           existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
-          existingCompany={editContext}
+          existingCompany={editContext?.kind === "company" ? editContext.company : undefined}
           onUpdate={(id, payload) => {
             updateCompanySubmit(id, payload)
             setEditModalOpen(false)
@@ -1024,7 +1122,7 @@ export function DataTable({
           onOpenChange={setEditModalOpen}
           companies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
           existingProjects={projectsQuery.map((p) => ({ id: p._id, title: p.title }))}
-          existingProject={editContext}
+          existingProject={editContext?.kind === "project" ? editContext.project : undefined}
           onUpdate={(id, payload) => {
             updateProjectSubmit(id, payload)
             setEditModalOpen(false)
@@ -1052,7 +1150,7 @@ export function DataTable({
           onOpenChange={setEditModalOpen}
           projects={projectsQuery.map((p) => ({ id: p._id, name: p.title }))}
           existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title }))}
-          existingBlog={editContext}
+          existingBlog={editContext?.kind === "blog" ? editContext.blog : undefined}
           onUpdate={(id, payload) => {
             updateBlogSubmit(id, payload)
             setEditModalOpen(false)
@@ -1080,7 +1178,7 @@ export function DataTable({
           onOpenChange={setEditModalOpen}
           blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
           existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
-          existingPost={editContext}
+          existingPost={editContext?.kind === "post" ? editContext.post : undefined}
           onUpdate={(id, payload) => {
             updatePostSubmit(id, payload)
             setEditModalOpen(false)
