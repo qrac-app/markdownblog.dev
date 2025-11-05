@@ -1,6 +1,7 @@
 import { mutation, query, internalMutation } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { deletePostCascade } from "./lib/cascade";
 
 async function generateUniqueSlug(ctx: any, blogId: string, baseTitle: string) {
   const base = baseTitle
@@ -302,7 +303,7 @@ export const remove = mutation({
       throw new Error("Unauthorized");
     }
 
-    await ctx.db.delete(args.id);
+    await deletePostCascade(ctx, args.id);
     return null;
   },
 });
