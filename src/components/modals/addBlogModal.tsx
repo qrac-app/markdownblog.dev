@@ -76,7 +76,7 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
       <div className="grid gap-2">
         <Label>Project</Label>
         <Select value={parentProjectId} onValueChange={setParentProjectId} disabled={isEdit}>
-          <SelectTrigger>
+          <SelectTrigger className="w-full">
             <SelectValue placeholder={projects.length ? "Select project" : "No elements found"} />
           </SelectTrigger>
           <SelectContent>

@@ -94,7 +94,7 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
       <div className="grid gap-2">
         <Label>Company</Label>
         <Select value={parentCompanyId} onValueChange={setParentCompanyId} disabled={isEdit}>
-          <SelectTrigger>
+          <SelectTrigger className="w-full">
             <SelectValue placeholder={companies.length ? "Select company" : "No elements found"} />
           </SelectTrigger>
           <SelectContent>

@@ -120,7 +120,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       <div className="grid gap-2">
         <Label>Blog</Label>
         <Select value={parentBlogId} onValueChange={setParentBlogId} disabled={isEdit}>
-          <SelectTrigger>
+          <SelectTrigger className="w-full">
             <SelectValue placeholder={blogs.length ? "Select blog" : "No elements found"} />
           </SelectTrigger>
           <SelectContent>
@@ -144,7 +144,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         <div className="grid gap-2">
           <Label>Tone of Voice</Label>
           <Select value={toneOfVoice} onValueChange={(v) => setToneOfVoice(v as any)}>
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Select tone" />
             </SelectTrigger>
             <SelectContent>
@@ -157,7 +157,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         <div className="grid gap-2">
           <Label>Point of View</Label>
           <Select value={pointOfView} onValueChange={(v) => setPointOfView(v as any)}>
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Select POV" />
             </SelectTrigger>
             <SelectContent>
@@ -169,7 +169,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         <div className="grid gap-2">
           <Label>Creativity</Label>
           <Select value={creativity} onValueChange={(v) => setCreativity(v as any)}>
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Select creativity" />
             </SelectTrigger>
             <SelectContent>
