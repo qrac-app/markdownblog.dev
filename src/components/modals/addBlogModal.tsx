@@ -3,6 +3,7 @@ import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { ModalScaffold } from "./modalScaffold"
+import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 
 export type ProjectOption = { id: string; name: string }
 export type AddBlogPayload = { name: string; parentProjectId: string; description?: string }
@@ -27,19 +28,11 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
     setParentProjectId("")
     setDescription("")
   }
-  React.useEffect(() => {
-    if (!open) {
-      resetForm()
-      return
-    }
-    if (existingBlog) {
-      setName(existingBlog.title || "")
-      setParentProjectId(existingBlog.projectId || "")
-      setDescription(existingBlog.description || "")
-    } else {
-      resetForm()
-    }
-  }, [open, existingBlog])
+  useModalFormSync(open, existingBlog, (b) => {
+    setName(b.title || "")
+    setParentProjectId(b.projectId || "")
+    setDescription(b.description || "")
+  }, resetForm)
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n) return false
@@ -51,18 +44,15 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
     const nameClean = name.trim()
     if (!nameClean || !parentProjectId || duplicate) return
     const payload: AddBlogPayload = { name: nameClean, parentProjectId, description: description.trim() || undefined }
-    if (isEdit && existingBlog) {
-      if (!onUpdate) {
-        console.error("Missing update handler in edit mode; refusing to create.")
-        return
-      }
-      onUpdate(existingBlog.id, payload)
-      onOpenChange(false)
-      return
-    }
-
-    onCreate(payload)
-    resetForm()
+    submitWithEditGuard({
+      isEdit,
+      existingId: existingBlog?.id,
+      onUpdate,
+      onCreate,
+      payload,
+      onOpenChange,
+      reset: resetForm,
+    })
   }
 
   return (

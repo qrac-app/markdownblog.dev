@@ -3,6 +3,7 @@ import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { ModalScaffold } from "./modalScaffold"
+import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 import { normalizeHttpUrl } from "~/lib/validators"
 
 export type CompanyOption = { id: string; name: string }
@@ -30,20 +31,12 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
     setDescription("")
     setUrl("")
   }
-  React.useEffect(() => {
-    if (!open) {
-      resetForm()
-      return
-    }
-    if (existingProject) {
-      setName(existingProject.title || "")
-      setParentCompanyId(existingProject.companyId || "")
-      setDescription(existingProject.description || "")
-      setUrl(existingProject.url || "")
-    } else {
-      resetForm()
-    }
-  }, [open, existingProject])
+  useModalFormSync(open, existingProject, (p) => {
+    setName(p.title || "")
+    setParentCompanyId(p.companyId || "")
+    setDescription(p.description || "")
+    setUrl(p.url || "")
+  }, resetForm)
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n) return false
@@ -63,13 +56,15 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
       description: description.trim() || undefined,
       url: urlNorm || undefined,
     }
-    if (isEdit && existingProject && onUpdate) {
-      onUpdate(existingProject.id, payload)
-      onOpenChange(false)
-    } else {
-      onCreate(payload)
-      resetForm()
-    }
+    submitWithEditGuard({
+      isEdit,
+      existingId: existingProject?.id,
+      onUpdate,
+      onCreate,
+      payload,
+      onOpenChange,
+      reset: resetForm,
+    })
   }
 
   return (

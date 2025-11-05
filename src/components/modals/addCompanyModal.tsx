@@ -2,6 +2,7 @@ import * as React from "react"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
 import { ModalScaffold } from "./modalScaffold"
+import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 import { normalizeHttpUrl, normalizeDomain } from "~/lib/validators"
 
 export type AddCompanyPayload = {
@@ -32,19 +33,12 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
     setDomain("")
     setWebsite("")
   }
-  React.useEffect(() => {
-    if (open && existingCompany) {
-      setName(existingCompany.name || "")
-      setDescription(existingCompany.description || "")
-      setDomain(existingCompany.domain || "")
-      setWebsite(existingCompany.website || "")
-    }
-  }, [open, existingCompany])
-  React.useEffect(() => {
-    if (!open) {
-      resetForm()
-    }
-  }, [open])
+  useModalFormSync(open, existingCompany, (c) => {
+    setName(c.name || "")
+    setDescription(c.description || "")
+    setDomain(c.domain || "")
+    setWebsite(c.website || "")
+  }, resetForm)
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n) return false
@@ -66,18 +60,15 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
       domain: domainNorm || undefined,
       website: websiteNorm || undefined,
     }
-    if (isEdit && existingCompany) {
-      if (!onUpdate) {
-        console.error("Missing update handler in edit mode; refusing to create.")
-        return
-      }
-      onUpdate(existingCompany.id, payload)
-      onOpenChange(false)
-      return
-    }
-
-    onCreate(payload)
-    resetForm()
+    submitWithEditGuard({
+      isEdit,
+      existingId: existingCompany?.id,
+      onUpdate,
+      onCreate,
+      payload,
+      onOpenChange,
+      reset: resetForm,
+    })
   }
 
   return (

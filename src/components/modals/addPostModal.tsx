@@ -4,6 +4,7 @@ import { Input } from "~/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { ModalScaffold } from "./modalScaffold"
 import { formatLanguageCode } from "~/lib/validators"
+import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -57,24 +58,16 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     setLanguage("en")
     setCreativity("medium")
   }
-  React.useEffect(() => {
-    if (!open) {
-      resetForm()
-      return
-    }
-    if (existingPost) {
-      setName(existingPost.title || "")
-      setParentBlogId(existingPost.blogId || "")
-      setTopicDescription(existingPost.topicDescription || "")
-      setLengthInWords(existingPost.lengthInWords || 800)
-      setToneOfVoice(existingPost.toneOfVoice)
-      setPointOfView(existingPost.pointOfView)
-      setLanguage(existingPost.language || "en")
-      setCreativity(existingPost.creativity)
-    } else {
-      resetForm()
-    }
-  }, [open, existingPost])
+  useModalFormSync(open, existingPost, (p) => {
+    setName(p.title || "")
+    setParentBlogId(p.blogId || "")
+    setTopicDescription(p.topicDescription || "")
+    setLengthInWords(p.lengthInWords || 800)
+    setToneOfVoice(p.toneOfVoice)
+    setPointOfView(p.pointOfView)
+    setLanguage(p.language || "en")
+    setCreativity(p.creativity)
+  }, resetForm)
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n || !parentBlogId) return false
@@ -95,18 +88,15 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       language: formatLanguageCode(language),
       creativity,
     }
-    if (isEdit && existingPost) {
-      if (!onUpdate) {
-        console.error("Missing update handler in edit mode; refusing to create.")
-        return
-      }
-      onUpdate(existingPost.id, payload)
-      onOpenChange(false)
-      return
-    }
-
-    onCreate(payload)
-    resetForm()
+    submitWithEditGuard({
+      isEdit,
+      existingId: existingPost?.id,
+      onUpdate,
+      onCreate,
+      payload,
+      onOpenChange,
+      reset: resetForm,
+    })
   }
 
   return (
