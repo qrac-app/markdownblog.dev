@@ -186,7 +186,7 @@ function DragHandle({ id }: { id: UniqueIdentifier }) {
 }
 
 function DraggableRow({ row }: { row: Row<z.infer<typeof schema>> }) {
-  const { transform, transition, setNodeRef, isDragging, isSorting } = useSortable({
+  const { transform, transition, setNodeRef, isDragging } = useSortable({
     id: row.original.id,
   })
 
@@ -194,13 +194,12 @@ function DraggableRow({ row }: { row: Row<z.infer<typeof schema>> }) {
     <TableRow
       data-state={row.getIsSelected() && "selected"}
       data-dragging={isDragging}
-      data-sorting={isSorting}
       ref={setNodeRef}
       className="relative z-0 data-[dragging=true]:z-10 data-[dragging=true]:hover:bg-muted"
       style={{
         transform: CSS.Transform.toString(transform),
         transition: transition,
-        opacity: isDragging || isSorting ? 1 : undefined,
+        opacity: isDragging ? 1 : undefined,
       }}
     >
       {row.getVisibleCells().map((cell) => (
