@@ -699,10 +699,6 @@ export function DataTable({
   function getTypedIdFor(type: "post", id: string): Id<"blogPosts">
   function getTypedIdFor(type: coreEntityType, id: string): Id<"companies" | "projects" | "blogs" | "blogPosts">
   function getTypedIdFor(type: coreEntityType, id: string) {
-    if (!companiesQuery || !projectsQuery || !blogsQuery || !postsQuery) {
-      throw new Error("Queries not loaded yet")
-    }
-
     if (type === "company") {
       const doc = companiesQuery.find((c) => String(c._id) === String(id))
       if (!doc) throw new Error("Company not found")
