@@ -942,6 +942,14 @@ export function DataTable({
     const activeId = String(active.id)
     const overId = String(over.id)
     if (activeId === overId) return
+
+    // Prevent cross-group drops between favorites and non-favorites
+    const activeIsFavorite = !!prefByRowId[activeId]?.favorite
+    const overIsFavorite = !!prefByRowId[overId]?.favorite
+    if (activeIsFavorite !== overIsFavorite) {
+      toast.info("Cannot move items across favorites and non-favorites")
+      return
+    }
     const currentVisible = table.getRowModel().rows.map((r) => r.original.id)
     const oldIndex = currentVisible.indexOf(activeId)
     const newIndex = currentVisible.indexOf(overId)
@@ -964,8 +972,10 @@ export function DataTable({
 
   function handleDragOver(event: DragOverEvent) {
     const overId = event?.over ? String(event.over.id) : null
-    const isFav = overId ? !!prefByRowId[overId]?.favorite : false
-    document.body.style.cursor = isFav ? "not-allowed" : ""
+    const activeId = event?.active ? String(event.active.id) : null
+    const overIsFavorite = overId ? !!prefByRowId[overId]?.favorite : false
+    const activeIsFavorite = activeId ? !!prefByRowId[activeId]?.favorite : false
+    document.body.style.cursor = activeIsFavorite !== overIsFavorite ? "not-allowed" : ""
   }
 
   function handleDragCancel() {
