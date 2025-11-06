@@ -12,42 +12,43 @@ type EntityId = Id<"companies"> | Id<"projects"> | Id<"blogs"> | Id<"blogPosts">
 type DeletedItem = { entityType: EntityType; entityId: EntityId }
 type FailedItem = DeletedItem & { reason: string }
 
-// Pre-mark children slated for deletion to keep deleted tracking accurate and avoid false failures.
-async function markProjectChildrenDeleted(
+// Collect child keys under a project to stage merges after a successful cascade.
+async function collectProjectChildKeys(
   ctx: MutationCtx,
-  projectId: Id<"projects">,
-  deletedMap: Map<string, DeletedItem>,
-  asKey: (type: EntityType, id: string | EntityId) => string
-) {
+  projectId: Id<"projects">
+): Promise<Array<DeletedItem>> {
+  const keys: Array<DeletedItem> = []
   const projBlogs = await ctx.db
     .query("blogs")
     .withIndex("by_project", (q) => q.eq("projectId", projectId))
     .collect()
   for (const blog of projBlogs) {
-    deletedMap.set(asKey("blog", blog._id), { entityType: "blog", entityId: blog._id })
+    keys.push({ entityType: "blog", entityId: blog._id })
     const blogPosts = await ctx.db
       .query("blogPosts")
       .withIndex("by_blog", (q) => q.eq("blogId", blog._id))
       .collect()
     for (const post of blogPosts) {
-      deletedMap.set(asKey("post", post._id), { entityType: "post", entityId: post._id })
+      keys.push({ entityType: "post", entityId: post._id })
     }
   }
+  return keys
 }
 
-async function markBlogChildrenDeleted(
+// Collect child keys under a blog to stage merges after a successful cascade.
+async function collectBlogChildKeys(
   ctx: MutationCtx,
-  blogId: Id<"blogs">,
-  deletedMap: Map<string, DeletedItem>,
-  asKey: (type: EntityType, id: string | EntityId) => string
-) {
+  blogId: Id<"blogs">
+): Promise<Array<DeletedItem>> {
+  const keys: Array<DeletedItem> = []
   const blogPosts = await ctx.db
     .query("blogPosts")
     .withIndex("by_blog", (q) => q.eq("blogId", blogId))
     .collect()
   for (const post of blogPosts) {
-    deletedMap.set(asKey("post", post._id), { entityType: "post", entityId: post._id })
+    keys.push({ entityType: "post", entityId: post._id })
   }
+  return keys
 }
 
 export const removeMany = mutation({
@@ -108,8 +109,11 @@ export const removeMany = mutation({
           .withIndex("by_company", (q) => q.eq("companyId", companyId))
           .collect()
         for (const proj of companyProjects) {
-          await markProjectChildrenDeleted(ctx, proj._id, deletedMap, asKey)
+          const childKeys = await collectProjectChildKeys(ctx, proj._id)
           await deleteProjectCascade(ctx, proj._id)
+          for (const item of childKeys) {
+            deletedMap.set(asKey(item.entityType, item.entityId), item)
+          }
           deletedMap.set(asKey("project", proj._id), { entityType: "project", entityId: proj._id })
         }
 
@@ -183,9 +187,11 @@ export const removeMany = mutation({
           continue
         }
 
-        // Pre-mark blogs and posts under this project before cascading deletion.
-        await markProjectChildrenDeleted(ctx, projectId, deletedMap, asKey)
+        const childKeys = await collectProjectChildKeys(ctx, projectId)
         await deleteProjectCascade(ctx, projectId)
+        for (const item of childKeys) {
+          deletedMap.set(asKey(item.entityType, item.entityId), item)
+        }
         deletedMap.set(asKey("project", projectId), { entityType: "project", entityId: projectId })
       } catch (err) {
         failReasons.set(asKey("project", projectId), getErrorMessage(err))
@@ -223,9 +229,11 @@ export const removeMany = mutation({
           continue
         }
 
-        // Pre-mark posts under this blog before cascading deletion.
-        await markBlogChildrenDeleted(ctx, blogId, deletedMap, asKey)
+        const childKeys = await collectBlogChildKeys(ctx, blogId)
         await deleteBlogCascade(ctx, blogId)
+        for (const item of childKeys) {
+          deletedMap.set(asKey(item.entityType, item.entityId), item)
+        }
         deletedMap.set(asKey("blog", blogId), { entityType: "blog", entityId: blogId })
       } catch (err) {
         failReasons.set(asKey("blog", blogId), getErrorMessage(err))
