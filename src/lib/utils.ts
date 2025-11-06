@@ -14,3 +14,15 @@ export async function convertImageToBase64(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+export function formatCountNoun(
+  count: number,
+  forms: Partial<Record<Intl.LDMLPluralRule, string>>,
+  locale?: string,
+): string {
+  const pr = new Intl.PluralRules(locale)
+  const rule = pr.select(count)
+  const noun = forms[rule] ?? forms.other ?? forms.one ?? ""
+  const num = new Intl.NumberFormat(locale).format(count)
+  return `${num} ${noun}`
+}

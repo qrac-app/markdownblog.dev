@@ -111,7 +111,7 @@ import { api } from "../../convex/_generated/api"
 import { toast } from "sonner"
 import type { Id } from "convex/_generated/dataModel"
 import { useNavigate } from "@tanstack/react-router"
-import { getErrorMessage } from "~/lib/utils"
+import { getErrorMessage, formatCountNoun } from "~/lib/utils"
 
 type coreEntityType = "company" | "project" | "blog" | "post"
 
@@ -438,10 +438,10 @@ export function DataTable({
 
       if (successes.length) {
         setData((prev) => prev.filter((r) => !successes.some((s) => r.id === `${s.type}:${s.id}`)))
-        toast.success(`Deleted ${successes.length} item(s)`) // summary toast
+        toast.success(`Deleted ${formatCountNoun(successes.length, { one: "item", other: "items" })}`) // summary toast
       }
       if (failures.length) {
-        toast.error(`Failed to delete ${failures.length} item(s)`) // summary error
+        toast.error(`Failed to delete ${formatCountNoun(failures.length, { one: "item", other: "items" })}`) // summary error
       }
     } catch (err: unknown) {
       console.error(err)
@@ -462,8 +462,11 @@ export function DataTable({
       const successes: Array<{ type: string; id: string }> = (result?.deleted || []).map((d) => ({ type: d.entityType, id: d.entityId }))
       const failures: Array<{ type: string; id: string; reason?: unknown }> = (result?.failed || []).map((f) => ({ type: f.entityType, id: f.entityId, reason: f.reason }))
 
-      if (successes.length) toast.success(`Deleted ${successes.length} item(s)`) // summary toast
-      if (failures.length) toast.error(`Failed to delete ${failures.length} item(s)`) // summary error
+      if (successes.length) {
+        setData((prev) => prev.filter((r) => !successes.some((s) => r.id === `${s.type}:${s.id}`)))
+        toast.success(`Deleted ${formatCountNoun(successes.length, { one: "item", other: "items" })}`) // summary toast
+      }
+      if (failures.length) toast.error(`Failed to delete ${formatCountNoun(failures.length, { one: "item", other: "items" })}`) // summary error
       // Clear selection
       setRowSelection({})
     } catch (err: unknown) {
