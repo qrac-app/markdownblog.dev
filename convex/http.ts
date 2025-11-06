@@ -4,7 +4,7 @@ import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { sha256Hex } from "./lib/crypto";
 import type { Id } from "./_generated/dataModel";
-import { getErrorMessage } from "./lib/error";
+import { getErrorMessage, getHttpStatus } from "./lib/error";
 
 const http = router;
 
@@ -98,7 +98,7 @@ http.route({
       });
     } catch (err: unknown) {
       const message = getErrorMessage(err);
-      const status = message === "Unauthorized" ? 403 : 500;
+      const status = getHttpStatus(err);
       return new Response(JSON.stringify({ error: message }), {
         status,
         headers: { "content-type": "application/json" },

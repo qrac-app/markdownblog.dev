@@ -21,3 +21,19 @@ export function getErrorMessage(err: unknown): string {
     return "Unknown error";
   }
 }
+export class HttpError extends Error {
+  constructor(message: string, public status: number) {
+    super(message)
+  }
+}
+
+export function getHttpStatus(err: unknown): number {
+  if (err instanceof HttpError) return err.status
+  if (typeof err === "object" && err !== null) {
+    const statusValue = Reflect.get(err, "status")
+    if (typeof statusValue === "number") return statusValue
+  }
+  const message = getErrorMessage(err)
+  if (message === "Unauthorized" || message.startsWith("Unauthorized")) return 403
+  return 500
+}
