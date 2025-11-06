@@ -1,4 +1,5 @@
 import { mutation, query } from "./_generated/server";
+import { HttpError } from "./lib/error";
 import { v } from "convex/values";
 
 const entityTypeValidator = v.union(
@@ -96,7 +97,7 @@ export const update = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const existing = await ctx.db.get(args.id);
-    if (!existing) throw new Error("Source not found");
+    if (!existing) throw new HttpError("Source not found", 404);
     await ctx.db.patch(args.id, {
       url: args.url ?? existing.url,
       title: args.title ?? existing.title,
@@ -126,7 +127,7 @@ export const remove = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const existing = await ctx.db.get(args.id);
-    if (!existing) throw new Error("Source not found");
+    if (!existing) throw new HttpError("Source not found", 404);
     await ctx.db.delete(args.id);
     return null;
   },

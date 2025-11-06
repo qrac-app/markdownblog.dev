@@ -2,6 +2,7 @@ import { mutation, query, internalMutation } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { deletePostCascade } from "./lib/cascade";
+import { HttpError } from "./lib/error";
 import type { Doc } from "./_generated/dataModel";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
@@ -70,14 +71,14 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) {
-      throw new Error("Not authenticated");
+      throw new HttpError("Not authenticated", 401);
     }
 
     // Authorization: must be company member OR project owner
     const blog = await ctx.db.get(args.blogId);
-    if (!blog) throw new Error("Blog not found");
+    if (!blog) throw new HttpError("Blog not found", 404);
     const project = await ctx.db.get(blog.projectId);
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new HttpError("Project not found", 404);
     const membership = await ctx.db
       .query("companyMembers")
       .withIndex("by_company_and_user", (q) =>
@@ -85,7 +86,7 @@ export const create = mutation({
       )
       .unique();
     if (!membership && project.userId !== userId) {
-      throw new Error("Unauthorized");
+      throw new HttpError("Unauthorized", 403);
     }
 
     const now = Date.now();
@@ -148,9 +149,9 @@ export const createForUser = internalMutation({
   handler: async (ctx, args) => {
     // Authorization: must be company member OR project owner
     const blog = await ctx.db.get(args.blogId);
-    if (!blog) throw new Error("Blog not found");
+    if (!blog) throw new HttpError("Blog not found", 404);
     const project = await ctx.db.get(blog.projectId);
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new HttpError("Project not found", 404);
     const membership = await ctx.db
       .query("companyMembers")
       .withIndex("by_company_and_user", (q) =>
@@ -158,7 +159,7 @@ export const createForUser = internalMutation({
       )
       .unique();
     if (!membership && project.userId !== args.userId) {
-      throw new Error("Unauthorized");
+      throw new HttpError("Unauthorized", 403);
     }
 
     const now = Date.now();
@@ -208,12 +209,12 @@ export const updateStatus = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) {
-      throw new Error("Not authenticated");
+      throw new HttpError("Not authenticated", 401);
     }
 
     const post = await ctx.db.get(args.postId);
     if (!post || post.userId !== userId) {
-      throw new Error("Post not found or unauthorized");
+      throw new HttpError("Post not found or unauthorized", 403);
     }
 
     await ctx.db.patch(args.postId, {
@@ -245,7 +246,7 @@ export const update = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const post = await ctx.db.get(args.id);
     if (!post) return null;
@@ -262,7 +263,7 @@ export const update = mutation({
       .unique();
     const isProjectOwner = project.userId === userId;
     if (!membership && post.userId !== userId && !isProjectOwner) {
-      throw new Error("Unauthorized");
+      throw new HttpError("Unauthorized", 403);
     }
 
     const patch: Partial<Doc<"blogPosts">> = {};
@@ -284,7 +285,7 @@ export const remove = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const post = await ctx.db.get(args.id);
     if (!post) return null;
@@ -303,7 +304,7 @@ export const remove = mutation({
     const isCompanyAdmin =
       membership && (membership.role === "owner" || membership.role === "admin");
     if (!isProjectOwner && !isCompanyAdmin) {
-      throw new Error("Unauthorized");
+      throw new HttpError("Unauthorized", 403);
     }
 
     await deletePostCascade(ctx, args.id);

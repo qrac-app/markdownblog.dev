@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { deleteProjectCascade } from "./lib/cascade";
+import { HttpError } from "./lib/error";
 
 export const list = query({
   args: {},
@@ -35,7 +36,7 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) {
-      throw new Error("Not authenticated");
+      throw new HttpError("Not authenticated", 401);
     }
 
     // Ensure user is owner/admin of the company
@@ -46,7 +47,7 @@ export const create = mutation({
       )
       .unique();
     if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
-      throw new Error("Unauthorized: need owner or admin role");
+      throw new HttpError("Unauthorized: need owner or admin role", 403);
     }
 
     const now = Date.now();
@@ -70,7 +71,7 @@ export const remove = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) {
-      throw new Error("Not authenticated");
+      throw new HttpError("Not authenticated", 401);
     }
 
     const project = await ctx.db.get(args.id);
@@ -85,7 +86,7 @@ export const remove = mutation({
       )
       .unique();
     if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
-      throw new Error("Unauthorized: need owner or admin role");
+      throw new HttpError("Unauthorized: need owner or admin role", 403);
     }
     await deleteProjectCascade(ctx, args.id);
     return null;
@@ -103,7 +104,7 @@ export const update = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) {
-      throw new Error("Not authenticated");
+      throw new HttpError("Not authenticated", 401);
     }
 
     const project = await ctx.db.get(args.id);
@@ -116,7 +117,7 @@ export const update = mutation({
       )
       .unique();
     if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
-      throw new Error("Unauthorized: need owner or admin role");
+      throw new HttpError("Unauthorized: need owner or admin role", 403);
     }
 
     const patch: Partial<Doc<"projects">> = {};

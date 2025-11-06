@@ -5,7 +5,7 @@ import { entityTypeValidator, entityIdValidator } from "./validators"
 import type { Id } from "./_generated/dataModel"
 import type { MutationCtx } from "./_generated/server"
 import { deleteProjectCascade, deleteBlogCascade, deletePostCascade } from "./lib/cascade"
-import { getErrorMessage } from "./lib/error"
+import { getErrorMessage, HttpError } from "./lib/error"
 
 type EntityType = "company" | "project" | "blog" | "post"
 type EntityId = Id<"companies"> | Id<"projects"> | Id<"blogs"> | Id<"blogPosts">
@@ -73,7 +73,7 @@ export const removeMany = mutation({
   }),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
-    if (!userId) throw new Error("Not authenticated")
+    if (!userId) throw new HttpError("Not authenticated", 401)
 
     const asKey = (type: EntityType, id: string | EntityId) => `${type}:${id}`
     const deletedMap = new Map<string, DeletedItem>()

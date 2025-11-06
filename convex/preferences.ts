@@ -4,6 +4,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { entityTypeValidator, entityIdValidator } from "./validators";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { HttpError } from "./lib/error";
 
 const entityExists = async (
   ctx: MutationCtx | QueryCtx,
@@ -61,7 +62,7 @@ export const setFavorite = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const existing = await ctx.db
       .query("entityPreferences")
@@ -75,7 +76,7 @@ export const setFavorite = mutation({
       await ctx.db.patch(existing._id, { favorite: args.favorite, updatedAt: now });
     } else {
       const exists = await entityExists(ctx, args.entityType, args.entityId);
-      if (!exists) throw new Error("Entity not found");
+      if (!exists) throw new HttpError("Entity not found", 404);
       // Place new preference at end of current order range for this user
       const maxPref = await ctx.db
         .query("entityPreferences")
@@ -106,7 +107,7 @@ export const reorder = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const now = Date.now();
     for (const item of args.items) {
@@ -120,7 +121,7 @@ export const reorder = mutation({
         await ctx.db.patch(existing._id, { order: item.order, updatedAt: now });
       } else {
         const exists = await entityExists(ctx, item.entityType, item.entityId);
-        if (!exists) throw new Error("Entity not found");
+        if (!exists) throw new HttpError("Entity not found", 404);
         await ctx.db.insert("entityPreferences", {
           userId,
           entityType: item.entityType,

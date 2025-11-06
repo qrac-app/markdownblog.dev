@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { deleteBlogCascade } from "./lib/cascade";
+import { HttpError } from "./lib/error";
 
 export const list = query({
   args: {},
@@ -40,12 +41,12 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) {
-      throw new Error("Not authenticated");
+      throw new HttpError("Not authenticated", 401);
     }
 
     const project = await ctx.db.get(args.projectId);
     if (!project) {
-      throw new Error("Project not found");
+      throw new HttpError("Project not found", 404);
     }
     const membership = await ctx.db
       .query("companyMembers")
@@ -54,7 +55,7 @@ export const create = mutation({
       )
       .unique();
     if (!membership && project.userId !== userId) {
-      throw new Error("Unauthorized");
+      throw new HttpError("Unauthorized", 403);
     }
 
     const now = Date.now();
@@ -79,7 +80,7 @@ export const update = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const blog = await ctx.db.get(args.id);
     if (!blog) return null;
@@ -92,7 +93,7 @@ export const update = mutation({
       )
       .unique();
     if (!membership && project.userId !== userId) {
-      throw new Error("Unauthorized");
+      throw new HttpError("Unauthorized", 403);
     }
 
     const patch: Partial<Doc<"blogs">> = {};
@@ -109,7 +110,7 @@ export const remove = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const blog = await ctx.db.get(args.id);
     if (!blog) return null;
@@ -125,7 +126,7 @@ export const remove = mutation({
     const isCompanyAdmin =
       membership && (membership.role === "owner" || membership.role === "admin");
     if (!isProjectOwner && !isCompanyAdmin) {
-      throw new Error("Unauthorized");
+      throw new HttpError("Unauthorized", 403);
     }
 
     await deleteBlogCascade(ctx, args.id);

@@ -1,4 +1,5 @@
 import { query } from "./_generated/server";
+import { HttpError } from "./lib/error";
 import { v } from "convex/values";
 
 export const getPostContext = query({
@@ -63,13 +64,13 @@ export const getPostContext = query({
   }),
   handler: async (ctx, args) => {
     const post = await ctx.db.get(args.postId);
-    if (!post) throw new Error("Post not found");
+    if (!post) throw new HttpError("Post not found", 404);
     const blog = await ctx.db.get(post.blogId);
-    if (!blog) throw new Error("Blog not found");
+    if (!blog) throw new HttpError("Blog not found", 404);
     const project = await ctx.db.get(blog.projectId);
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new HttpError("Project not found", 404);
     const company = await ctx.db.get(project.companyId);
-    if (!company) throw new Error("Company not found");
+    if (!company) throw new HttpError("Company not found", 404);
 
     const keywords: string[] = [];
     const pk = await ctx.db

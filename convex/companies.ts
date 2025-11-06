@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Doc } from "./_generated/dataModel";
 import { deleteProjectCascade } from "./lib/cascade";
+import { HttpError } from "./lib/error";
 
 export const list = query({
   args: {},
@@ -57,7 +58,7 @@ export const create = mutation({
   returns: v.id("companies"),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const now = Date.now();
     const companyId = await ctx.db.insert("companies", {
@@ -92,7 +93,7 @@ export const update = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const company = await ctx.db.get(args.id);
     if (!company) return null;
@@ -104,7 +105,7 @@ export const update = mutation({
       )
       .unique();
     if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
-      throw new Error("Unauthorized: need owner or admin role");
+      throw new HttpError("Unauthorized: need owner or admin role", 403);
     }
 
     const patch: Partial<Doc<"companies">> = {};
@@ -123,7 +124,7 @@ export const remove = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const company = await ctx.db.get(args.id);
     if (!company) return null;
@@ -135,7 +136,7 @@ export const remove = mutation({
       )
       .unique();
     if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
-      throw new Error("Unauthorized: need owner or admin role");
+      throw new HttpError("Unauthorized: need owner or admin role", 403);
     }
 
     // Cascade delete projects, blogs, posts under this company

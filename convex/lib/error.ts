@@ -21,6 +21,7 @@ export function getErrorMessage(err: unknown): string {
     return "Unknown error";
   }
 }
+
 export class HttpError extends Error {
   constructor(message: string, public status: number) {
     super(message)
@@ -32,8 +33,13 @@ export function getHttpStatus(err: unknown): number {
   if (typeof err === "object" && err !== null) {
     const statusValue = Reflect.get(err, "status")
     if (typeof statusValue === "number") return statusValue
+    const statusCodeValue = Reflect.get(err, "statusCode")
+    if (typeof statusCodeValue === "number") return statusCodeValue
+    const errType = Reflect.get(err, "type")
+    if (errType === "AuthenticationError") return 401
+    if (errType === "AuthorizationError") return 403
   }
-  const message = getErrorMessage(err)
-  if (message === "Unauthorized" || message.startsWith("Unauthorized")) return 403
+  // Default to internal server error for unknown errors.
+  // For reliable status mapping, callers should throw HttpError.
   return 500
 }

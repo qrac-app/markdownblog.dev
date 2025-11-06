@@ -2,6 +2,7 @@ import { internalMutation, internalQuery, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { sha256Hex, randomKey } from "./lib/crypto";
+import { HttpError } from "./lib/error";
 
 export const getByHash = internalQuery({
   args: { keyHash: v.string() },
@@ -45,7 +46,7 @@ export const create = mutation({
   returns: v.object({ key: v.string(), keyId: v.id("apiKeys") }),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const now = Date.now();
     const key = randomKey(32);
@@ -69,11 +70,11 @@ export const revoke = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    if (!userId) throw new HttpError("Not authenticated", 401);
 
     const key = await ctx.db.get(args.id);
-    if (!key) throw new Error("API key not found");
-    if (key.userId !== userId) throw new Error("Unauthorized");
+    if (!key) throw new HttpError("API key not found", 404);
+    if (key.userId !== userId) throw new HttpError("Unauthorized", 403);
     await ctx.db.patch(args.id, { expiresAt: Date.now() });
     return null;
   },
