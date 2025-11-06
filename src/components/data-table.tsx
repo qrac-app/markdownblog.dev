@@ -112,6 +112,7 @@ import { toast } from "sonner"
 import type { Id } from "convex/_generated/dataModel"
 import { useNavigate } from "@tanstack/react-router"
 import { getErrorMessage, formatCountNoun } from "~/lib/utils"
+import { useDebouncedValue } from "~/hooks/use-debounced-value"
 
 type coreEntityType = "company" | "project" | "blog" | "post"
 
@@ -256,14 +257,6 @@ export function DataTable({
     return acc
   }, [data])
 
-  function useDebouncedValue<T>(value: T, delay: number) {
-    const [debounced, setDebounced] = React.useState(value)
-    React.useEffect(() => {
-      const timer = setTimeout(() => setDebounced(value), delay)
-      return () => clearTimeout(timer)
-    }, [value, delay])
-    return debounced
-  }
   const debouncedSearchQuery = useDebouncedValue(searchQuery, 300)
 
   // Load per-user preferences for favorites and ordering
@@ -332,6 +325,9 @@ export function DataTable({
 
   function parseRowId(rowId: string): { type: coreEntityType; id: string } {
     const [type, ...rest] = rowId.split(":")
+    if (type !== "company" && type !== "project" && type !== "blog" && type !== "post") {
+      throw new Error(`Invalid entity type: ${type}`)
+    }
     return { type: type as coreEntityType, id: rest.join(":") }
   }
 
@@ -832,9 +828,9 @@ export function DataTable({
                           {header.isPlaceholder
                             ? null
                             : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext()
-                              )}
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
                         </TableHead>
                       )
                     })}
@@ -968,7 +964,7 @@ export function DataTable({
     })
   }
 
-  function handleDragStart() {}
+  function handleDragStart() { }
 
   function handleDragOver(event: DragOverEvent) {
     const overId = event?.over ? String(event.over.id) : null
@@ -1136,7 +1132,7 @@ export function DataTable({
             setEditContext(null)
             setEditType(null)
           }}
-          onCreate={() => {}}
+          onCreate={() => { }}
         />
       )}
       {newType === "project" && (
@@ -1165,7 +1161,7 @@ export function DataTable({
             setEditContext(null)
             setEditType(null)
           }}
-          onCreate={() => {}}
+          onCreate={() => { }}
         />
       )}
       {newType === "blog" && (
@@ -1194,7 +1190,7 @@ export function DataTable({
             setEditContext(null)
             setEditType(null)
           }}
-          onCreate={() => {}}
+          onCreate={() => { }}
         />
       )}
       {newType === "post" && (
@@ -1223,7 +1219,7 @@ export function DataTable({
             setEditContext(null)
             setEditType(null)
           }}
-          onCreate={() => {}}
+          onCreate={() => { }}
         />
       )}
       <TabsContent value="all">
