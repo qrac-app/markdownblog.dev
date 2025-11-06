@@ -5,6 +5,7 @@ import { ConvexQueryClient } from '@convex-dev/react-query'
 import { ConvexProvider, ConvexReactClient } from 'convex/react'
 import { routeTree } from './routeTree.gen'
 import { AutumnWrapper } from '~/components/autumn/AutumnWrapper'
+import { getErrorMessage } from '~/lib/utils'
 
 export function getRouter() {
   const CONVEX_URL = import.meta.env.VITE_CONVEX_URL!
@@ -34,7 +35,13 @@ export function getRouter() {
       context: { queryClient, convexClient: convex, convexQueryClient },
       scrollRestoration: true,
       defaultPreloadStaleTime: 0, // Let React Query handle all caching
-      defaultErrorComponent: (err) => <p>{err.error.stack}</p>,
+      defaultErrorComponent: (err) => (
+        import.meta.env.DEV ? (
+          <pre>{err.error?.stack ?? getErrorMessage(err.error)}</pre>
+        ) : (
+          <p>{getErrorMessage(err.error)}</p>
+        )
+      ),
       defaultNotFoundComponent: () => <p>not found</p>,
       Wrap: ({ children }) => (
         <ConvexProvider client={convexQueryClient.convexClient}>

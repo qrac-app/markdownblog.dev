@@ -1,4 +1,3 @@
-// TODO: make sure we don't expose anything
 export function getErrorMessage(err: unknown): string {
   if (!err) return "Unknown error";
   if (typeof err === "string") return err;
