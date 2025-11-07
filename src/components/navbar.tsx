@@ -103,7 +103,7 @@ const NAV_ITEMS = [
   { name: "Integration", link: "/" },
 ];
 
-const Navbar18 = () => {
+export default function Navigation() {
   return (
     <section className="bg-muted relative mx-auto flex max-w-full items-center justify-between border border-t-0 px-6 py-3 md:w-fit md:rounded-b-2xl lg:gap-4">
       <a href={NAV_LOGO.url} className="flex items-center gap-1">
@@ -264,4 +264,3 @@ const MobileNav = () => {
     </div>
   );
 };
-export { Navbar18 };
