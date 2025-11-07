@@ -15,6 +15,7 @@ import { fetchAuth } from "~/server/auth"
 import { authClient } from '~/lib/auth-client'
 import { ThemeProvider } from "~/components/provider/theme-provider"
 import { Toaster } from "~/components/ui/sonner"
+import { SidebarProvider } from "~/components/ui/sidebar"
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient
@@ -90,7 +91,9 @@ function RootComponent() {
         authClient={authClient}
       >
         <RootDocument>
-          <Outlet />
+          <SidebarProvider>
+            <Outlet />
+          </SidebarProvider>
         </RootDocument>
       </ConvexBetterAuthProvider>
     </ThemeProvider>

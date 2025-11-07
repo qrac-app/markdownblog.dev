@@ -37,21 +37,13 @@ const data = {
           url: "/dashboard",
         },
         {
-          title: "Companies",
-          url: "/dashboard/companies",
+          title: "Generator",
+          url: "/dashboard/generator",
         },
-        {
-          title: "Projects",
-          url: "/dashboard/projects",
-        },
-        {
-          title: "Blogs",
-          url: "/dashboard/blogs",
-        },
-        {
-          title: "Posts",
-          url: "/dashboard/posts",
-        }
+        /* {
+          title: "Sandbox",
+          url: "/dashboard/sandbox",
+        }, */
       ],
     },
     {
