@@ -84,7 +84,7 @@ export default function Navigation() {
           {NAV_ITEMS.map((item, index) =>
             item.hasSubmenu ? (
               <NavigationMenuItem key={index} className="rounded-2xl">
-                <NavigationMenuTrigger className="bg-transparent px-2 py-1 text-xs">
+                <NavigationMenuTrigger className="bg-transparent px-2 py-1.5 text-xs h-auto border border-transparent hover:bg-background/50! hover:text-foreground! hover:border-border/50 data-[state=open]:bg-background/50! data-[state=open]:text-foreground! data-[state=open]:border-border/50">
                   {item.name}
                 </NavigationMenuTrigger>
                 <NavigationMenuContent className="rounded-2xl">
@@ -114,7 +114,7 @@ export default function Navigation() {
                   href={item.link}
                   className={cn(
                     navigationMenuTriggerStyle(),
-                    "bg-transparent px-3 py-1.5 text-xs",
+                    "bg-transparent px-3 py-1.5 text-xs h-auto border border-transparent hover:bg-background/50! hover:text-foreground! hover:border-border/50",
                   )}
                 >
                   {item.name}
@@ -147,7 +147,7 @@ const ListItem = React.forwardRef<
         <a
           ref={ref}
           className={cn(
-            "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground block select-none space-y-1 rounded-md p-2 text-xs leading-none no-underline outline-none transition-colors",
+            "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground block select-none space-y-1 rounded-md p-2 text-xs leading-none no-underline outline-none transition-colors duration-150 ease-out",
             className,
           )}
           {...props}
@@ -184,7 +184,7 @@ const MobileNav = () => {
                     value={navItem.name}
                     className="border-b-0"
                   >
-                    <AccordionTrigger className="hover:bg-accent px-4 py-3 text-xs hover:no-underline">
+                    <AccordionTrigger className="hover:bg-accent px-4 py-3 text-xs hover:no-underline transition-colors duration-150 ease-out">
                       <span className="text-foreground">{navItem.name}</span>
                     </AccordionTrigger>
                     <AccordionContent className="rounded-2xl">
@@ -194,7 +194,7 @@ const MobileNav = () => {
                             navItem.submenu.map((sub, subIdx) => (
                               <li
                                 key={sub.title || subIdx}
-                                className="hover:bg-accent px-2 py-2 text-xs"
+                                className="hover:bg-accent px-2 py-2 text-xs transition-colors duration-150 ease-out rounded-md"
                               >
                                 <a href={sub.href} className="block">
                                   {sub.title}
@@ -208,7 +208,7 @@ const MobileNav = () => {
                 ) : (
                   <div
                     key={idx}
-                    className="hover:bg-accent rounded-lg px-4 py-3 text-xs"
+                    className="hover:bg-accent rounded-lg px-4 py-3 text-xs transition-colors duration-150 ease-out"
                   >
                     <a
                       href={navItem.link}
