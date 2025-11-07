@@ -123,6 +123,7 @@
   --shadow-xl: 0px 2px 3px 0px hsl(28 18% 25% / 0.18), 0px 8px 10px -1px hsl(28 18% 25% / 0.18);
   --shadow-2xl: 0px 2px 3px 0px hsl(28 18% 25% / 0.45);
   --tracking-normal: 0em;
+  --text-baseline-offset: 0.06em;
 }
 
 .dark {
@@ -178,6 +179,7 @@
   --shadow-lg: 0px 2px 3px 0px hsl(0 0% 5% / 0.18), 0px 4px 6px -1px hsl(0 0% 5% / 0.18);
   --shadow-xl: 0px 2px 3px 0px hsl(0 0% 5% / 0.18), 0px 8px 10px -1px hsl(0 0% 5% / 0.18);
   --shadow-2xl: 0px 2px 3px 0px hsl(0 0% 5% / 0.45);
+  --text-baseline-offset: 0.06em;
 }
 
 @layer base {
@@ -196,5 +198,15 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  /* Shift text baseline when a control includes an icon; no text wrapper needed */
+  :is(button, [role="button"]):has(:is(svg, img)) {
+    translate: 0 var(--text-baseline-offset);
+  }
+  :is(button, [role="button"]):has(:is(svg, img)) :is(svg, img) {
+    translate: 0 calc(-1 * var(--text-baseline-offset));
   }
 }
