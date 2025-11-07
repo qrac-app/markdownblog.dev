@@ -209,4 +209,20 @@
   :is(button, [role="button"]):has(:is(svg, img)) :is(svg, img) {
     translate: 0 calc(-1 * var(--text-baseline-offset));
   }
+
+  /* Align top-level nav links in the row to the same baseline */
+  [data-slot="navigation-menu-list"] [data-slot="navigation-menu-link"] {
+    translate: 0 var(--text-baseline-offset);
+  }
+  [data-slot="navigation-menu-list"] [data-slot="navigation-menu-link"] :is(svg, img) {
+    translate: 0 calc(-1 * var(--text-baseline-offset));
+  }
+
+  /* Align buttons within the same navbar section */
+  section:has([data-slot="navigation-menu"]) [data-slot="button"] {
+    translate: 0 var(--text-baseline-offset);
+  }
+  section:has([data-slot="navigation-menu"]) [data-slot="button"] :is(svg, img) {
+    translate: 0 calc(-1 * var(--text-baseline-offset));
+  }
 }
