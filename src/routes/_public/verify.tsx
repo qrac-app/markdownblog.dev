@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { OTPForm } from '~/components/otp-form'
 
-export const Route = createFileRoute('/verify')({
+export const Route = createFileRoute('/_public/verify')({
   component: VerifyPage,
 })
 

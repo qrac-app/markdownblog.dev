@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import SignIn from '~/components/better-auth/sign-in'
 
-export const Route = createFileRoute('/sign-in')({
+export const Route = createFileRoute('/_public/sign-in')({
   component: SignInPage,
 })
 
