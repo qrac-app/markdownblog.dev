@@ -26,6 +26,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "~/components/ui/popover";
+import { Link } from "@tanstack/react-router";
 
 const NAV_LOGO = {
   url: "https://merginit.com",
@@ -127,10 +128,11 @@ export default function Navigation() {
 
       <div className="hidden md:block">
         <Button
+          asChild
           variant="outline"
           className="h-auto rounded-lg px-3 py-1.5 text-xs"
         >
-          Log in
+          <Link to="/sign-in">Log in</Link>
         </Button>
       </div>
     </section>
@@ -221,8 +223,8 @@ const MobileNav = () => {
               )}
             </Accordion>
             <div className="flex flex-col gap-2 py-2">
-              <Button variant="secondary" className="px-3 text-xs">
-                Log in
+              <Button asChild variant="secondary" className="px-3 text-xs">
+                <Link to="/sign-in">Log in</Link>
               </Button>
             </div>
           </div>
