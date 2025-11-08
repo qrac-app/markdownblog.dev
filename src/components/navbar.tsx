@@ -1,6 +1,7 @@
 "use client";
 
 import ChevronDownIcon from "~icons/lucide/chevron-down";
+import XIcon from "~icons/lucide/x";
 import React from "react";
 
 import { cn } from "~/lib/utils";
@@ -21,11 +22,7 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "~/components/ui/navigation-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "~/components/ui/popover";
+import { Sheet, SheetContent, SheetTrigger, SheetClose } from "~/components/ui/sheet";
 import { Link } from "@tanstack/react-router";
 
 const NAV_LOGO = {
@@ -73,14 +70,14 @@ const NAV_ITEMS = [
 
 export default function Navigation() {
   return (
-    <section className="bg-muted sticky top-0 z-50 mx-auto flex max-w-full items-center justify-between border border-t-0 px-6 py-3 md:w-fit md:rounded-b-2xl lg:gap-4">
-      <a href={NAV_LOGO.url} className="flex items-center gap-1">
-        <img src={NAV_LOGO.src} className="max-h-7" alt={NAV_LOGO.alt} />
-      </a>
-
+    <>
       <MobileNav />
+      <section className="bg-muted sticky top-0 z-50 mx-auto hidden md:flex max-w-full items-center justify-between border border-t-0 px-6 py-3 md:w-fit md:rounded-b-2xl lg:gap-4">
+        <a href={NAV_LOGO.url} className="hidden md:flex items-center gap-1">
+          <img src={NAV_LOGO.src} className="max-h-7" alt={NAV_LOGO.alt} />
+        </a>
 
-      <NavigationMenu className="hidden md:flex">
+      <NavigationMenu className="hidden md:flex" viewport={false}>
         <NavigationMenuList className="h-full w-full">
           {NAV_ITEMS.map((item, index) =>
             item.hasSubmenu ? (
@@ -135,7 +132,8 @@ export default function Navigation() {
           <Link to="/sign-in">Log in</Link>
         </Button>
       </div>
-    </section>
+      </section>
+    </>
   );
 };
 
@@ -149,7 +147,7 @@ const ListItem = React.forwardRef<
         <a
           ref={ref}
           className={cn(
-            "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground block select-none space-y-1 rounded-md p-2 text-xs leading-none no-underline outline-none transition-colors duration-150 ease-out",
+            "hover:bg-secondary hover:text-accent-foreground focus:bg-secondary focus:text-accent-foreground block select-none space-y-1 rounded-md p-2 text-xs leading-none no-underline outline-none transition-colors duration-150 ease-out",
             className,
           )}
           {...props}
@@ -166,70 +164,91 @@ const ListItem = React.forwardRef<
 ListItem.displayName = "ListItem";
 
 const MobileNav = () => {
+  const [open, setOpen] = React.useState(false);
   return (
-    <div className="mr-2 flex items-center justify-center md:hidden">
-      <Popover>
-        <PopoverTrigger>
-          <ChevronDownIcon className="text-foreground size-5" />
-        </PopoverTrigger>
+    <div className="md:hidden">
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <button
+            type="button"
+            aria-label={open ? "Close navigation" : "Open navigation"}
+            className="fixed top-0 right-0 z-40 rounded-bl-xl border border-border bg-background/90 px-3 py-2 shadow-sm -mt-0.5"
+          >
+            {open ? (
+              <XIcon className="text-foreground size-5" />
+            ) : (
+              <ChevronDownIcon className="text-foreground size-5" />
+            )}
+          </button>
+        </SheetTrigger>
 
-        <PopoverContent
-          align="end"
-          className="w-screen max-w-xs overflow-hidden"
+        <SheetContent
+          side="top"
+          className="inset-x-0 top-0 h-screen w-screen p-0 border-none rounded-none bg-background/95 backdrop-blur-md"
         >
-          <div className="bg-background/80 text-foreground w-full pt-2 backdrop-blur-md">
-            <Accordion type="single" collapsible className="w-full">
+          <div className="flex justify-end p-4 border-b border-border">
+            <SheetClose className="ring-offset-background focus:ring-ring rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none p-2">
+              <XIcon className="size-4" />
+              <span className="sr-only">Close</span>
+            </SheetClose>
+          </div>
+          <nav className="text-foreground w-full pt-2 pb-2">
+            <ul className="w-full px-4">
               {NAV_ITEMS.map((navItem, idx) =>
                 navItem.hasSubmenu ? (
-                  <AccordionItem
-                    key={idx}
-                    value={navItem.name}
-                    className="border-b-0"
-                  >
-                    <AccordionTrigger className="hover:bg-accent px-4 py-3 text-xs hover:no-underline transition-colors duration-150 ease-out">
-                      <span className="text-foreground">{navItem.name}</span>
-                    </AccordionTrigger>
-                    <AccordionContent className="rounded-2xl">
-                      <div className="border-muted ml-4 border-l-2 pl-2">
-                        <ul className="py-1">
-                          {navItem.submenu &&
-                            navItem.submenu.map((sub, subIdx) => (
-                              <li
-                                key={sub.title || subIdx}
-                                className="hover:bg-accent px-2 py-2 text-xs transition-colors duration-150 ease-out rounded-md"
-                              >
-                                <a href={sub.href} className="block">
-                                  {sub.title}
-                                </a>
+                  <li key={idx} className="w-full">
+                    <Accordion type="single" collapsible className="w-full">
+                      <AccordionItem
+                        value={navItem.name}
+                        className="border-b border-border"
+                      >
+                        <AccordionTrigger className="px-4 py-3 text-sm hover:bg-secondary hover:no-underline transition-colors duration-150 ease-out">
+                          <span className="text-foreground">{navItem.name}</span>
+                        </AccordionTrigger>
+                        <AccordionContent>
+                          <ul className="py-1">
+                            {navItem.submenu?.map((sub, subIdx) => (
+                              <li key={sub.title || subIdx} className="w-full">
+                                <SheetClose asChild>
+                                  <Link
+                                    to={sub.href}
+                                    className="block w-full px-6 py-3 text-sm rounded-md hover:bg-secondary transition-colors duration-150 ease-out"
+                                  >
+                                    {sub.title}
+                                  </Link>
+                                </SheetClose>
                               </li>
                             ))}
-                        </ul>
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
+                          </ul>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  </li>
                 ) : (
-                  <div
-                    key={idx}
-                    className="hover:bg-accent rounded-lg px-4 py-3 text-xs transition-colors duration-150 ease-out"
-                  >
-                    <a
-                      href={navItem.link}
-                      className="flex items-center justify-between"
-                    >
-                      <span className="text-foreground">{navItem.name}</span>
-                    </a>
-                  </div>
+                  <li key={idx} className="w-full">
+                    <SheetClose asChild>
+                      <Link
+                        to={navItem.link}
+                        className="block w-full px-4 py-3 text-sm rounded-md hover:bg-secondary transition-colors duration-150 ease-out"
+                      >
+                        {navItem.name}
+                      </Link>
+                    </SheetClose>
+                  </li>
                 ),
               )}
-            </Accordion>
-            <div className="flex flex-col gap-2 py-2">
-              <Button asChild variant="secondary" className="px-3 text-xs">
-                <Link to="/sign-in">Log in</Link>
-              </Button>
+            </ul>
+
+            <div className="px-4 py-3">
+              <SheetClose asChild>
+                <Button asChild variant="secondary" className="h-9 w-full text-sm">
+                  <Link to="/sign-in">Log in</Link>
+                </Button>
+              </SheetClose>
             </div>
-          </div>
-        </PopoverContent>
-      </Popover>
+          </nav>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 };
