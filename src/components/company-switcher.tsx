@@ -68,6 +68,7 @@ export function CompanySwitcher() {
       const firstId = companies[0]._id
       setActiveCompanyId(firstId)
       navigate({
+        to: "/dashboard/overview",
         replace: true,
         search: (prev) => ({
           ...prev,
@@ -113,6 +114,7 @@ export function CompanySwitcher() {
       setWebsite("")
       setActiveCompanyId(id)
       navigate({
+        to: "/dashboard/overview",
         replace: true,
         search: (prev) => ({
           ...prev,
@@ -171,6 +173,7 @@ export function CompanySwitcher() {
                     const nextId = company._id
                     setActiveCompanyId(nextId)
                     navigate({
+                      to: "/dashboard/overview",
                       replace: true,
                       search: (prev) => ({
                         ...prev,

@@ -59,6 +59,7 @@ export function SectionCards({ stats }: StatsProps) {
         const { name, description, domain, website } = payload as AddCompanyPayload
         const newCompanyId = await createCompany({ name, description, domain, website })
         navigate({
+          to: "/dashboard/overview",
           replace: true,
           search: (prev) => ({
             ...prev,
@@ -74,6 +75,7 @@ export function SectionCards({ stats }: StatsProps) {
         if (!companyDoc) throw new Error("Company not found")
         const newProjectId = await createProject({ companyId: companyDoc._id, title: name, description, url })
         navigate({
+          to: "/dashboard/overview",
           replace: true,
           search: (prev) => ({
             ...prev,
@@ -89,6 +91,7 @@ export function SectionCards({ stats }: StatsProps) {
         if (!projectDoc) throw new Error("Project not found")
         await createBlog({ projectId: projectDoc._id, title: name, description })
         navigate({
+          to: "/dashboard/overview",
           replace: true,
           search: (prev) => ({
             ...prev,
@@ -106,6 +109,7 @@ export function SectionCards({ stats }: StatsProps) {
         const parentProjectId = blog?.projectId
         if (parentProjectId) {
           navigate({
+            to: "/dashboard/overview",
             replace: true,
             search: (prev) => ({
               ...prev,

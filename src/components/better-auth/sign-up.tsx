@@ -163,7 +163,7 @@ export default function SignUp() {
 										password,
 										name: `${email}`, // `${firstName} ${lastName}`,
 										image: undefined, // image ? await convertImageToBase64(image) : "",
-										callbackURL: "/dashboard",
+                                        callbackURL: "/dashboard/overview",
 										fetchOptions: {
 											onResponse: () => {
 												setLoading(false);
@@ -174,9 +174,9 @@ export default function SignUp() {
 											onError: (ctx) => {
 												toast.error(ctx.error.message);
 											},
-											onSuccess: async () => {
-												router.push("/dashboard");
-											},
+                                            onSuccess: async () => {
+                                                router.push("/dashboard/overview");
+                                            },
 										},
 									});
 								}}

@@ -34,7 +34,7 @@ const data = {
       items: [
         {
           title: "Overview",
-          url: "/dashboard",
+          url: "/dashboard/overview",
         },
         {
           title: "Generator",

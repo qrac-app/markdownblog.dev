@@ -25,7 +25,7 @@ export function DashboardHeader({ projects }: HeaderProps) {
                     <BreadcrumbList>
                         <BreadcrumbItem className="hidden md:block">
                             <BreadcrumbLink asChild>
-                                <Link to="/dashboard" search={{ projectId: selectedProjectId, companyId: selectedProject?.companyId }}>Dashboard</Link>
+                                <Link to="/dashboard/overview" search={{ projectId: selectedProjectId, companyId: selectedProject?.companyId }}>Dashboard</Link>
                             </BreadcrumbLink>
                         </BreadcrumbItem>
                         <BreadcrumbSeparator className="hidden md:block" />

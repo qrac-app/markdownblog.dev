@@ -736,6 +736,7 @@ export function DataTable({
         const { name, description, domain, website } = payload as AddCompanyPayload
         const id = await createCompany({ name, description, domain, website })
         navigate({
+          to: "/dashboard/overview",
           replace: true,
           search: (prev) => ({
             ...prev,
@@ -749,6 +750,7 @@ export function DataTable({
         const { name, parentCompanyId, description, url } = payload as AddProjectPayload
         const id = await createProject({ companyId: getTypedIdFor("company", parentCompanyId), title: name, description, url })
         navigate({
+          to: "/dashboard/overview",
           replace: true,
           search: (prev) => ({
             ...prev,
@@ -762,6 +764,7 @@ export function DataTable({
         const { name, parentProjectId, description } = payload as AddBlogPayload
         await createBlog({ projectId: getTypedIdFor("project", parentProjectId), title: name, description })
         navigate({
+          to: "/dashboard/overview",
           replace: true,
           search: (prev) => ({
             ...prev,
@@ -777,6 +780,7 @@ export function DataTable({
         const parentProjectId = blog?.projectId
         if (parentProjectId) {
           navigate({
+            to: "/dashboard/overview",
             replace: true,
             search: (prev) => ({
               ...prev,

@@ -40,6 +40,7 @@ export function DashboardPageWrapper({ children }: { children: React.ReactNode }
                                         size="sm"
                                         onClick={() =>
                                             navigate({
+                                                to: "/dashboard/overview",
                                                 replace: true,
                                                 search: (prev) => ({ ...prev, projectId: undefined }),
                                             })

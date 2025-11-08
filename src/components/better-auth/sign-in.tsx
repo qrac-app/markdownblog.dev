@@ -138,10 +138,10 @@ export default function SignIn() {
                 onClick={async () => {
                   setLoading(true);
                   try {
-                    await signIn.social({
-                      provider: "github",
-                      callbackURL: "/dashboard"
-                    });
+                      await signIn.social({
+                        provider: "github",
+                        callbackURL: "/dashboard/overview"
+                      });
                   } finally {
                     setLoading(false);
                   }
@@ -160,7 +160,7 @@ export default function SignIn() {
                     try {
                       await signIn.social({
                         provider: "google",
-                        callbackURL: "/dashboard"
+                        callbackURL: "/dashboard/overview"
                       });
                     } finally {
                       setLoading(false);
@@ -180,7 +180,7 @@ export default function SignIn() {
                     try {
                       await signIn.social({
                         provider: "twitter",
-                        callbackURL: "/dashboard"
+                        callbackURL: "/dashboard/overview"
                       });
                     } finally {
                       setLoading(false);
@@ -200,7 +200,7 @@ export default function SignIn() {
                     try {
                       await signIn.social({
                         provider: "linkedin",
-                        callbackURL: "/dashboard"
+                        callbackURL: "/dashboard/overview"
                       });
                     } finally {
                       setLoading(false);
@@ -220,7 +220,7 @@ export default function SignIn() {
                     try {
                       await signIn.social({
                         provider: "gitlab",
-                        callbackURL: "/dashboard"
+                        callbackURL: "/dashboard/overview"
                       });
                     } finally {
                       setLoading(false);
@@ -240,7 +240,7 @@ export default function SignIn() {
                     try {
                       await signIn.social({
                         provider: "apple",
-                        callbackURL: "/dashboard"
+                        callbackURL: "/dashboard/overview"
                       });
                     } finally {
                       setLoading(false);
@@ -260,7 +260,7 @@ export default function SignIn() {
                     try {
                       await signIn.social({
                         provider: "microsoft",
-                        callbackURL: "/dashboard"
+                        callbackURL: "/dashboard/overview"
                       });
                     } finally {
                       setLoading(false);
@@ -280,7 +280,7 @@ export default function SignIn() {
                     try {
                       await signIn.social({
                         provider: "discord",
-                        callbackURL: "/dashboard"
+                        callbackURL: "/dashboard/overview"
                       });
                     } finally {
                       setLoading(false);
@@ -300,7 +300,7 @@ export default function SignIn() {
                     try {
                       await signIn.social({
                         provider: "facebook",
-                        callbackURL: "/dashboard"
+                        callbackURL: "/dashboard/overview"
                       });
                     } finally {
                       setLoading(false);

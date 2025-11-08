@@ -56,6 +56,7 @@ export function NavProjects() {
         url: payload.url,
       })
       navigate({
+        to: "/dashboard/overview",
         replace: true,
         search: (prev) => ({
           ...prev,
@@ -77,7 +78,7 @@ export function NavProjects() {
           <SidebarMenuItem key={String(item._id)}>
             <SidebarMenuButton asChild>
               <Link
-                to="/dashboard"
+                to="/dashboard/overview"
                 search={(prev) => ({ ...prev, projectId: String(item._id), companyId: dashboardSearch.companyId })}
               >
                 <FolderIcon />
@@ -113,6 +114,7 @@ export function NavProjects() {
                       await removeProject({ id: item._id as Id<"projects"> })
                       if (dashboardSearch.projectId === String(item._id)) {
                         navigate({
+                          to: "/dashboard/overview",
                           replace: true,
                           search: (prev) => ({ ...prev, projectId: undefined }),
                         })
