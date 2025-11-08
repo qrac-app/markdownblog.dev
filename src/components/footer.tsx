@@ -104,7 +104,7 @@ export default function Footer() {
           <div>
             <h3 className="mb-4 text-xl font-semibold">Contact Us</h3>
             <address className="space-y-2 text-sm not-italic">
-              <span className="font-bold"><a href="https://merginit.com" target="_blank" className="hover:text-primary">MerginIT e.U.</a></span><br></br>
+              <span className="font-bold"><a href="https://merginit.com" target="_blank" rel="noopener noreferrer" className="hover:text-primary">MerginIT e.U.</a></span><br></br>
               Email:&nbsp;
               <a href="mailto:jonas@merginit.com" className="hover:text-primary">
                 jonas@merginit.com
