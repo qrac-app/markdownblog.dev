@@ -1,7 +1,7 @@
 import { Separator } from "@radix-ui/react-separator";
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "../ui/breadcrumb";
 import { SidebarTrigger } from "../ui/sidebar";
-import { Link, useSearch } from "@tanstack/react-router";
+import { Link, useSearch, useRouterState } from "@tanstack/react-router";
 import type { Doc } from "convex/_generated/dataModel";
 
 interface HeaderProps {
@@ -11,7 +11,19 @@ interface HeaderProps {
 export function DashboardHeader({ projects }: HeaderProps) {
     const dashboardSearch = useSearch({ from: "/dashboard" })
     const selectedProjectId = dashboardSearch.projectId
-    const selectedProject = projects.find((p) => p._id === selectedProjectId) || null
+    const { location } = useRouterState()
+
+    const pageTitle = (() => {
+        const path = location.pathname
+        if (path.startsWith("/dashboard/overview")) return "Overview"
+        if (path.startsWith("/dashboard/generator")) return "Generator"
+        if (path.startsWith("/dashboard/documentation/rest-api")) return "REST API"
+        if (path.startsWith("/dashboard/documentation/changelog")) return "Changelog"
+        if (path.startsWith("/dashboard/settings/account")) return "Account"
+        if (path.startsWith("/dashboard/settings/theming")) return "Theming"
+        if (path.startsWith("/dashboard/settings/usage-billing")) return "Usage & Billing"
+        return "Overview"
+    })()
 
     return (
         <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
@@ -25,13 +37,13 @@ export function DashboardHeader({ projects }: HeaderProps) {
                     <BreadcrumbList>
                         <BreadcrumbItem className="hidden md:block">
                             <BreadcrumbLink asChild>
-                                <Link to="/dashboard/overview" search={{ projectId: selectedProjectId, companyId: selectedProject?.companyId }}>Dashboard</Link>
+                                <Link to="/dashboard/overview" search={{ projectId: selectedProjectId, companyId: dashboardSearch.companyId }}>Dashboard</Link>
                             </BreadcrumbLink>
                         </BreadcrumbItem>
                         <BreadcrumbSeparator className="hidden md:block" />
                         <BreadcrumbItem>
                             <BreadcrumbPage>
-                                {selectedProject ? `Blogs: ${selectedProject.title}` : "Blogs"}
+                                {pageTitle}
                             </BreadcrumbPage>
                         </BreadcrumbItem>
                     </BreadcrumbList>
