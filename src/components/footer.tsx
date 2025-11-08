@@ -1,7 +1,6 @@
 "use client";
 
 import { Link } from "@tanstack/react-router";
-import * as React from "react";
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import { Switch } from "~/components/ui/switch";
@@ -16,6 +15,7 @@ import Github from "~icons/lucide/github";
 import Moon from "~icons/lucide/moon";
 import Sun from "~icons/lucide/sun";
 import Twitter from "~icons/lucide/twitter";
+import { useTheme } from "./provider/theme-provider";
 
 const SOCIAL_LINKS = [
   { label: "Twitter", Icon: Twitter, href: "https://x.com/jonasfroeller" },
@@ -48,15 +48,12 @@ function SocialIconsRow() {
 }
 
 export default function Footer() {
-  const [isDarkMode, setIsDarkMode] = React.useState(true);
-
-  React.useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [isDarkMode]);
+  const { theme, setTheme } = useTheme();
+  const isClient = typeof window !== "undefined";
+  const resolvedTheme = theme === "system"
+    ? (isClient && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+    : theme;
+  const isDarkMode = resolvedTheme === "dark";
 
   return (
     <footer className="relative border-t bg-background text-foreground transition-colors duration-300">
@@ -118,7 +115,7 @@ export default function Footer() {
               <Switch
                 id="dark-mode"
                 checked={isDarkMode}
-                onCheckedChange={setIsDarkMode}
+                onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
               />
               <Moon className="h-4 w-4" />
               <Label htmlFor="dark-mode" className="sr-only">
@@ -129,7 +126,7 @@ export default function Footer() {
         </div>
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 text-center md:flex-row">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} MerginIT e.U. All rights reserved.
+            © {new Intl.DateTimeFormat(undefined, { year: "numeric" }).format(new Date())} MerginIT e.U. All rights reserved.
           </p>
           {/* TODO: update links to accurate local ones */}
           <nav className="flex gap-4 text-sm">

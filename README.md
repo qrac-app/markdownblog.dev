@@ -216,6 +216,10 @@ This project uses `convex` for all backend-, and database operations. (see below
 Netlify is used for hosting the frontend and Convex is used for hosting the backend and database.  
 Cloudflare is used for DNS/SSL management and fire-walling (dDoS protection).
 
+### Tanstack Start
+
+=> always use `<Link>` for internal navigation.
+
 ### Convex
 
 https://docs.convex.dev/understanding/zen  

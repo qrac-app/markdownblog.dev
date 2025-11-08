@@ -77,75 +77,84 @@ export default function Navigation() {
           <img src={NAV_LOGO.src} className="max-h-7" alt={NAV_LOGO.alt} />
         </a>
 
-      <NavigationMenu className="hidden md:flex" viewport={false}>
-        <NavigationMenuList className="h-full w-full">
-          {NAV_ITEMS.map((item, index) =>
-            item.hasSubmenu ? (
-              <NavigationMenuItem key={index} className="rounded-2xl">
-                <NavigationMenuTrigger className="bg-transparent px-2 py-1.5 text-xs h-auto border border-transparent hover:bg-background/50! hover:text-foreground! hover:border-border/50 data-[state=open]:bg-background/50! data-[state=open]:text-foreground! data-[state=open]:border-border/50">
-                  {item.name}
-                </NavigationMenuTrigger>
-                <NavigationMenuContent className="rounded-2xl">
-                  <ul
-                    className={cn(
-                      "grid gap-2 p-2",
-                      item.name === "Resources"
-                        ? "w-[300px] md:w-[350px] md:grid-cols-2 lg:w-[400px]"
-                        : "md:w-[150px] lg:w-[200px]",
-                    )}
-                  >
-                    {item.submenu.map((sub, i) => (
-                      <ListItem
-                        key={sub.title || i}
-                        title={sub.title}
-                        href={sub.href}
-                      >
-                        {sub.description}
-                      </ListItem>
-                    ))}
-                  </ul>
-                </NavigationMenuContent>
-              </NavigationMenuItem>
-            ) : (
-              <NavigationMenuItem key={index}>
-                <NavigationMenuLink
-                  href={item.link}
-                  className={cn(
-                    navigationMenuTriggerStyle(),
-                    "bg-transparent px-3 py-1.5 text-xs h-auto border border-transparent hover:bg-background/50! hover:text-foreground! hover:border-border/50",
-                  )}
-                >
-                  {item.name}
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-            ),
-          )}
-        </NavigationMenuList>
-      </NavigationMenu>
+        <NavigationMenu className="hidden md:flex" viewport={false}>
+          <NavigationMenuList className="h-full w-full">
+            {NAV_ITEMS.map((item, index) =>
+              item.hasSubmenu ? (
+                <NavigationMenuItem key={index} className="rounded-2xl">
+                  <NavigationMenuTrigger className="bg-transparent px-2 py-1.5 text-xs h-auto border border-transparent hover:bg-background/50! hover:text-foreground! hover:border-border/50 data-[state=open]:bg-background/50! data-[state=open]:text-foreground! data-[state=open]:border-border/50">
+                    {item.name}
+                  </NavigationMenuTrigger>
+                  <NavigationMenuContent className="rounded-2xl">
+                    <ul
+                      className={cn(
+                        "grid gap-2 p-2",
+                        item.name === "Resources"
+                          ? "w-[300px] md:w-[350px] md:grid-cols-2 lg:w-[400px]"
+                          : "md:w-[150px] lg:w-[200px]",
+                      )}
+                    >
+                      {item.submenu.map((sub, i) => (
+                        <ListItem
+                          key={sub.title || i}
+                          title={sub.title}
+                          href={sub.href}
+                        >
+                          {sub.description}
+                        </ListItem>
+                      ))}
+                    </ul>
+                  </NavigationMenuContent>
+                </NavigationMenuItem>
+              ) : (
+                <NavigationMenuItem key={index}>
+                  <NavigationMenuLink asChild>
+                    <Link
+                      to={item.link}
+                      className={cn(
+                        navigationMenuTriggerStyle(),
+                        "bg-transparent px-3 py-1.5 text-xs h-auto border border-transparent hover:bg-background/50! hover:text-foreground! hover:border-border/50",
+                      )}
+                    >
+                      {item.name}
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              ),
+            )}
+          </NavigationMenuList>
+        </NavigationMenu>
 
-      <div className="hidden md:block">
-        <Button
-          asChild
-          variant="outline"
-          className="h-auto rounded-lg px-3 py-1.5 text-xs"
-        >
-          <Link to="/sign-in">Log in</Link>
-        </Button>
-      </div>
+        <div className="hidden md:block">
+          <Button
+            asChild
+            variant="outline"
+            className="h-auto rounded-lg px-3 py-1.5 text-xs"
+          >
+            <Link to="/sign-in">Log in</Link>
+          </Button>
+        </div>
       </section>
     </>
   );
 };
 
+type ListItemProps = {
+  title: string
+  href: string
+  children?: React.ReactNode
+} & Omit<React.ComponentPropsWithoutRef<typeof Link>, "to" | "children">
+
 const ListItem = React.forwardRef<
-  React.ElementRef<"a">,
-  React.ComponentPropsWithoutRef<"a">
->(({ className, title, children, ...props }, ref) => {
+  React.ElementRef<typeof Link>,
+  ListItemProps
+>(({ className, title, children, href, ...props }, ref) => {
   return (
     <li>
       <NavigationMenuLink asChild>
-        <a
+        <Link
           ref={ref}
+          to={href}
           className={cn(
             "hover:bg-secondary hover:text-accent-foreground focus:bg-secondary focus:text-accent-foreground block select-none space-y-1 rounded-md p-2 text-xs leading-none no-underline outline-none transition-colors duration-150 ease-out",
             className,
@@ -156,7 +165,7 @@ const ListItem = React.forwardRef<
           <p className="text-muted-foreground line-clamp-2 text-xs leading-snug">
             {children}
           </p>
-        </a>
+        </Link>
       </NavigationMenuLink>
     </li>
   );
