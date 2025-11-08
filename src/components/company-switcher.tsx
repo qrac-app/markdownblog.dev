@@ -32,7 +32,7 @@ import {
 import { Button } from "~/components/ui/button"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
-import { useNavigate, useSearch } from "@tanstack/react-router"
+import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router"
 
 export function CompanySwitcher() {
   const { isMobile } = useSidebar()
@@ -40,6 +40,7 @@ export function CompanySwitcher() {
   const createCompany = useMutation(api.companies.create)
   const navigate = useNavigate({ from: "/dashboard" })
   const dashboardSearch = useSearch({ from: "/dashboard" })
+  const { location } = useRouterState()
 
   const [activeCompanyId, setActiveCompanyId] = React.useState<string | null>(dashboardSearch.companyId ?? null)
   const activeCompany =
@@ -68,7 +69,7 @@ export function CompanySwitcher() {
       const firstId = companies[0]._id
       setActiveCompanyId(firstId)
       navigate({
-        to: "/dashboard/overview",
+        to: location.pathname,
         replace: true,
         search: (prev) => ({
           ...prev,
@@ -78,7 +79,7 @@ export function CompanySwitcher() {
         })
       })
     }
-  }, [companies, activeCompanyId, dashboardSearch.companyId, navigate])
+  }, [companies, activeCompanyId, dashboardSearch.companyId, navigate, location.pathname])
 
   async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -114,7 +115,7 @@ export function CompanySwitcher() {
       setWebsite("")
       setActiveCompanyId(id)
       navigate({
-        to: "/dashboard/overview",
+        to: location.pathname,
         replace: true,
         search: (prev) => ({
           ...prev,
@@ -173,7 +174,7 @@ export function CompanySwitcher() {
                     const nextId = company._id
                     setActiveCompanyId(nextId)
                     navigate({
-                      to: "/dashboard/overview",
+                      to: location.pathname,
                       replace: true,
                       search: (prev) => ({
                         ...prev,

@@ -9,15 +9,17 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { api } from "convex/_generated/api"
 import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
 import AlertCircle from "~icons/lucide/alert-circle"
-import { useNavigate, useSearch } from "@tanstack/react-router"
+import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router"
 import { Button } from "../ui/button"
 
 export function DashboardPageWrapper({ children }: { children: React.ReactNode }) {
     const dashboardSearch = useSearch({ from: "/dashboard" })
     const navigate = useNavigate({ from: "/dashboard" })
-    const { data: projects } = useSuspenseQuery(
-        convexQuery(api.projects.list, {})
-    )
+    const { location } = useRouterState()
+    const { data: projects } = useSuspenseQuery(convexQuery(api.projects.list, {}))
+    const { data: companies } = useSuspenseQuery(convexQuery(api.companies.list, {}))
+    const { data: blogs } = useSuspenseQuery(convexQuery(api.blogs.list, {}))
+    const { data: posts } = useSuspenseQuery(convexQuery(api.blogPosts.list, {}))
     const selectedProjectId = dashboardSearch.projectId
     const selectedProject = projects.find((p) => p._id === selectedProjectId) || null
 
@@ -25,7 +27,7 @@ export function DashboardPageWrapper({ children }: { children: React.ReactNode }
         <SidebarProvider>
             <AppSidebar />
             <SidebarInset>
-                <DashboardHeader projects={projects} />
+                <DashboardHeader companies={companies} projects={projects} blogs={blogs} posts={posts} />
 
                 <div className="px-4">
                     {selectedProjectId && !selectedProject && (
@@ -40,7 +42,7 @@ export function DashboardPageWrapper({ children }: { children: React.ReactNode }
                                         size="sm"
                                         onClick={() =>
                                             navigate({
-                                                to: "/dashboard/overview",
+                                                to: location.pathname,
                                                 replace: true,
                                                 search: (prev) => ({ ...prev, projectId: undefined }),
                                             })

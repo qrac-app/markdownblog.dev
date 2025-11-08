@@ -10,8 +10,16 @@ export const Route = createFileRoute("/dashboard/")({
       typeof search?.companyId === "string" && search.companyId.length > 0
         ? search.companyId
         : undefined
+    const blogId =
+      typeof search?.blogId === "string" && search.blogId.length > 0
+        ? search.blogId
+        : undefined
+    const postId =
+      typeof search?.postId === "string" && search.postId.length > 0
+        ? search.postId
+        : undefined
 
-    throw redirect({ to: "/dashboard/overview", search: { projectId, companyId } })
+    throw redirect({ to: "/dashboard/overview", search: { projectId, companyId, blogId, postId } })
   },
   component: () => null,
 })

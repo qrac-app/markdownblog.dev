@@ -6,7 +6,7 @@ import TrashIcon from "~icons/lucide/trash-2"
 import ExternalLinkIcon from "~icons/lucide/external-link"
 import IcRoundAdd from "~icons/ic/round-add"
 
-import { Link, useNavigate, useSearch } from "@tanstack/react-router"
+import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-router"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
@@ -35,6 +35,7 @@ export function NavProjects() {
   const createProject = useMutation(api.projects.create)
   const navigate = useNavigate({ from: "/dashboard" })
   const dashboardSearch = useSearch({ from: "/dashboard" })
+  const { location } = useRouterState()
   const projects = useQuery(api.projects.list, {}) || []
   const companies = useQuery(api.companies.list, {}) || []
 
@@ -56,7 +57,7 @@ export function NavProjects() {
         url: payload.url,
       })
       navigate({
-        to: "/dashboard/overview",
+        to: location.pathname,
         replace: true,
         search: (prev) => ({
           ...prev,
@@ -78,7 +79,7 @@ export function NavProjects() {
           <SidebarMenuItem key={String(item._id)}>
             <SidebarMenuButton asChild>
               <Link
-                to="/dashboard/overview"
+                to={location.pathname}
                 search={(prev) => ({ ...prev, projectId: String(item._id), companyId: dashboardSearch.companyId })}
               >
                 <FolderIcon />
@@ -114,7 +115,7 @@ export function NavProjects() {
                       await removeProject({ id: item._id as Id<"projects"> })
                       if (dashboardSearch.projectId === String(item._id)) {
                         navigate({
-                          to: "/dashboard/overview",
+                          to: location.pathname,
                           replace: true,
                           search: (prev) => ({ ...prev, projectId: undefined }),
                         })

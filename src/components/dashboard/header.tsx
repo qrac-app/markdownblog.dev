@@ -5,13 +5,19 @@ import { Link, useSearch, useRouterState } from "@tanstack/react-router";
 import type { Doc } from "convex/_generated/dataModel";
 
 interface HeaderProps {
+    companies: Doc<"companies">[];
     projects: Doc<"projects">[];
+    blogs: Doc<"blogs">[];
+    posts: Doc<"blogPosts">[];
 }
 
-export function DashboardHeader({ projects }: HeaderProps) {
+export function DashboardHeader({ companies, projects, blogs, posts }: HeaderProps) {
     const dashboardSearch = useSearch({ from: "/dashboard" })
-    const selectedProjectId = dashboardSearch.projectId
     const { location } = useRouterState()
+    const selectedCompany = companies.find((c) => c._id === dashboardSearch.companyId) || null
+    const selectedProject = projects.find((p) => p._id === dashboardSearch.projectId) || null
+    const selectedBlog = blogs.find((b) => b._id === dashboardSearch.blogId) || null
+    const selectedPost = posts.find((p) => p._id === dashboardSearch.postId) || null
 
     const pageTitle = (() => {
         const path = location.pathname
@@ -37,7 +43,17 @@ export function DashboardHeader({ projects }: HeaderProps) {
                     <BreadcrumbList>
                         <BreadcrumbItem className="hidden md:block">
                             <BreadcrumbLink asChild>
-                                <Link to="/dashboard/overview" search={{ projectId: selectedProjectId, companyId: dashboardSearch.companyId }}>Dashboard</Link>
+                                <Link
+                                  to="/dashboard/overview"
+                                  search={(prev) => ({
+                                    companyId: prev.companyId,
+                                    projectId: prev.projectId,
+                                    blogId: prev.blogId,
+                                    postId: prev.postId,
+                                  })}
+                                >
+                                  Dashboard
+                                </Link>
                             </BreadcrumbLink>
                         </BreadcrumbItem>
                         <BreadcrumbSeparator className="hidden md:block" />
@@ -46,6 +62,42 @@ export function DashboardHeader({ projects }: HeaderProps) {
                                 {pageTitle}
                             </BreadcrumbPage>
                         </BreadcrumbItem>
+                        {location.pathname.startsWith("/dashboard/generator") && (
+                          <>
+                            {selectedCompany && (
+                              <>
+                                <BreadcrumbSeparator className="hidden md:block" />
+                                <BreadcrumbItem>
+                                  <BreadcrumbPage>{selectedCompany.name}</BreadcrumbPage>
+                                </BreadcrumbItem>
+                              </>
+                            )}
+                            {selectedProject && (
+                              <>
+                                <BreadcrumbSeparator className="hidden md:block" />
+                                <BreadcrumbItem>
+                                  <BreadcrumbPage>{selectedProject.title}</BreadcrumbPage>
+                                </BreadcrumbItem>
+                              </>
+                            )}
+                            {selectedBlog && (
+                              <>
+                                <BreadcrumbSeparator className="hidden md:block" />
+                                <BreadcrumbItem>
+                                  <BreadcrumbPage>{selectedBlog.title}</BreadcrumbPage>
+                                </BreadcrumbItem>
+                              </>
+                            )}
+                            {selectedPost && (
+                              <>
+                                <BreadcrumbSeparator className="hidden md:block" />
+                                <BreadcrumbItem>
+                                  <BreadcrumbPage>{selectedPost.title}</BreadcrumbPage>
+                                </BreadcrumbItem>
+                              </>
+                            )}
+                          </>
+                        )}
                     </BreadcrumbList>
                 </Breadcrumb>
             </div>

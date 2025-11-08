@@ -14,6 +14,7 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as DashboardOverviewRouteImport } from './routes/dashboard/overview'
+import { Route as DashboardGeneratorRouteImport } from './routes/dashboard/generator'
 import { Route as PublicVerifyRouteImport } from './routes/_public/verify'
 import { Route as PublicSignUpRouteImport } from './routes/_public/sign-up'
 import { Route as PublicSignInRouteImport } from './routes/_public/sign-in'
@@ -42,6 +43,11 @@ const PublicIndexRoute = PublicIndexRouteImport.update({
 const DashboardOverviewRoute = DashboardOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardGeneratorRoute = DashboardGeneratorRouteImport.update({
+  id: '/generator',
+  path: '/generator',
   getParentRoute: () => DashboardRoute,
 } as any)
 const PublicVerifyRoute = PublicVerifyRouteImport.update({
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof PublicSignInRoute
   '/sign-up': typeof PublicSignUpRoute
   '/verify': typeof PublicVerifyRoute
+  '/dashboard/generator': typeof DashboardGeneratorRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
   '/': typeof PublicIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof PublicSignInRoute
   '/sign-up': typeof PublicSignUpRoute
   '/verify': typeof PublicVerifyRoute
+  '/dashboard/generator': typeof DashboardGeneratorRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
   '/': typeof PublicIndexRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   '/_public/sign-in': typeof PublicSignInRoute
   '/_public/sign-up': typeof PublicSignUpRoute
   '/_public/verify': typeof PublicVerifyRoute
+  '/dashboard/generator': typeof DashboardGeneratorRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
   '/_public/': typeof PublicIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -112,6 +121,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/verify'
+    | '/dashboard/generator'
     | '/dashboard/overview'
     | '/'
     | '/dashboard/'
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/verify'
+    | '/dashboard/generator'
     | '/dashboard/overview'
     | '/'
     | '/dashboard'
@@ -134,6 +145,7 @@ export interface FileRouteTypes {
     | '/_public/sign-in'
     | '/_public/sign-up'
     | '/_public/verify'
+    | '/dashboard/generator'
     | '/dashboard/overview'
     | '/_public/'
     | '/dashboard/'
@@ -181,6 +193,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/dashboard/overview'
       preLoaderRoute: typeof DashboardOverviewRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/generator': {
+      id: '/dashboard/generator'
+      path: '/generator'
+      fullPath: '/dashboard/generator'
+      preLoaderRoute: typeof DashboardGeneratorRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_public/verify': {
@@ -241,11 +260,13 @@ const PublicRouteWithChildren =
   PublicRoute._addFileChildren(PublicRouteChildren)
 
 interface DashboardRouteChildren {
+  DashboardGeneratorRoute: typeof DashboardGeneratorRoute
   DashboardOverviewRoute: typeof DashboardOverviewRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardGeneratorRoute: DashboardGeneratorRoute,
   DashboardOverviewRoute: DashboardOverviewRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }

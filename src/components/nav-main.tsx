@@ -33,6 +33,12 @@ export function NavMain({
   }[]
 }) {
   const { location } = useRouterState()
+  const preserveSearch = (prev: { companyId?: string | undefined; projectId?: string | undefined; blogId?: string | undefined; postId?: string | undefined }) => ({
+    companyId: prev.companyId,
+    projectId: prev.projectId,
+    blogId: prev.blogId,
+    postId: prev.postId,
+  })
 
   return (
     <SidebarGroup>
@@ -67,6 +73,7 @@ export function NavMain({
                         <SidebarMenuSubButton asChild>
                           <Link
                             to={subItem.url}
+                            search={preserveSearch}
                             className={
                               location.pathname === subItem.url
                                 ? "bg-secondary"
