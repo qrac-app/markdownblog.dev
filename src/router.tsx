@@ -1,14 +1,25 @@
-import { createRouter } from '@tanstack/react-router'
-import { QueryClient } from '@tanstack/react-query'
-import { routerWithQueryClient } from '@tanstack/react-router-with-query'
-import { ConvexQueryClient } from '@convex-dev/react-query'
-import { ConvexProvider, ConvexReactClient } from 'convex/react'
-import { routeTree } from './routeTree.gen'
-import { AutumnWrapper } from '~/components/autumn/AutumnWrapper'
-import { getErrorMessage } from '~/lib/utils'
-import { convexUrl, showErrorStacks } from '~/lib/env'
+// avoid top-level imports to prevent SSR circular initialization
 
-export function getRouter() {
+export async function getRouter() {
+  const [
+    { createRouter },
+    { QueryClient },
+    { routerWithQueryClient },
+    { ConvexQueryClient },
+    { ConvexProvider, ConvexReactClient },
+    { AutumnWrapper },
+    { getErrorMessage },
+  ] = await Promise.all([
+    import('@tanstack/react-router'),
+    import('@tanstack/react-query'),
+    import('@tanstack/react-router-with-query'),
+    import('@convex-dev/react-query'),
+    import('convex/react'),
+    import('~/components/autumn/AutumnWrapper'),
+    import('~/lib/utils'),
+  ])
+  const { routeTree } = await import('./routeTree.gen')
+  const { convexUrl, showErrorStacks } = await import('~/lib/env')
   const CONVEX_URL = convexUrl
 
   if (!CONVEX_URL) {
@@ -19,7 +30,7 @@ export function getRouter() {
   })
   const convexQueryClient = new ConvexQueryClient(convex)
 
-  const queryClient: QueryClient = new QueryClient({
+  const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
         queryKeyHashFn: convexQueryClient.hashFn(),
