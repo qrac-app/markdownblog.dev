@@ -24,8 +24,8 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "~/components/ui/sidebar"
+import { useSidebar } from "~/components/ui/sidebar-context"
 import React from "react"
 import { AddProjectModal, type AddProjectPayload, type CompanyOption } from "~/components/modals/addProjectModal"
 

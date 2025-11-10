@@ -22,8 +22,8 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "~/components/ui/sidebar"
+import { useSidebar } from "~/components/ui/sidebar-context"
 import { signOut } from "~/lib/auth-client"
 import { useRouter } from "~/hooks/use-router"
 
