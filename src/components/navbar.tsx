@@ -5,6 +5,7 @@ import XIcon from "~icons/lucide/x";
 import React from "react";
 
 import { cn } from "~/lib/utils";
+import { useSession, isSignedIn } from "~/lib/auth-client";
 
 import {
   Accordion,
@@ -69,9 +70,12 @@ const NAV_ITEMS = [
 ];
 
 export default function Navigation() {
+  const { data: session } = useSession();
+  const isLoggedIn = isSignedIn(session);
+
   return (
     <>
-      <MobileNav />
+      <MobileNav isLoggedIn={isLoggedIn} />
       <section className="bg-muted sticky top-0 z-50 mx-auto hidden md:flex max-w-full items-center justify-between border border-t-0 px-6 py-3 md:w-fit md:rounded-b-2xl lg:gap-4">
         <a href={NAV_LOGO.url} className="hidden md:flex items-center gap-1">
           <img src={NAV_LOGO.src} className="max-h-7" alt={NAV_LOGO.alt} />
@@ -131,7 +135,9 @@ export default function Navigation() {
             variant="outline"
             className="h-auto rounded-lg px-3 py-1.5 text-xs"
           >
-            <Link to="/sign-in">Log in</Link>
+            <Link to={isLoggedIn ? "/dashboard" : "/sign-in"}>
+              {isLoggedIn ? "Dashboard" : "Log in"}
+            </Link>
           </Button>
         </div>
       </section>
@@ -172,7 +178,11 @@ const ListItem = React.forwardRef<
 });
 ListItem.displayName = "ListItem";
 
-const MobileNav = () => {
+type MobileNavProps = {
+  isLoggedIn: boolean;
+};
+
+const MobileNav: React.FC<MobileNavProps> = ({ isLoggedIn }) => {
   const [open, setOpen] = React.useState(false);
   return (
     <div className="md:hidden">
@@ -251,7 +261,9 @@ const MobileNav = () => {
             <div className="px-4 py-3">
               <SheetClose asChild>
                 <Button asChild variant="secondary" className="h-9 w-full text-sm">
-                  <Link to="/sign-in">Log in</Link>
+                  <Link to={isLoggedIn ? "/dashboard" : "/sign-in"}>
+                    {isLoggedIn ? "Dashboard" : "Log in"}
+                  </Link>
                 </Button>
               </SheetClose>
             </div>

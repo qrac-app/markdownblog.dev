@@ -12,3 +12,7 @@ export const {
   signUp,
   useSession
 } = authClient;
+
+export const isSignedIn = (
+  session: { user?: { id?: string | null } } | null | undefined,
+): boolean => Boolean(session?.user?.id);
