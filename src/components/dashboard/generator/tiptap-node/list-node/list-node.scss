@@ -1,0 +1,162 @@
+/**
+ * List Node Component Styles
+ * Provides styling for various list types in the Tiptap editor
+ */
+
+.tiptap {
+  /* Base list styling */
+  ul,
+  ol {
+    margin: 0;
+    padding-left: 1.5rem;
+
+    li {
+      margin-bottom: 0.25rem;
+      line-height: 1.5;
+
+      p {
+        margin: 0;
+      }
+    }
+  }
+
+  /* Unordered lists */
+  ul {
+    list-style: none;
+    position: relative;
+
+    li {
+      position: relative;
+      padding-left: 0.5rem;
+
+      &::before {
+        content: '◉';
+        position: absolute;
+        left: -1.15rem;
+        top: 0.125rem;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        scale: 1.5;
+        color: var(--muted-foreground);
+      }
+    }
+
+    ul {
+      li::before {
+        content: '○';
+      }
+
+      ul {
+        li::before {
+          content: '▪';
+        }
+      }
+    }
+  }
+
+  /* Ordered lists */
+  ol {
+    list-style-type: decimal;
+
+    ol {
+      list-style-type: lower-alpha;
+
+      ol {
+        list-style-type: lower-roman;
+      }
+    }
+  }
+
+  /* Task lists */
+  ul[data-type='taskList'] {
+    list-style: none;
+    padding-left: 0;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      position: relative;
+      padding-left: 0 !important;
+
+      &::before {
+        content: none !important;
+      }
+
+      > label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        user-select: none;
+        margin: 0;
+        padding: 0;
+        min-height: 1.5rem;
+        flex-shrink: 0;
+
+        input[type='checkbox'] {
+          width: 1rem;
+          height: 1rem;
+          margin: 0;
+          cursor: pointer;
+          border-radius: 0.25rem;
+          border: 1px solid var(--border);
+          background-color: var(--background);
+          position: relative;
+          flex-shrink: 0;
+          -webkit-appearance: none;
+          -moz-appearance: none;
+          appearance: none;
+
+          &::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 0.75rem;
+            height: 0.75rem;
+            background-color: var(--primary);
+            border-radius: 0.125rem;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+          }
+
+          &:checked::before {
+            opacity: 1;
+          }
+
+          &:hover {
+            border-color: var(--primary);
+          }
+
+          &:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px var(--ring);
+          }
+        }
+      }
+
+      > div {
+        flex: 1;
+        min-width: 0;
+
+        p {
+          margin: 0;
+          line-height: 1.5;
+        }
+      }
+
+      &[data-checked='true'] {
+        > div {
+          opacity: 0.6;
+          text-decoration: line-through;
+
+          p {
+            text-decoration: line-through;
+          }
+        }
+      }
+    }
+  }
+}
