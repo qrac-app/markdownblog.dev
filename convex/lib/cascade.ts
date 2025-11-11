@@ -56,6 +56,12 @@ export async function deletePostCascade(ctx: MutationCtx, postId: Id<"blogPosts"
     .collect();
   for (const pref of postPrefs) await ctx.db.delete(pref._id);
 
+  const genJobs = await ctx.db
+    .query("generationJobs")
+    .withIndex("by_post", (q) => q.eq("postId", postId))
+    .collect();
+  for (const job of genJobs) await ctx.db.delete(job._id);
+
   await ctx.db.delete(postId);
 }
 

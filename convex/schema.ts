@@ -308,9 +308,27 @@ export default defineSchema({
     metadata: v.optional(v.string()), // JSON string for additional context
     createdAt: v.number(),
   })
+    .index("by_user", ["userId"]) 
+    .index("by_status", ["status"]) 
+    .index("by_external_id", ["externalId"]) 
+    .index("by_user_and_created", ["userId", "createdAt"]),
+
+  // GDPR User Data Exports (rate-limited every 3 hours)
+  userDataExports: defineTable({
+    userId: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("completed"),
+      v.literal("failed")
+    ),
+    fileId: v.optional(v.id("_storage")),
+    errorMessage: v.optional(v.string()),
+    createdAt: v.number(),
+    completedAt: v.optional(v.number()),
+    metadata: v.optional(v.string()), // JSON string for additional context
+  })
     .index("by_user", ["userId"])
     .index("by_status", ["status"])
-    .index("by_external_id", ["externalId"])
     .index("by_user_and_created", ["userId", "createdAt"]),
 
   // Generation Jobs (pipeline tracking)

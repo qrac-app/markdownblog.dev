@@ -73,6 +73,11 @@ export const createAuth = (
         clientSecret: process.env.FACEBOOK_CLIENT_SECRET!
       } */
     },
+    user: {
+      deleteUser: {
+        enabled: true,
+      },
+    },
     plugins: [
       convex(),
       passkey(),
