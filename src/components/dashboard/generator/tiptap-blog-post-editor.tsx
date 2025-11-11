@@ -88,7 +88,6 @@ import IconTrash from '~icons/lucide/trash-2.jsx';
 import IconPlus from '~icons/lucide/plus.jsx';
 import IconYoutube from '~icons/lucide/youtube.jsx';
 import IconX from '~icons/lucide/x.jsx';
-import { BlogPostViewer } from './blog-post-viewer';
 
 const availableEmojis = gitHubEmojis.filter((emoji) => {
   if (!emoji.emoji) return false;
@@ -246,6 +245,22 @@ export function TiptapEditor({
   }>({ top: 0, left: 0 });
   const [youtubeDialogOpen, setYoutubeDialogOpen] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState('');
+  // Track last emitted HTML to avoid resetting editor on internal echoes.
+  const lastEmittedHtmlRef = useRef<string>('');
+  // Throttle expensive HTML serialization and upstream change propagation.
+  const lastEditorRef = useRef<Editor | null>(null);
+  const lastSerializedHtmlRef = useRef<string>('');
+  const serializeTimeoutRef = useRef<number | null>(null);
+  const htmlSerializeThrottleMs = 150;
+
+  useEffect(() => {
+    return () => {
+      if (serializeTimeoutRef.current != null) {
+        window.clearTimeout(serializeTimeoutRef.current);
+        serializeTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   // Set example math content in development mode
   useEffect(() => {
@@ -409,15 +424,28 @@ export function TiptapEditor({
     immediatelyRender: false,
     editable: !disabled,
     onUpdate: ({ editor }) => {
-      let html = editor.getHTML();
-      // Remove leading and trailing empty paragraphs and stray <br/>
-      html = html
-        .replace(/^\s+|\s+$/g, '')
-        .replace(/^(?:<p>(?:&nbsp;|\s|<br\s*\/?\>)*<\/p>)+/i, '')
-        .replace(/(?:<p>(?:&nbsp;|\s|<br\s*\/?\>)*<\/p>)+$/i, '')
-        .trim();
-      onChange?.(html);
+      // Update character count immediately for live feedback.
       setCharCount(editor.state.doc.textContent.length);
+      // Defer HTML serialization and change propagation to avoid blocking typing.
+      lastEditorRef.current = editor;
+      if (serializeTimeoutRef.current == null) {
+        serializeTimeoutRef.current = window.setTimeout(() => {
+          serializeTimeoutRef.current = null;
+          const ed = lastEditorRef.current;
+          if (!ed) return;
+          let html = ed.getHTML();
+          html = html
+            .replace(/^\s+|\s+$/g, '')
+            .replace(/^(?:<p>(?:&nbsp;|\s|<br\s*\/?>)*<\/p>)+/i, '')
+            .replace(/(?:<p>(?:&nbsp;|\s|<br\s*\/?>)*<\/p>)+$/i, '')
+            .trim();
+          if (html !== lastSerializedHtmlRef.current) {
+            lastSerializedHtmlRef.current = html;
+            lastEmittedHtmlRef.current = html;
+            onChange?.(html);
+          }
+        }, htmlSerializeThrottleMs);
+      }
     },
     editorProps: {
       attributes: {
@@ -495,8 +523,9 @@ export function TiptapEditor({
 
       const normalizedCurrent = normalizeHTML(currentHTML);
       const normalizedContent = normalizeHTML(content);
+      const isInternalEcho = normalizedContent === lastEmittedHtmlRef.current;
 
-      if (normalizedContent !== normalizedCurrent) {
+      if (!isInternalEcho && !editor.isFocused && normalizedContent !== normalizedCurrent) {
         // For autofill content, check if it contains markdown and process accordingly
         const hasMarkdownSyntax =
           /^#{1,6}\s+|^\*{1,2}[^*]|^_{1,2}[^_]|^\- |^\+ |^\* |^\d+\. |^> |```|`[^`]+`|\[.*\]\(.*\)|^\|.*\||^-{3,}|^\*{3,}|^_{3,}|~~.*~~|^\s*[-*+]\s+\[[ x]\]/m.test(

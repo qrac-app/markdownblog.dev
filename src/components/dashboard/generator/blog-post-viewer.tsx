@@ -16,7 +16,7 @@ export function BlogPostViewer() {
 
   useEffect(() => {
     setDraft(post?.htmlContent ?? '')
-  }, [post?.htmlContent])
+  }, [postId])
 
   useEffect(() => {
     if (!post) return
@@ -43,7 +43,7 @@ export function BlogPostViewer() {
 
   return (
     <div className="flex h-full w-full flex-col">
-      <TiptapEditor content={post.htmlContent ?? ''} onChange={setDraft} onClose={clearPostSelection} />
+      <TiptapEditor key={post._id} content={draft} id={post._id} onChange={setDraft} onClose={clearPostSelection} />
     </div>
   )
 }
