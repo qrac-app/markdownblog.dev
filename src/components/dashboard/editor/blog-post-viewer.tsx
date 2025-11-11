@@ -36,6 +36,7 @@ export function BlogPostViewer() {
 
   useEffect(() => {
     if (!post) return
+    if (debounced !== draft || debouncedMarkdown !== markdownDraft) return
     if (debounced === post.htmlContent && debouncedMarkdown === post.markdownContent) return
     let cancelled = false
     ;(async () => {
@@ -56,7 +57,7 @@ export function BlogPostViewer() {
     return () => {
       cancelled = true
     }
-  }, [debounced, debouncedMarkdown, post, updateContent])
+  }, [debounced, debouncedMarkdown, draft, markdownDraft, post, updateContent])
 
   if (!postId) {
     return (
