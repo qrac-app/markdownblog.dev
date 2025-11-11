@@ -25,8 +25,20 @@ const computeExportCapability = async (ctx: AnyCtx, userId: string) => {
   const nextAvailableAt = lastExportAt !== undefined ? lastExportAt + THREE_HOURS_MS : undefined;
 
   let latestExportUrl: string | undefined;
-  if (last && last.status === "completed" && last.fileId) {
-    const url = await ctx.storage.getUrl(last.fileId);
+  const latestCompleted =
+    last?.status === "completed"
+      ? last
+      : (
+        await ctx.db
+          .query("userDataExports")
+          .withIndex("by_user_and_status", (q) =>
+            q.eq("userId", userId).eq("status", "completed")
+          )
+          .order("desc")
+          .take(1)
+      )[0];
+  if (latestCompleted?.fileId) {
+    const url = await ctx.storage.getUrl(latestCompleted.fileId);
     if (url) latestExportUrl = url;
   }
 
