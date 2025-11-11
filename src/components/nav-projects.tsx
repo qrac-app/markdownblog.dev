@@ -122,6 +122,7 @@ export function NavProjects() {
           postId: id,
         }),
       })
+      toast.success("Post created")
       setCreatePostOpen(false)
     } catch (err: unknown) {
       console.error(err)
@@ -141,6 +142,7 @@ export function NavProjects() {
         language: payload.language,
         creativity: payload.creativity,
       })
+      toast.success("Post updated")
       setEditPostOpen(false)
       setEditPostExisting(undefined)
     } catch (err: unknown) {
@@ -169,6 +171,7 @@ export function NavProjects() {
           postId: undefined,
         }),
       })
+      toast.success("Blog created")
       setBlogModalOpen(false)
       setBlogModalExistingBlog(undefined)
       setBlogModalDefaultParentProjectId(undefined)
@@ -185,6 +188,7 @@ export function NavProjects() {
         title: payload.name,
         description: payload.description,
       })
+      toast.success("Blog updated")
       setBlogModalOpen(false)
       setBlogModalExistingBlog(undefined)
       setBlogModalDefaultParentProjectId(undefined)
@@ -202,6 +206,7 @@ export function NavProjects() {
         description: payload.description,
         url: payload.url,
       })
+      toast.success("Project updated")
       setProjectModalOpen(false)
       setProjectModalExistingProject(undefined)
     } catch (err: unknown) {
@@ -316,6 +321,7 @@ export function NavProjects() {
                                           search: (prev) => ({ ...prev, blogId: undefined, postId: undefined }),
                                         })
                                       }
+                                      toast.success("Blog deleted")
                                     } catch (err: unknown) {
                                       console.error(err)
                                       toast.error(getErrorMessage(err) || "Failed to delete blog")
@@ -380,6 +386,7 @@ export function NavProjects() {
                                                   search: (prev) => ({ ...prev, postId: undefined }),
                                                 })
                                               }
+                                              toast.success("Post deleted")
                                             } catch (err: unknown) {
                                               console.error(err)
                                               toast.error(getErrorMessage(err) || "Failed to delete post")
@@ -514,6 +521,7 @@ export function NavProjects() {
                               search: (prev) => ({ ...prev, projectId: undefined, blogId: undefined, postId: undefined }),
                             })
                           }
+                          toast.success("Project deleted")
                         } catch (err: unknown) {
                           console.error(err)
                           toast.error(getErrorMessage(err) || "Failed to delete project")
