@@ -202,6 +202,7 @@ const createMarkdownPasteExtension = (maxLength?: number) =>
 interface TiptapEditorProps {
   content?: string;
   onChange?: (content: string) => void;
+  onMarkdownChange?: (markdown: string) => void;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
@@ -213,6 +214,7 @@ interface TiptapEditorProps {
 export function TiptapEditor({
   content = '',
   onChange,
+  onMarkdownChange,
   placeholder = 'Start typing...',
   className,
   disabled = false,
@@ -250,6 +252,7 @@ export function TiptapEditor({
   // Throttle expensive HTML serialization and upstream change propagation.
   const lastEditorRef = useRef<Editor | null>(null);
   const lastSerializedHtmlRef = useRef<string>('');
+  const lastSerializedMarkdownRef = useRef<string>('');
   const serializeTimeoutRef = useRef<number | null>(null);
   const htmlSerializeThrottleMs = 150;
 
@@ -443,6 +446,16 @@ export function TiptapEditor({
             lastSerializedHtmlRef.current = html;
             lastEmittedHtmlRef.current = html;
             onChange?.(html);
+          }
+
+          try {
+            const markdown = (ed.storage as any)?.markdown?.getMarkdown?.() ?? '';
+            if (markdown && markdown !== lastSerializedMarkdownRef.current) {
+              lastSerializedMarkdownRef.current = markdown;
+              onMarkdownChange?.(markdown);
+            }
+          } catch (_) {
+            // ignore if markdown extension storage is unavailable
           }
         }, htmlSerializeThrottleMs);
       }
