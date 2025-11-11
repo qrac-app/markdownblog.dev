@@ -1,5 +1,9 @@
 "use client"
 
+import { useState } from "react"
+import Loader2 from "~icons/lucide/loader"
+import { toast } from "sonner"
+import { getErrorMessage } from "~/lib/utils"
 import {
   AlertDialog,
   AlertDialogContent,
@@ -28,6 +32,20 @@ export function ConfirmDialog({
   confirmLabel = "Delete",
   onConfirm,
 }: ConfirmDialogProps) {
+  const [isConfirming, setIsConfirming] = useState(false)
+
+  const handleConfirm = async () => {
+    setIsConfirming(true)
+    try {
+      await onConfirm()
+      onOpenChange(false)
+    } catch (error) {
+      const message = getErrorMessage(error)
+      toast.error("Action failed", { description: message })
+    } finally {
+      setIsConfirming(false)
+    }
+  }
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -36,8 +54,11 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
+          <AlertDialogCancel disabled={isConfirming}>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={handleConfirm} disabled={isConfirming} className="min-w-16 flex items-center gap-2">
+            {isConfirming && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span className="whitespace-nowrap">{confirmLabel}</span>
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
