@@ -1,5 +1,6 @@
 import BadgeCheck from "~icons/lucide/badge-check"
-import Bell from "~icons/lucide/bell"
+// import Bell from "~icons/lucide/bell"
+import Brush from "~icons/lucide/brush"
 import ChevronsUpDown from "~icons/lucide/chevrons-up-down"
 import CreditCard from "~icons/lucide/credit-card"
 import LogOut from "~icons/lucide/log-out"
@@ -91,13 +92,17 @@ export function NavUser({
                 Account
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <CreditCard />
-                Billing
+                <Brush />
+                Theming
               </DropdownMenuItem>
               <DropdownMenuItem>
+                <CreditCard />
+                Usage & Billing
+              </DropdownMenuItem>
+              {/* <DropdownMenuItem>
                 <Bell />
                 Notifications
-              </DropdownMenuItem>
+              </DropdownMenuItem> */}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem
