@@ -48,7 +48,6 @@ function Page() {
           <section>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-base font-semibold">Usage</h2>
-              <Button variant="outline" onClick={() => window.location.reload()}>Refresh</Button>
             </div>
             <div className="overflow-hidden rounded-lg border">
               <Table>
