@@ -1,9 +1,12 @@
+"use node";
+
 import { query, mutation, action, internalAction, internalQuery, internalMutation } from "./_generated/server";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { internal, api } from "./_generated/api";
+import { internal } from "./_generated/api";
 import { HttpError } from "./lib/error";
+import { Id } from "./_generated/dataModel";
 
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
 const STORAGE_BACKED_COLLECTIONS = ["inputDocuments", "postAttachments"] as const;
@@ -393,20 +396,31 @@ export const generateUserExport = internalAction({
 
       // Add signed URLs for storage-backed items
       const parsed = JSON.parse(jsonString) as Record<string, unknown>;
-      const addUrl = async (item: any) => {
-        if (item?.storageId) {
-          const url = await ctx.storage.getUrl(item.storageId);
-          if (url) {
-            item.fileUrl = url;
-          } else {
-            console.warn(`Failed to generate URL for storage item: ${item.storageId}`);
-          }
+      const addFileData = async (item: any) => {
+        if (!item?.storageId) return;
+        const url = await ctx.storage.getUrl(item.storageId as Id<"_storage">);
+        if (!url) {
+          console.warn(`Failed to generate URL for storage item: ${item.storageId}`);
+          return;
         }
+        const res = await fetch(url);
+        if (!res.ok) {
+          console.warn(`Failed to fetch storage item: ${item.storageId} status=${res.status}`);
+          return;
+        }
+        const arrayBuffer = await res.arrayBuffer();
+        const base64 = Buffer.from(arrayBuffer).toString("base64");
+        item.fileBase64 = base64;
+        item.fileUrl = url;
+        const ct = res.headers.get("content-type");
+        if (ct && !item.fileType) item.fileType = ct;
+        if (!item.fileSize) item.fileSize = arrayBuffer.byteLength;
       };
+
       await Promise.all(
         STORAGE_BACKED_COLLECTIONS.flatMap((key) => {
           const arr = parsed[key] as Array<any> | undefined;
-          return Array.isArray(arr) ? arr.map((it) => addUrl(it)) : [];
+          return Array.isArray(arr) ? arr.map((it) => addFileData(it)) : [];
         })
       );
 
