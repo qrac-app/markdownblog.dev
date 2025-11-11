@@ -450,7 +450,7 @@ export function TiptapEditor({
 
           try {
             const markdown = (ed.storage as any)?.markdown?.getMarkdown?.() ?? '';
-            if (markdown && markdown !== lastSerializedMarkdownRef.current) {
+            if (markdown !== lastSerializedMarkdownRef.current) {
               lastSerializedMarkdownRef.current = markdown;
               onMarkdownChange?.(markdown);
             }
