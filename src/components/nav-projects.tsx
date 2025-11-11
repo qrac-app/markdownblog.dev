@@ -40,6 +40,8 @@ import { AddPostModal, type AddPostPayload } from "~/components/modals/addPostMo
 import { AddBlogModal, type AddBlogPayload } from "~/components/modals/addBlogModal"
 import { AddProjectModal, type AddProjectPayload } from "~/components/modals/addProjectModal"
 import { toConvexId } from "~/lib/convexIds"
+import { toast } from "sonner"
+import { getErrorMessage } from "~/lib/utils"
 
 export function NavProjects() {
   const { isMobile } = useSidebar()
@@ -121,8 +123,9 @@ export function NavProjects() {
         }),
       })
       setCreatePostOpen(false)
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err)
+      toast.error(getErrorMessage(err) || "Failed to create post")
     }
   }
 
@@ -140,8 +143,9 @@ export function NavProjects() {
       })
       setEditPostOpen(false)
       setEditPostExisting(undefined)
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err)
+      toast.error(getErrorMessage(err) || "Failed to update post")
     }
   }
 
@@ -168,8 +172,9 @@ export function NavProjects() {
       setBlogModalOpen(false)
       setBlogModalExistingBlog(undefined)
       setBlogModalDefaultParentProjectId(undefined)
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err)
+      toast.error(getErrorMessage(err) || "Failed to create blog")
     }
   }
 
@@ -183,8 +188,9 @@ export function NavProjects() {
       setBlogModalOpen(false)
       setBlogModalExistingBlog(undefined)
       setBlogModalDefaultParentProjectId(undefined)
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err)
+      toast.error(getErrorMessage(err) || "Failed to update blog")
     }
   }
 
@@ -198,8 +204,9 @@ export function NavProjects() {
       })
       setProjectModalOpen(false)
       setProjectModalExistingProject(undefined)
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err)
+      toast.error(getErrorMessage(err) || "Failed to update project")
     }
   }
 
@@ -309,8 +316,9 @@ export function NavProjects() {
                                           search: (prev) => ({ ...prev, blogId: undefined, postId: undefined }),
                                         })
                                       }
-                                    } catch (err) {
+                                    } catch (err: unknown) {
                                       console.error(err)
+                                      toast.error(getErrorMessage(err) || "Failed to delete blog")
                                     }
                                   }}
                                 >
@@ -372,8 +380,9 @@ export function NavProjects() {
                                                   search: (prev) => ({ ...prev, postId: undefined }),
                                                 })
                                               }
-                                            } catch (err) {
+                                            } catch (err: unknown) {
                                               console.error(err)
+                                              toast.error(getErrorMessage(err) || "Failed to delete post")
                                             }
                                           }}
                                         >
@@ -505,8 +514,9 @@ export function NavProjects() {
                               search: (prev) => ({ ...prev, projectId: undefined, blogId: undefined, postId: undefined }),
                             })
                           }
-                        } catch (err) {
+                        } catch (err: unknown) {
                           console.error(err)
+                          toast.error(getErrorMessage(err) || "Failed to delete project")
                         }
                       }}
                     >
