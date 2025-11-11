@@ -123,6 +123,40 @@ const convertMarkdownToHTML = (content: string): string => {
   return html;
 };
 
+// Detects if plain text likely contains Markdown syntax.
+// Covers headings, lists (including task lists), blockquotes, code blocks/inline code,
+// links (inline and reference-style), images, tables, horizontal rules, emphasis, strikethrough,
+// footnotes, HTML comments, and YAML front matter.
+const containsMarkdown = (text: string): boolean => {
+  if (!text) return false;
+
+  const patterns: RegExp[] = [
+    /^#{1,6}\s+/m, // headings
+    /^\s*[-*+]\s+\[[ xX]\]/m, // task list
+    /^\s*[-*+]\s+/m, // unordered list
+    /^\s*\d+\.\s+/m, // ordered list
+    /^\s*>+/m, // blockquote
+    /(^|\n)```/, // fenced code block
+    /`[^`\n]+`/, // inline code
+    /!\[[^\]]*\]\([^\)]+\)/, // image
+    /\[[^\]]+\]\([^\)]+\)/, // link
+    /^ {0,3}\[[^\]]+\]:\s+\S+/m, // reference-style link definition
+    /\[\^[^\]]+\]/, // footnote marker
+    /^ {0,3}\[\^[^\]]+\]:\s+/m, // footnote definition
+    /^\s*\|.*\|/m, // table row
+    /^\s*([-*_]){3,}\s*$/m, // horizontal rule
+    /~~[^~]+~~/, // strikethrough
+    /(^|\W)\*\*[^\s*][\s\S]*?\*\*($|\W)/, // bold **text**
+    /(^|\W)__[^\s_][\s\S]*?__($|\W)/, // bold __text__
+    /(^|\W)\*[^\s*][\s\S]*?\*($|\W)/, // italic *text*
+    /(^|\W)_[^\s_][\s\S]*?_($|\W)/, // italic _text_
+    /<!--[\s\S]*?-->/, // HTML comment
+    /^---\s*[\r\n]/m, // YAML front matter start
+  ];
+
+  return patterns.some((re) => re.test(text));
+};
+
 const createMarkdownPasteExtension = (maxLength?: number) =>
   Extension.create({
     name: 'markdownPaste',
@@ -137,10 +171,7 @@ const createMarkdownPasteExtension = (maxLength?: number) =>
 
               if (!text) return false;
 
-              const hasMarkdownSyntax =
-                /^#{1,6}\s+|^\*{1,2}[^*]|^_{1,2}[^_]|^\- |^\+ |^\* |^\d+\. |^> |```|`[^`]+`|\[.*\]\(.*\)|^\|.*\||^-{3,}|^\*{3,}|^_{3,}|~~.*~~|^\s*[-*+]\s+\[[ x]\]/m.test(
-                  text,
-                );
+              const hasMarkdownSyntax = containsMarkdown(text);
 
               if (!hasMarkdownSyntax) {
                 return false;
@@ -540,10 +571,7 @@ export function TiptapEditor({
 
       if (!isInternalEcho && !editor.isFocused && normalizedContent !== normalizedCurrent) {
         // For autofill content, check if it contains markdown and process accordingly
-        const hasMarkdownSyntax =
-          /^#{1,6}\s+|^\*{1,2}[^*]|^_{1,2}[^_]|^\- |^\+ |^\* |^\d+\. |^> |```|`[^`]+`|\[.*\]\(.*\)|^\|.*\||^-{3,}|^\*{3,}|^_{3,}|~~.*~~|^\s*[-*+]\s+\[[ x]\]/m.test(
-            content,
-          );
+        const hasMarkdownSyntax = containsMarkdown(content);
 
         if (hasMarkdownSyntax) {
           // This is likely autofill content with markdown - process it
