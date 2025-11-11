@@ -31,8 +31,8 @@ import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from 'tiptap-markdown';
 import { TaskList } from '@tiptap/extension-task-list';
 import { TaskItem } from '@tiptap/extension-task-item';
-import '~/components/dashboard/generator/tiptap-node/list-node/list-node.scss';
-import '~/components/dashboard/generator/tiptap-node/details-node/details-node.scss';
+import '~/components/dashboard/editor/tiptap-node/list-node/list-node.scss';
+import '~/components/dashboard/editor/tiptap-node/details-node/details-node.scss';
 import 'katex/dist/katex.min.css';
 
 import { Button } from '~/components/ui/button';

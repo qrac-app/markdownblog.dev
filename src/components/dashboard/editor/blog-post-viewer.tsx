@@ -1,4 +1,4 @@
-import { useGeneratorSelection } from './hooks/useGeneratorSelection'
+import { useEditorSelection } from './hooks/useEditorSelection'
 import { useQuery, useMutation } from 'convex/react'
 import { api } from '../../../../convex/_generated/api'
 import { useDebouncedValue } from '~/hooks/use-debounced-value'
@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react'
 import { TiptapEditor } from './tiptap-blog-post-editor'
 
 export function BlogPostViewer() {
-  const { search, clearPostSelection } = useGeneratorSelection()
+  const { search, clearPostSelection } = useEditorSelection()
   const postId = search.postId
   const allPosts = useQuery(api.blogPosts.list, {}) ?? []
   const post = postId ? allPosts.find((p) => p._id === postId) : undefined

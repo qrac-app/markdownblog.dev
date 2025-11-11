@@ -37,8 +37,8 @@ const data = {
           url: "/dashboard/overview",
         },
         {
-          title: "Generator",
-          url: "/dashboard/generator",
+          title: "Editor",
+          url: "/dashboard/editor",
         },
         /* {
           title: "Sandbox",

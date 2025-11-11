@@ -22,7 +22,7 @@ export function DashboardHeader({ companies, projects, blogs, posts }: HeaderPro
     const pageTitle = (() => {
         const path = location.pathname
         if (path.startsWith("/dashboard/overview")) return "Overview"
-        if (path.startsWith("/dashboard/generator")) return "Generator"
+        if (path.startsWith("/dashboard/editor")) return "Editor"
         if (path.startsWith("/dashboard/documentation/rest-api")) return "REST API"
         if (path.startsWith("/dashboard/documentation/changelog")) return "Changelog"
         if (path.startsWith("/dashboard/settings/account")) return "Account"
@@ -62,7 +62,7 @@ export function DashboardHeader({ companies, projects, blogs, posts }: HeaderPro
                                 {pageTitle}
                             </BreadcrumbPage>
                         </BreadcrumbItem>
-                        {location.pathname.startsWith("/dashboard/generator") && (
+                        {location.pathname.startsWith("/dashboard/editor") && (
                           <>
                             {selectedCompany && (
                               <>

@@ -17,8 +17,8 @@ import {
 import { cn } from '~/lib/utils';
 import IconChevronRight from '~icons/lucide/chevron-right.jsx';
 import { useMemo } from 'react';
-import { useGeneratorData, countProjectsByCompany, countBlogsByProject, countPostsByBlog } from './hooks/useGeneratorData';
-import { useGeneratorSelection } from './hooks/useGeneratorSelection';
+import { useEditorData, countProjectsByCompany, countBlogsByProject, countPostsByBlog } from './hooks/useEditorData';
+import { useEditorSelection } from './hooks/useEditorSelection';
 import { CompanyActions, ProjectActions, BlogActions, PostActions } from './node-actions';
 
 type TreeContextType = {
@@ -465,9 +465,9 @@ export const TreeLabel = ({ className, ...props }: TreeLabelProps) => (
 );
 
 // Overview tree for companies → projects → blogs → posts with counts and selection wiring
-export function GeneratorOverview() {
-  const { companies, projects, blogs, posts } = useGeneratorData();
-  const { search, selectPost } = useGeneratorSelection();
+export function EditorOverview() {
+  const { companies, projects, blogs, posts } = useEditorData();
+  const { search, selectPost } = useEditorSelection();
 
   const projectsByCompany = useMemo(() => {
     const map = new Map<string, typeof projects>();

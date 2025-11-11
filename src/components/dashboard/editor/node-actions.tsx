@@ -9,8 +9,8 @@ import { useState } from "react"
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
 import type { Doc } from "../../../../convex/_generated/dataModel"
-import { useGeneratorSelection } from "./hooks/useGeneratorSelection"
-import { useGeneratorData } from "./hooks/useGeneratorData"
+import { useEditorSelection } from "./hooks/useEditorSelection"
+import { useEditorData } from "./hooks/useEditorData"
 import { AddCompanyModal } from "~/components/modals/addCompanyModal"
 import { AddProjectModal } from "~/components/modals/addProjectModal"
 import { AddBlogModal } from "~/components/modals/addBlogModal"
@@ -21,8 +21,8 @@ export function CompanyActions({ company }: { company: Doc<"companies"> }) {
   const removeCompany = useMutation(api.companies.remove)
   const createProject = useMutation(api.projects.create)
   const updateCompany = useMutation(api.companies.update)
-  const { selectProject, selectCompany, clearSelection } = useGeneratorSelection()
-  const { companies, projects } = useGeneratorData()
+  const { selectProject, selectCompany, clearSelection } = useEditorSelection()
+  const { companies, projects } = useEditorData()
 
   const [addProjectOpen, setAddProjectOpen] = useState(false)
   const [editCompanyOpen, setEditCompanyOpen] = useState(false)
@@ -108,8 +108,8 @@ export function ProjectActions({ project }: { project: Doc<"projects"> }) {
   const removeProject = useMutation(api.projects.remove)
   const createBlog = useMutation(api.blogs.create)
   const updateProject = useMutation(api.projects.update)
-  const { selectBlog, selectProject, clearSelection } = useGeneratorSelection()
-  const { companies, projects, blogs } = useGeneratorData()
+  const { selectBlog, selectProject, clearSelection } = useEditorSelection()
+  const { companies, projects, blogs } = useEditorData()
 
   const [addBlogOpen, setAddBlogOpen] = useState(false)
   const [editProjectOpen, setEditProjectOpen] = useState(false)
@@ -194,8 +194,8 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
   const removeBlog = useMutation(api.blogs.remove)
   const createPost = useMutation(api.blogPosts.create)
   const updateBlog = useMutation(api.blogs.update)
-  const { selectPost, selectBlog, clearSelection } = useGeneratorSelection()
-  const { blogs, posts, projects } = useGeneratorData()
+  const { selectPost, selectBlog, clearSelection } = useEditorSelection()
+  const { blogs, posts, projects } = useEditorData()
 
   const [addPostOpen, setAddPostOpen] = useState(false)
   const [editBlogOpen, setEditBlogOpen] = useState(false)
@@ -286,8 +286,8 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
 export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
   const removePost = useMutation(api.blogPosts.remove)
   const updatePost = useMutation(api.blogPosts.update)
-  const { blogs, posts, projects } = useGeneratorData()
-  const { selectPost, clearPostSelection, search } = useGeneratorSelection()
+  const { blogs, posts, projects } = useEditorData()
+  const { selectPost, clearPostSelection, search } = useEditorSelection()
   const [editPostOpen, setEditPostOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 

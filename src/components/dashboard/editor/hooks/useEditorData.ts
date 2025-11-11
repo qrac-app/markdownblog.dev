@@ -11,7 +11,7 @@ export type GeneratorData = {
   posts: Array<Doc<"blogPosts">>
 }
 
-export function useGeneratorData(): GeneratorData {
+export function useEditorData(): GeneratorData {
   const companies = useQuery(api.companies.list, {}) ?? []
   const projects = useQuery(api.projects.list, {}) ?? []
   const blogs = useQuery(api.blogs.list, {}) ?? []

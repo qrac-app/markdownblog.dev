@@ -9,9 +9,10 @@ type SelectionSearch = {
   postId?: string
 }
 
-export function useGeneratorSelection() {
-  const search = useSearch({ from: "/dashboard/generator" }) as SelectionSearch
-  const navigate = useNavigate({ from: "/dashboard/generator" })
+
+export function useEditorSelection() {
+  const search = useSearch({ from: "/dashboard/editor" }) as SelectionSearch
+  const navigate = useNavigate({ from: "/dashboard/editor" })
 
   const setSearch = (next: Partial<SelectionSearch>) => {
     navigate({

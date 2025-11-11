@@ -2,8 +2,8 @@ import { createFileRoute, useSearch } from "@tanstack/react-router"
 import { DashboardPageWrapper } from "~/components/dashboard/base"
 import { requireAuth } from "~/server/auth"
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "~/components/ui/resizable"
-import { GeneratorOverview } from "~/components/dashboard/generator"
-import { BlogPostViewer } from "~/components/dashboard/generator/tiptap-blog-post-editor"
+import { EditorOverview } from "~/components/dashboard/editor"
+import { BlogPostViewer } from "~/components/dashboard/editor/tiptap-blog-post-editor"
 import { ScrollArea } from "~/components/ui/scroll-area"
 
 type SearchParams = {
@@ -13,7 +13,7 @@ type SearchParams = {
   postId?: string
 }
 
-export const Route = createFileRoute("/dashboard/generator")({
+export const Route = createFileRoute("/dashboard/editor")({
   beforeLoad: async () => {
     await requireAuth()
   },
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/dashboard/generator")({
 })
 
 function Page() {
-  const { postId } = useSearch({ from: "/dashboard/generator" }) as SearchParams
+  const { postId } = useSearch({ from: "/dashboard/editor" }) as SearchParams
   const hasSelection = Boolean(postId)
 
   return (
@@ -37,7 +37,7 @@ function Page() {
           <ResizablePanelGroup direction="horizontal" className="min-h-0">
             <ResizablePanel defaultSize={hasSelection ? 33 : 100} minSize={20}>
               <ScrollArea className="h-full w-full">
-                <GeneratorOverview />
+                <EditorOverview />
               </ScrollArea>
             </ResizablePanel>
             <ResizableHandle withHandle />
