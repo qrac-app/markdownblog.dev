@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import BookOpen from "~icons/lucide/book-open"
+// import BookOpen from "~icons/lucide/book-open"
 import GalleryVerticalEnd from "~icons/lucide/gallery-vertical-end"
 import Settings2 from "~icons/lucide/settings-2"
 
@@ -46,7 +46,7 @@ const data = {
         }, */
       ],
     },
-    {
+    /* {
       title: "Documentation",
       url: "#",
       icon: BookOpen,
@@ -60,7 +60,7 @@ const data = {
           url: "/dashboard/documentation/changelog",
         },
       ],
-    },
+    }, */
     {
       title: "Settings",
       url: "#",

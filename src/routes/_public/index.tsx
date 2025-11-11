@@ -23,7 +23,12 @@ function Landing() {
           <Link to="/pricing">Pricing</Link>
         </Button>
         <Button variant="secondary" asChild>
-          <Link to="/dashboard/overview" search={{ projectId: undefined, companyId: undefined }}>Go to dashboard</Link>
+          <Link
+            to="/dashboard/overview"
+            search={{ projectId: undefined, companyId: undefined, blogId: undefined, postId: undefined }}
+          >
+            Go to dashboard
+          </Link>
         </Button>
       </div>
     </section>

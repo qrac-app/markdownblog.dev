@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useSearch } from "@tanstack/react-router"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
@@ -36,9 +37,10 @@ type AddPostModalProps = {
     creativity: "low" | "medium" | "high"
   }
   onUpdate?: (id: string, payload: AddPostPayload) => void
+  defaultParentBlogId?: string
 }
 
-export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPosts = [], existingPost, onUpdate }: AddPostModalProps) {
+export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPosts = [], existingPost, onUpdate, defaultParentBlogId }: AddPostModalProps) {
   const [name, setName] = React.useState("")
   const [parentBlogId, setParentBlogId] = React.useState<string>("")
   const [topicDescription, setTopicDescription] = React.useState("")
@@ -47,6 +49,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [pointOfView, setPointOfView] = React.useState<"first-person" | "third-person">("third-person")
   const [language, setLanguage] = React.useState("en")
   const [creativity, setCreativity] = React.useState<"low" | "medium" | "high">("medium")
+  const dashboardSearch = useSearch({ from: "/dashboard" })
   const toneOptions = ["professional", "casual", "technical"] as const
   const povOptions = ["first-person", "third-person"] as const
   const creativityOptions = ["low", "medium", "high"] as const
@@ -83,6 +86,19 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         (!existingPost || p.id !== existingPost.id)
     )
   }, [name, parentBlogId, existingPosts, existingPost])
+
+  React.useEffect(() => {
+    if (!open || isEdit) return
+    const defId = defaultParentBlogId
+      ? String(defaultParentBlogId)
+      : dashboardSearch?.blogId
+        ? String(dashboardSearch.blogId)
+        : ""
+    if (!defId) return
+    if (blogs.some((b) => b.id === defId)) {
+      setParentBlogId((prev) => prev || defId)
+    }
+  }, [open, isEdit, defaultParentBlogId, dashboardSearch?.blogId, blogs])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()

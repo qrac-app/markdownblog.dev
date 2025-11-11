@@ -6,17 +6,28 @@ export function useModalFormSync<TExisting>(
   populate: (existing: TExisting) => void,
   reset: () => void,
 ) {
+  // Keep stable refs for callbacks to avoid re-populating on every render
+  const populateRef = React.useRef(populate)
+  const resetRef = React.useRef(reset)
+
+  // Update refs when callbacks change
+  React.useEffect(() => {
+    populateRef.current = populate
+    resetRef.current = reset
+  }, [populate, reset])
+
+  // Only react to open/existing changes to populate or reset form state
   React.useEffect(() => {
     if (!open) {
-      reset()
+      resetRef.current()
       return
     }
     if (existing) {
-      populate(existing)
+      populateRef.current(existing)
     } else {
-      reset()
+      resetRef.current()
     }
-  }, [open, existing, populate, reset])
+  }, [open, existing])
 }
 
 export async function submitWithEditGuard<TId extends string, TPayload>(opts: {
@@ -45,6 +56,7 @@ export async function submitWithEditGuard<TId extends string, TPayload>(opts: {
 
   try {
     await onCreate(payload)
+    onOpenChange(false)
     reset()
   } catch (err) {
     console.error(err)

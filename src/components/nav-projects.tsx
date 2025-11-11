@@ -4,9 +4,11 @@ import FolderIcon from "~icons/lucide/folder"
 import MoreHorizontalIcon from "~icons/lucide/more-horizontal"
 import TrashIcon from "~icons/lucide/trash-2"
 import ExternalLinkIcon from "~icons/lucide/external-link"
+import CheckIcon from "~icons/lucide/check"
+import PencilIcon from "~icons/lucide/pencil"
 import IcRoundAdd from "~icons/ic/round-add"
 
-import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-router"
+import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
@@ -18,25 +20,43 @@ import {
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu"
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "~/components/ui/collapsible"
+import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
 } from "~/components/ui/sidebar"
 import { useSidebar } from "~/components/ui/sidebar-context"
 import React from "react"
-import { AddProjectModal, type AddProjectPayload, type CompanyOption } from "~/components/modals/addProjectModal"
+import { AddPostModal, type AddPostPayload } from "~/components/modals/addPostModal"
+import { AddBlogModal, type AddBlogPayload } from "~/components/modals/addBlogModal"
+import { AddProjectModal, type AddProjectPayload } from "~/components/modals/addProjectModal"
 
 export function NavProjects() {
   const { isMobile } = useSidebar()
   const removeProject = useMutation(api.projects.remove)
-  const createProject = useMutation(api.projects.create)
+  const removeBlog = useMutation(api.blogs.remove)
+  const removePost = useMutation(api.blogPosts.remove)
+  const createPost = useMutation(api.blogPosts.create)
+  const updatePost = useMutation(api.blogPosts.update)
+  const createBlog = useMutation(api.blogs.create)
+  const updateBlog = useMutation(api.blogs.update)
+  const updateProject = useMutation(api.projects.update)
   const navigate = useNavigate({ from: "/dashboard" })
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const { location } = useRouterState()
   const projects = useQuery(api.projects.list, {}) || []
+  const blogs = useQuery(api.blogs.list, {}) || []
+  const posts = useQuery(api.blogPosts.list, {}) || []
   const companies = useQuery(api.companies.list, {}) || []
 
   const filtered = React.useMemo(() => {
@@ -44,28 +64,136 @@ export function NavProjects() {
     return (projects).filter((p) => p.companyId === dashboardSearch.companyId)
   }, [projects, dashboardSearch.companyId])
 
-  const [createOpen, setCreateOpen] = React.useState(false)
-  const companyOptions: Array<CompanyOption> = companies.map((c) => ({ id: String(c._id), name: c.name }))
-  const existingProjects = (projects).map((p) => ({ id: String(p._id), title: p.title }))
+  const [createPostOpen, setCreatePostOpen] = React.useState(false)
+  const [createPostDefaultParentBlogId, setCreatePostDefaultParentBlogId] = React.useState<string | undefined>(dashboardSearch.blogId ? String(dashboardSearch.blogId) : undefined)
+  const [editPostOpen, setEditPostOpen] = React.useState(false)
+  const [editPostExisting, setEditPostExisting] = React.useState<{
+    id: string
+    title: string
+    blogId: string
+    topicDescription?: string
+    lengthInWords: number
+    toneOfVoice: "professional" | "casual" | "technical"
+    pointOfView: "first-person" | "third-person"
+    language: string
+    creativity: "low" | "medium" | "high"
+  } | undefined>(undefined)
+  const [blogModalOpen, setBlogModalOpen] = React.useState(false)
+  const [blogModalExistingBlog, setBlogModalExistingBlog] = React.useState<{ id: string; title: string; description?: string; projectId: string } | undefined>(undefined)
+  const [blogModalDefaultParentProjectId, setBlogModalDefaultParentProjectId] = React.useState<string | undefined>(undefined)
+  const [projectModalOpen, setProjectModalOpen] = React.useState(false)
+  const [projectModalExistingProject, setProjectModalExistingProject] = React.useState<{ id: string; title: string; description?: string; url?: string; companyId: string } | undefined>(undefined)
+  const canCreate = !!dashboardSearch.companyId && !!dashboardSearch.projectId && !!dashboardSearch.blogId
+  const selectedBlog = React.useMemo(() => {
+    if (!dashboardSearch.blogId) return null
+    return blogs.find((b) => String(b._id) === dashboardSearch.blogId) || null
+  }, [blogs, dashboardSearch.blogId])
+  const selectedBlogOptions = selectedBlog ? [{ id: String(selectedBlog._id), name: selectedBlog.title }] : []
+  const existingPostsOptions = posts.map((p) => ({ id: String(p._id), title: p.title, blogId: p.blogId ? String(p.blogId) : undefined }))
+  const projectsOptions = projects.map((p) => ({ id: String(p._id), name: p.title }))
+  const existingBlogsOptions = blogs.map((b) => ({ id: String(b._id), title: b.title, projectId: String(b.projectId) }))
+  const existingProjectsOptions = projects.map((p) => ({ id: String(p._id), title: p.title, companyId: String(p.companyId) }))
+  const companiesOptions = companies.map((c) => ({ id: String(c._id), name: c.name }))
 
-  async function handleCreate(payload: AddProjectPayload) {
+  async function handleCreatePost(payload: AddPostPayload) {
     try {
-      const id = await createProject({
-        companyId: payload.parentCompanyId as Id<"companies">,
+      const id = await createPost({
+        blogId: payload.parentBlogId as Id<"blogs">,
         title: payload.name,
-        description: payload.description,
-        url: payload.url,
+        topicDescription: payload.topicDescription,
+        lengthInWords: payload.lengthInWords,
+        toneOfVoice: payload.toneOfVoice,
+        pointOfView: payload.pointOfView,
+        language: payload.language,
+        creativity: payload.creativity,
       })
       navigate({
         to: location.pathname,
         replace: true,
         search: (prev) => ({
           ...prev,
-          companyId: payload.parentCompanyId,
-          projectId: id,
+          companyId: dashboardSearch.companyId,
+          projectId: dashboardSearch.projectId,
+          blogId: payload.parentBlogId,
+          postId: id,
         }),
       })
-      setCreateOpen(false)
+      setCreatePostOpen(false)
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  async function handleUpdatePost(id: string, payload: AddPostPayload) {
+    try {
+      await updatePost({
+        id: id as Id<"blogPosts">,
+        title: payload.name,
+        topicDescription: payload.topicDescription,
+        lengthInWords: payload.lengthInWords,
+        toneOfVoice: payload.toneOfVoice,
+        pointOfView: payload.pointOfView,
+        language: payload.language,
+        creativity: payload.creativity,
+      })
+      setEditPostOpen(false)
+      setEditPostExisting(undefined)
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  async function handleCreateBlog(payload: AddBlogPayload) {
+    try {
+      const id = await createBlog({
+        projectId: payload.parentProjectId as Id<"projects">,
+        title: payload.name,
+        description: payload.description,
+      })
+      navigate({
+        to: location.pathname,
+        replace: true,
+        search: (prev) => ({
+          ...prev,
+          companyId: dashboardSearch.companyId,
+          projectId: payload.parentProjectId,
+          blogId: id,
+          postId: undefined,
+        }),
+      })
+      setBlogModalOpen(false)
+      setBlogModalExistingBlog(undefined)
+      setBlogModalDefaultParentProjectId(undefined)
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  async function handleUpdateBlog(id: string, payload: AddBlogPayload) {
+    try {
+      await updateBlog({
+        id: id as Id<"blogs">,
+        title: payload.name,
+        description: payload.description,
+      })
+      setBlogModalOpen(false)
+      setBlogModalExistingBlog(undefined)
+      setBlogModalDefaultParentProjectId(undefined)
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  async function handleUpdateProject(id: string, payload: AddProjectPayload) {
+    try {
+      await updateProject({
+        id: id as Id<"projects">,
+        title: payload.name,
+        description: payload.description,
+        url: payload.url,
+      })
+      setProjectModalOpen(false)
+      setProjectModalExistingProject(undefined)
     } catch (err) {
       console.error(err)
     }
@@ -75,63 +203,318 @@ export function NavProjects() {
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupLabel>Projects</SidebarGroupLabel>
       <SidebarMenu>
-        {filtered.map((item) => (
-          <SidebarMenuItem key={String(item._id)}>
-            <SidebarMenuButton asChild>
-              <Link
-                to={location.pathname}
-                search={(prev) => ({ ...prev, projectId: String(item._id), companyId: dashboardSearch.companyId })}
-              >
-                <FolderIcon />
-                <span>{item.title}</span>
-              </Link>
-            </SidebarMenuButton>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuAction showOnHover>
-                  <MoreHorizontalIcon />
-                  <span className="sr-only">More</span>
-                </SidebarMenuAction>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="w-48 rounded-lg"
-                side={isMobile ? "bottom" : "right"}
-                align={isMobile ? "end" : "start"}
-              >
-                <DropdownMenuItem asChild>
-                  <a
-                    href={(item.url as string | undefined) ?? "#"}
-                    target={item.url ? "_blank" : undefined}
-                    rel={item.url ? "noopener noreferrer" : undefined}
+        {filtered.map((item) => {
+          const projectBlogs = blogs.filter((b) => b.projectId === item._id)
+          const defaultOpen = dashboardSearch.projectId === String(item._id) ||
+            (!!dashboardSearch.blogId && projectBlogs.some((b) => String(b._id) === dashboardSearch.blogId)) ||
+            (!!dashboardSearch.postId && posts.some((p) => p.blogId && projectBlogs.some((b) => b._id === p.blogId)))
+
+          return (
+            <Collapsible key={String(item._id)} asChild defaultOpen={!!defaultOpen} className="group/collapsible">
+              <SidebarMenuItem>
+                <CollapsibleTrigger asChild>
+                  <SidebarMenuButton
+                    className={dashboardSearch.projectId === String(item._id) ? "bg-secondary" : ""}
                   >
-                    <ExternalLinkIcon className="text-muted-foreground" />
-                    <span>View Project</span>
-                  </a>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={async () => {
-                    try {
-                      await removeProject({ id: item._id as Id<"projects"> })
-                      if (dashboardSearch.projectId === String(item._id)) {
+                    <FolderIcon />
+                    <span>{item.title}</span>
+                  </SidebarMenuButton>
+                </CollapsibleTrigger>
+
+                <CollapsibleContent>
+                  <SidebarMenuSub>
+                    {projectBlogs.map((blog) => {
+                      const blogPosts = posts.filter((p) => p.blogId === blog._id)
+                      const blogOpen = dashboardSearch.blogId === String(blog._id) ||
+                        (!!dashboardSearch.postId && blogPosts.some((p) => String(p._id) === dashboardSearch.postId))
+                      return (
+                        <Collapsible key={String(blog._id)} asChild defaultOpen={!!blogOpen} className="group/collapsible">
+                          <SidebarMenuSubItem>
+                            <CollapsibleTrigger asChild>
+                              <SidebarMenuSubButton
+                                className={dashboardSearch.blogId === String(blog._id) ? "bg-secondary" : ""}
+                              >
+                                <span>{blog.title}</span>
+                              </SidebarMenuSubButton>
+                            </CollapsibleTrigger>
+
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <SidebarMenuAction showOnHover>
+                                  <MoreHorizontalIcon />
+                                  <span className="sr-only">More</span>
+                                </SidebarMenuAction>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                className="w-44 rounded-lg"
+                                side={isMobile ? "bottom" : "right"}
+                                align={isMobile ? "end" : "start"}
+                              >
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    navigate({
+                                      to: location.pathname,
+                                      replace: true,
+                                      search: (prev) => ({
+                                        ...prev,
+                                        companyId: dashboardSearch.companyId,
+                                        projectId: String(item._id),
+                                        blogId: String(blog._id),
+                                        postId: undefined,
+                                      }),
+                                    })
+                                  }
+                                >
+                                  <CheckIcon className="text-muted-foreground" />
+                                  <span>Select Blog</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setCreatePostDefaultParentBlogId(String(blog._id))
+                                    setCreatePostOpen(true)
+                                  }}
+                                >
+                                  <IcRoundAdd className="text-muted-foreground" />
+                                  <span>Add Post</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setBlogModalExistingBlog({
+                                      id: String(blog._id),
+                                      title: blog.title,
+                                      description: blog.description,
+                                      projectId: String(blog.projectId),
+                                    })
+                                    setBlogModalDefaultParentProjectId(undefined)
+                                    setBlogModalOpen(true)
+                                  }}
+                                >
+                                  <PencilIcon className="text-muted-foreground" />
+                                  <span>Edit Blog</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  onClick={async () => {
+                                    try {
+                                      await removeBlog({ id: blog._id as Id<"blogs"> })
+                                      if (dashboardSearch.blogId === String(blog._id)) {
+                                        navigate({
+                                          to: location.pathname,
+                                          replace: true,
+                                          search: (prev) => ({ ...prev, blogId: undefined, postId: undefined }),
+                                        })
+                                      }
+                                    } catch (err) {
+                                      console.error(err)
+                                    }
+                                  }}
+                                >
+                                  <TrashIcon className="text-muted-foreground" />
+                                  <span>Delete Blog</span>
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            <CollapsibleContent>
+                              <SidebarMenuSub>
+                                {blogPosts.map((post) => (
+                                  <SidebarMenuSubItem key={String(post._id)}>
+                                    <SidebarMenuSubButton
+                                      className={dashboardSearch.postId === String(post._id) ? "bg-secondary" : ""}
+                                    >
+                                      <span>{post.title}</span>
+                                    </SidebarMenuSubButton>
+
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <SidebarMenuAction showOnHover>
+                                          <MoreHorizontalIcon />
+                                          <span className="sr-only">More</span>
+                                        </SidebarMenuAction>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent
+                                        className="w-44 rounded-lg"
+                                        side={isMobile ? "bottom" : "right"}
+                                        align={isMobile ? "end" : "start"}
+                                      >
+                                        <DropdownMenuItem
+                                          onClick={() =>
+                                            navigate({
+                                              to: location.pathname,
+                                              replace: true,
+                                              search: (prev) => ({
+                                                ...prev,
+                                                companyId: dashboardSearch.companyId,
+                                                projectId: String(item._id),
+                                                blogId: String(blog._id),
+                                                postId: String(post._id),
+                                              }),
+                                            })
+                                          }
+                                        >
+                                          <CheckIcon className="text-muted-foreground" />
+                                          <span>Select Post</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                          onClick={async () => {
+                                            try {
+                                              await removePost({ id: post._id as Id<"blogPosts"> })
+                                              if (dashboardSearch.postId === String(post._id)) {
+                                                navigate({
+                                                  to: location.pathname,
+                                                  replace: true,
+                                                  search: (prev) => ({ ...prev, postId: undefined }),
+                                                })
+                                              }
+                                            } catch (err) {
+                                              console.error(err)
+                                            }
+                                          }}
+                                        >
+                                          <TrashIcon className="text-muted-foreground" />
+                                          <span>Delete Post</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                          onClick={() => {
+                                            setEditPostExisting({
+                                              id: String(post._id),
+                                              title: post.title,
+                                              blogId: String(post.blogId),
+                                              topicDescription: post.topicDescription,
+                                              lengthInWords: post.lengthInWords,
+                                              toneOfVoice: post.toneOfVoice,
+                                              pointOfView: post.pointOfView,
+                                              language: post.language,
+                                              creativity: post.creativity,
+                                            })
+                                            setEditPostOpen(true)
+                                          }}
+                                        >
+                                          <PencilIcon className="text-muted-foreground" />
+                                          <span>Edit Post</span>
+                                        </DropdownMenuItem>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  </SidebarMenuSubItem>
+                                ))}
+                                {blogPosts.length === 0 && (
+                                  <SidebarMenuSubItem>
+                                    <SidebarMenuSubButton aria-disabled>
+                                      <span className="text-sidebar-foreground/70">No posts</span>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                )}
+                              </SidebarMenuSub>
+                            </CollapsibleContent>
+                          </SidebarMenuSubItem>
+                        </Collapsible>
+                      )
+                    })}
+                    {projectBlogs.length === 0 && (
+                      <SidebarMenuSubItem>
+                        <SidebarMenuSubButton aria-disabled>
+                          <span className="text-sidebar-foreground/70">No blogs</span>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    )}
+                  </SidebarMenuSub>
+                </CollapsibleContent>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <SidebarMenuAction showOnHover>
+                      <MoreHorizontalIcon />
+                      <span className="sr-only">More</span>
+                    </SidebarMenuAction>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    className="w-48 rounded-lg"
+                    side={isMobile ? "bottom" : "right"}
+                    align={isMobile ? "end" : "start"}
+                  >
+                    <DropdownMenuItem
+                      onClick={() =>
                         navigate({
                           to: location.pathname,
                           replace: true,
-                          search: (prev) => ({ ...prev, projectId: undefined }),
+                          search: (prev) => ({
+                            ...prev,
+                            companyId: dashboardSearch.companyId,
+                            projectId: String(item._id),
+                            blogId: undefined,
+                            postId: undefined,
+                          }),
                         })
                       }
-                    } catch (err) {
-                      console.error(err)
-                    }
-                  }}
-                >
-                  <TrashIcon className="text-muted-foreground" />
-                  <span>Delete Project</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        ))}
+                    >
+                      <CheckIcon className="text-muted-foreground" />
+                      <span>Select Project</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setBlogModalExistingBlog(undefined)
+                        setBlogModalDefaultParentProjectId(String(item._id))
+                        setBlogModalOpen(true)
+                      }}
+                    >
+                      <IcRoundAdd className="text-muted-foreground" />
+                      <span>Add Blog</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setProjectModalExistingProject({
+                          id: String(item._id),
+                          title: item.title,
+                          description: item.description,
+                          url: (item.url as string | undefined) ?? undefined,
+                          companyId: String(item.companyId),
+                        })
+                        setProjectModalOpen(true)
+                      }}
+                    >
+                      <PencilIcon className="text-muted-foreground" />
+                      <span>Edit Project</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <a
+                        href={(item.url as string | undefined) ?? "#"}
+                        target={item.url ? "_blank" : undefined}
+                        rel={item.url ? "noopener noreferrer" : undefined}
+                      >
+                        <ExternalLinkIcon className="text-muted-foreground" />
+                        <span>View Project</span>
+                      </a>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={async () => {
+                        try {
+                          await removeProject({ id: item._id as Id<"projects"> })
+                          if (dashboardSearch.projectId === String(item._id)) {
+                            navigate({
+                              to: location.pathname,
+                              replace: true,
+                              search: (prev) => ({ ...prev, projectId: undefined, blogId: undefined, postId: undefined }),
+                            })
+                          }
+                        } catch (err) {
+                          console.error(err)
+                        }
+                      }}
+                    >
+                      <TrashIcon className="text-muted-foreground" />
+                      <span>Delete Project</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </SidebarMenuItem>
+            </Collapsible>
+          )
+        })}
         {dashboardSearch.companyId && filtered.length === 0 && (
           <SidebarMenuItem>
             <SidebarMenuButton className="text-sidebar-foreground/70">
@@ -149,19 +532,71 @@ export function NavProjects() {
           </SidebarMenuItem>
         )}
         <SidebarMenuItem>
-          <SidebarMenuButton className="text-sidebar-foreground/90" onClick={() => setCreateOpen(true)}>
+          <SidebarMenuButton
+            className="text-sidebar-foreground/90"
+            aria-disabled={!canCreate}
+            onClick={() => {
+              if (!canCreate) return
+              setCreatePostDefaultParentBlogId(dashboardSearch.blogId ? String(dashboardSearch.blogId) : undefined)
+              setCreatePostOpen(true)
+            }}
+          >
             <IcRoundAdd />
-            <span>Create project</span>
+            <span>Create Blog Post</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
 
+      <AddPostModal
+        open={createPostOpen}
+        onOpenChange={setCreatePostOpen}
+        blogs={selectedBlogOptions}
+        defaultParentBlogId={createPostDefaultParentBlogId}
+        onCreate={handleCreatePost}
+        existingPosts={existingPostsOptions}
+      />
+
+      <AddBlogModal
+        open={blogModalOpen}
+        onOpenChange={(open) => {
+          setBlogModalOpen(open)
+          if (!open) {
+            setBlogModalExistingBlog(undefined)
+            setBlogModalDefaultParentProjectId(undefined)
+          }
+        }}
+        projects={projectsOptions}
+        onCreate={handleCreateBlog}
+        existingBlogs={existingBlogsOptions}
+        existingBlog={blogModalExistingBlog}
+        onUpdate={handleUpdateBlog}
+        defaultParentProjectId={blogModalDefaultParentProjectId}
+      />
+
       <AddProjectModal
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        companies={companyOptions}
-        onCreate={handleCreate}
-        existingProjects={existingProjects}
+        open={projectModalOpen}
+        onOpenChange={(open) => {
+          setProjectModalOpen(open)
+          if (!open) setProjectModalExistingProject(undefined)
+        }}
+        companies={companiesOptions}
+        onCreate={() => { /* not used in edit from sidebar */ }}
+        existingProjects={existingProjectsOptions}
+        existingProject={projectModalExistingProject}
+        onUpdate={handleUpdateProject}
+      />
+
+      <AddPostModal
+        open={editPostOpen}
+        onOpenChange={(open) => {
+          setEditPostOpen(open)
+          if (!open) setEditPostExisting(undefined)
+        }}
+        blogs={blogs.map((b) => ({ id: String(b._id), name: b.title }))}
+        existingPosts={existingPostsOptions}
+        existingPost={editPostExisting}
+        onCreate={handleCreatePost}
+        onUpdate={handleUpdatePost}
       />
     </SidebarGroup>
   )

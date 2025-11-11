@@ -1,5 +1,7 @@
 'use client';
 
+export { BlogPostViewer } from './blog-post-viewer';
+
 import { useEffect, useState, useRef, useCallback } from 'react';
 
 import { Extension } from '@tiptap/core';
@@ -85,6 +87,8 @@ import IconRows from '~icons/lucide/rows-3.jsx';
 import IconTrash from '~icons/lucide/trash-2.jsx';
 import IconPlus from '~icons/lucide/plus.jsx';
 import IconYoutube from '~icons/lucide/youtube.jsx';
+import IconX from '~icons/lucide/x.jsx';
+import { BlogPostViewer } from './blog-post-viewer';
 
 const availableEmojis = gitHubEmojis.filter((emoji) => {
   if (!emoji.emoji) return false;
@@ -204,6 +208,7 @@ interface TiptapEditorProps {
   disabled?: boolean;
   maxLength?: number;
   id?: string;
+  onClose?: () => void;
 }
 
 export function TiptapEditor({
@@ -214,6 +219,7 @@ export function TiptapEditor({
   disabled = false,
   maxLength,
   id,
+  onClose,
 }: TiptapEditorProps) {
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
@@ -852,11 +858,11 @@ export function TiptapEditor({
     return (
       <div
         className={cn(
-          'border-input bg-background flex h-full flex-col rounded-md border p-3',
+          'border-input bg-background flex h-full flex-col rounded-md border-l border-r p-3',
           className,
         )}
       >
-        <div className="border-input bg-background flex shrink-0 items-center gap-1 border-b p-2">
+        <div className="border-input bg-background flex shrink-0 items-center gap-1 p-2">
           {/* Empty toolbar space */}
         </div>
         <div className="flex flex-1 items-center justify-center">
@@ -869,7 +875,7 @@ export function TiptapEditor({
   return (
     <div
       className={cn(
-        'border-input bg-background flex h-full flex-col rounded-md border',
+        'border-input bg-background flex h-full flex-col rounded-md border-l border-r min-h-0',
         className,
       )}
     >
@@ -1831,85 +1837,99 @@ export function TiptapEditor({
           <IconRedo className="h-4 w-4" />
         </Button>
         <div className="bg-border mx-1 h-6 w-px" />
-        {typeof maxLength === 'number' && (
-          <div className="ml-auto text-xs tabular-nums">
-            {(() => {
-              const cls =
-                charCount >= (maxLength || 0)
-                  ? 'text-destructive'
-                  : charCount >= Math.floor((maxLength || 0) * 0.5)
-                    ? 'text-orange-400'
-                    : 'text-muted-foreground';
-              return (
-                <span className={cn(cls)}>
-                  {charCount}/{maxLength}
-                </span>
-              );
-            })()}
-          </div>
-        )}
-      </div>
-
-      <div
-        className={cn(
-          'relative flex-1 overflow-y-auto p-3 focus-within:outline-none',
-          disabled && 'cursor-not-allowed opacity-50',
-        )}
-        ref={editorWrapperRef}
-        onClick={(e) => {
-          if (editor && !disabled) {
-            const target = e.target as HTMLElement;
-            if (target.matches('input[type="checkbox"]')) {
-              return;
-            }
-            e.preventDefault();
-            editor.commands.focus();
-          }
-        }}
-      >
-        <EditorContent editor={editor} id={id} />
-
-        {/* Auto-merge popover anchored to the selection bounds */}
-        <Popover open={mergePopoverOpen} onOpenChange={setMergePopoverOpen}>
-          <PopoverAnchor asChild>
-            <div
-              style={{
-                position: 'absolute',
-                top: `${mergePopoverPos.top}px`,
-                left: `${mergePopoverPos.left}px`,
-                width: 1,
-                height: 1,
-              }}
-            />
-          </PopoverAnchor>
-          <PopoverContent className="w-56 p-2" align="start">
-            <div className="flex flex-col gap-1">
-              <Button
-                variant="default"
-                size="sm"
-                onClick={() => {
-                  editor?.chain().focus().mergeCells().run();
-                  setMergePopoverOpen(false);
-                }}
-                disabled={!editor?.can().chain().focus().mergeCells().run()}
-              >
-                Merge selected cells
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  editor?.chain().focus().splitCell().run();
-                  setMergePopoverOpen(false);
-                }}
-                disabled={!editor?.can().chain().focus().splitCell().run()}
-              >
-                Split cell
-              </Button>
+        <div className="ml-auto flex items-center gap-2">
+          {typeof maxLength === 'number' && (
+            <div className="text-xs tabular-nums">
+              {(() => {
+                const cls =
+                  charCount >= (maxLength || 0)
+                    ? 'text-destructive'
+                    : charCount >= Math.floor((maxLength || 0) * 0.5)
+                      ? 'text-orange-400'
+                      : 'text-muted-foreground';
+                return (
+                  <span className={cn(cls)}>
+                    {charCount}/{maxLength}
+                  </span>
+                );
+              })()}
             </div>
-          </PopoverContent>
-        </Popover>
+          )}
+          <div className="bg-border h-6 w-px" />
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Close editor"
+            className="h-8 w-8 p-0"
+            onClick={() => onClose?.()}
+          >
+            <IconX className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
+
+      <ScrollArea className="flex-1 min-h-0">
+        <div
+          className={cn(
+            'relative p-3 focus-within:outline-none',
+            disabled && 'cursor-not-allowed opacity-50',
+          )}
+          ref={editorWrapperRef}
+          onClick={(e) => {
+            if (editor && !disabled) {
+              const target = e.target as HTMLElement;
+              if (target.matches('input[type="checkbox"]')) {
+                return;
+              }
+              e.preventDefault();
+              editor.commands.focus();
+            }
+          }}
+        >
+          <EditorContent editor={editor} id={id} />
+
+          {/* Auto-merge popover anchored to the selection bounds */}
+          <Popover open={mergePopoverOpen} onOpenChange={setMergePopoverOpen}>
+            <PopoverAnchor asChild>
+              <div
+                style={{
+                  position: 'absolute',
+                  top: `${mergePopoverPos.top}px`,
+                  left: `${mergePopoverPos.left}px`,
+                  width: 1,
+                  height: 1,
+                }}
+              />
+            </PopoverAnchor>
+            <PopoverContent className="w-56 p-2" align="start">
+              <div className="flex flex-col gap-1">
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => {
+                    editor?.chain().focus().mergeCells().run();
+                    setMergePopoverOpen(false);
+                  }}
+                  disabled={!editor?.can().chain().focus().mergeCells().run()}
+                >
+                  Merge selected cells
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    editor?.chain().focus().splitCell().run();
+                    setMergePopoverOpen(false);
+                  }}
+                  disabled={!editor?.can().chain().focus().splitCell().run()}
+                >
+                  Split cell
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </ScrollArea>
 
       {emojiSuggestOpen &&
         (() => {

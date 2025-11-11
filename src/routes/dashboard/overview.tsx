@@ -6,6 +6,7 @@ import { DataTable } from "~/components/data-table"
 import { SectionCards } from "~/components/section-cards"
 import { useQuery } from "convex/react"
 import { api } from "convex/_generated/api"
+import { ScrollArea } from "~/components/ui/scroll-area"
 
 export const Route = createFileRoute("/dashboard/overview")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -133,17 +134,20 @@ function Page() {
 
   return (
     <DashboardPageWrapper>
-      <div className="flex flex-1 flex-col">
-        <div className="@container/main flex flex-1 flex-col gap-2">
-          <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-            <SectionCards stats={stats} />
-            <div className="px-4 lg:px-6">
-              <ChartAreaInteractive activity={activityData} />
+      <ScrollArea className="flex-1 min-h-0 w-full">
+        <div className="flex flex-1 flex-col">
+          <div className="@container/main flex flex-1 flex-col gap-2">
+            <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
+
+              <SectionCards stats={stats} />
+              <div className="px-4 lg:px-6">
+                <ChartAreaInteractive activity={activityData} />
+              </div>
+              <DataTable data={tableRows} />
             </div>
-            <DataTable data={tableRows} />
           </div>
         </div>
-      </div>
+      </ScrollArea>
     </DashboardPageWrapper>
   )
 }

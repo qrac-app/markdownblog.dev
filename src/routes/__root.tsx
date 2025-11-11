@@ -128,7 +128,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         />
         <HeadContent />
       </head>
-      <body>
+      <body className="h-svh">
         {children}
         <Toaster richColors />
         <Scripts />

@@ -280,6 +280,48 @@ export const update = mutation({
   },
 });
 
+async function canWritePost(ctx: MutationCtx, userId: string, post: Doc<"blogPosts">) {
+  const blog = await ctx.db.get(post.blogId);
+  if (!blog) return false;
+  const project = await ctx.db.get(blog.projectId);
+  if (!project) return false;
+  const membership = await ctx.db
+    .query("companyMembers")
+    .withIndex("by_company_and_user", (q) =>
+      q.eq("companyId", project.companyId).eq("userId", userId)
+    )
+    .unique();
+  const isProjectOwner = project.userId === userId;
+  return Boolean(membership) || post.userId === userId || isProjectOwner;
+}
+
+export const updateContent = mutation({
+  args: {
+    id: v.id("blogPosts"),
+    htmlContent: v.string(),
+    markdownContent: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+
+    const post = await ctx.db.get(args.id);
+    if (!post) throw new HttpError("Post not found", 404);
+
+    const authorized = await canWritePost(ctx, userId, post);
+    if (!authorized) throw new HttpError("Unauthorized", 403);
+
+    await ctx.db.patch(args.id, {
+      htmlContent: args.htmlContent,
+      markdownContent: args.markdownContent,
+      updatedAt: Date.now(),
+    });
+
+    return null;
+  },
+});
+
 export const remove = mutation({
   args: { id: v.id("blogPosts") },
   returns: v.null(),

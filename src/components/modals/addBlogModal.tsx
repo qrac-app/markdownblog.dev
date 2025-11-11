@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useSearch } from "@tanstack/react-router"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
@@ -16,12 +17,14 @@ type AddBlogModalProps = {
   existingBlogs?: Array<{ id: string; title: string; projectId?: string }>
   existingBlog?: { id: string; title: string; description?: string; projectId: string }
   onUpdate?: (id: string, payload: AddBlogPayload) => void
+  defaultParentProjectId?: string
 }
 
-export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingBlogs = [], existingBlog, onUpdate }: AddBlogModalProps) {
+export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingBlogs = [], existingBlog, onUpdate, defaultParentProjectId }: AddBlogModalProps) {
   const [name, setName] = React.useState("")
   const [parentProjectId, setParentProjectId] = React.useState<string>("")
   const [description, setDescription] = React.useState("")
+  const dashboardSearch = useSearch({ from: "/dashboard" })
   const isEdit = !!existingBlog
   const resetForm = () => {
     setName("")
@@ -43,6 +46,19 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
         (!existingBlog || b.id !== existingBlog.id)
     )
   }, [name, parentProjectId, existingBlogs, existingBlog])
+
+  React.useEffect(() => {
+    if (!open || isEdit) return
+    const defId = defaultParentProjectId
+      ? String(defaultParentProjectId)
+      : dashboardSearch?.projectId
+        ? String(dashboardSearch.projectId)
+        : ""
+    if (!defId) return
+    if (projects.some((p) => p.id === defId)) {
+      setParentProjectId((prev) => prev || defId)
+    }
+  }, [open, isEdit, defaultParentProjectId, dashboardSearch?.projectId, projects])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()

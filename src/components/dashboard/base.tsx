@@ -26,10 +26,10 @@ export function DashboardPageWrapper({ children }: { children: React.ReactNode }
     return (
         <SidebarProvider>
             <AppSidebar />
-            <SidebarInset>
+            <SidebarInset className="min-h-0 overflow-hidden">
                 <DashboardHeader companies={companies} projects={projects} blogs={blogs} posts={posts} />
 
-                <div className="px-4">
+                <div className="px-4 pb-4 flex flex-1 min-h-0 overflow-hidden">
                     {selectedProjectId && !selectedProject && (
                         <Alert variant="destructive" className="mb-2">
                             <AlertCircle />
@@ -54,9 +54,9 @@ export function DashboardPageWrapper({ children }: { children: React.ReactNode }
                             </AlertDescription>
                         </Alert>
                     )}
-                </div>
 
-                {children}
+                    {children}
+                </div>
             </SidebarInset>
         </SidebarProvider>
     )

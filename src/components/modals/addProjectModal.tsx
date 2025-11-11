@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useSearch } from "@tanstack/react-router"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
@@ -17,13 +18,15 @@ type AddProjectModalProps = {
   existingProjects?: Array<{ id: string; title: string; companyId?: string }>
   existingProject?: { id: string; title: string; description?: string; url?: string; companyId: string }
   onUpdate?: (id: string, payload: AddProjectPayload) => void
+  defaultParentCompanyId?: string
 }
 
-export function AddProjectModal({ open, onOpenChange, companies, onCreate, existingProjects = [], existingProject, onUpdate }: AddProjectModalProps) {
+export function AddProjectModal({ open, onOpenChange, companies, onCreate, existingProjects = [], existingProject, onUpdate, defaultParentCompanyId }: AddProjectModalProps) {
   const [name, setName] = React.useState("")
   const [parentCompanyId, setParentCompanyId] = React.useState<string>("")
   const [description, setDescription] = React.useState("")
   const [url, setUrl] = React.useState("")
+  const dashboardSearch = useSearch({ from: "/dashboard" })
   const isEdit = !!existingProject
   const resetForm = () => {
     setName("")
@@ -47,6 +50,19 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
         (!existingProject || p.id !== existingProject.id)
     )
   }, [name, parentCompanyId, existingProjects, existingProject])
+
+  React.useEffect(() => {
+    if (!open || isEdit) return
+    const defId = defaultParentCompanyId
+      ? String(defaultParentCompanyId)
+      : dashboardSearch?.companyId
+        ? String(dashboardSearch.companyId)
+        : ""
+    if (!defId) return
+    if (companies.some((c) => c.id === defId)) {
+      setParentCompanyId((prev) => prev || defId)
+    }
+  }, [open, isEdit, defaultParentCompanyId, dashboardSearch?.companyId, companies])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()

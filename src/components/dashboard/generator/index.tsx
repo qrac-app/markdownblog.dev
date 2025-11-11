@@ -16,6 +16,10 @@ import {
 } from 'react';
 import { cn } from '~/lib/utils';
 import IconChevronRight from '~icons/lucide/chevron-right.jsx';
+import { useMemo } from 'react';
+import { useGeneratorData, countProjectsByCompany, countBlogsByProject, countPostsByBlog } from './hooks/useGeneratorData';
+import { useGeneratorSelection } from './hooks/useGeneratorSelection';
+import { CompanyActions, ProjectActions, BlogActions, PostActions } from './node-actions';
 
 type TreeContextType = {
   expandedIds: Set<string>;
@@ -45,6 +49,7 @@ type TreeNodeContextType = {
   level: number;
   isLast: boolean;
   parentPath: boolean[];
+  hasChildren: boolean;
 };
 
 const TreeNodeContext = createContext<TreeNodeContextType | undefined>(
@@ -181,6 +186,7 @@ export type TreeNodeProps = HTMLAttributes<HTMLDivElement> & {
   isLast?: boolean;
   parentPath?: boolean[];
   children?: ReactNode;
+  hasChildren?: boolean;
 };
 
 export const TreeNode = ({
@@ -191,6 +197,7 @@ export const TreeNode = ({
   children,
   className,
   onClick,
+  hasChildren = false,
   ...props
 }: TreeNodeProps) => {
   const generatedId = useId();
@@ -215,6 +222,7 @@ export const TreeNode = ({
         level,
         isLast,
         parentPath: currentPath,
+        hasChildren,
       }}
     >
       <div className={cn('select-none', className)} {...props}>
@@ -232,82 +240,91 @@ export const TreeNodeTrigger = ({
   onClick,
   ...props
 }: TreeNodeTriggerProps) => {
-  const { selectedIds, toggleExpanded, handleSelection, indent } = useTree();
-  const { nodeId, level } = useTreeNode();
+  const { selectedIds, toggleExpanded, indent } = useTree();
+  const { nodeId, level, hasChildren } = useTreeNode();
   const isSelected = selectedIds.includes(nodeId);
 
   return (
-    <motion.div
-      className={cn(
-        'group relative mx-1 flex cursor-pointer items-center rounded-md px-3 py-2 transition-all duration-200',
-        'hover:bg-accent/50',
-        isSelected && 'bg-accent/80',
-        className,
-      )}
-      onClick={(e) => {
-        toggleExpanded(nodeId);
-        handleSelection(nodeId, e.ctrlKey || e.metaKey);
-        onClick?.(e);
-      }}
-      style={{ paddingLeft: level * (indent ?? 0) + 8 }}
-      whileTap={{ scale: 0.98, transition: { duration: 0.1 } }}
-      {...props}
-    >
+    <div className="relative flex items-center">
       <TreeLines />
-      {children as ReactNode}
-    </motion.div>
+      <motion.div
+        className={cn(
+          'group relative inline-flex cursor-pointer items-center px-2 py-2 transition-colors duration-150 h-10 w-full min-w-0 max-w-full overflow-hidden',
+          'hover:bg-accent/50 bg-muted-foreground/10',
+          isSelected && 'bg-accent text-accent-foreground',
+          className,
+        )}
+        onClick={(e) => {
+          if (hasChildren) {
+            toggleExpanded(nodeId);
+          } else {
+            onClick?.(e);
+          }
+        }}
+        style={{ marginLeft: level * (indent ?? 0) }}
+        {...props}
+      >
+        <div className="flex w-full items-center gap-1 overflow-hidden">
+          {children as ReactNode}
+        </div>
+      </motion.div>
+    </div>
   );
 };
 
 export const TreeLines = () => {
   const { showLines, indent } = useTree();
-  const { level, isLast, parentPath } = useTreeNode();
+  const { level, isLast, hasChildren } = useTreeNode();
 
   if (!showLines || level === 0) {
     return null;
   }
 
   return (
-    <div className="pointer-events-none absolute top-0 bottom-0 left-0">
-      {/* Render vertical lines for all parent levels */}
+    <div className="pointer-events-none absolute left-0 top-0 h-10 flex items-center">
       {Array.from({ length: level }, (_, index) => {
-        const shouldHideLine = parentPath[index] === true;
-        if (shouldHideLine && index === level - 1) {
-          return null;
+        const indentVal = indent ?? 0;
+        const left = index * indentVal + indentVal / 2;
+        const isAncestor = index < level - 1;
+        if (isAncestor) {
+          return (
+            <div
+              key={`v-${index}`}
+              className="absolute top-0 bottom-0 w-px bg-muted-foreground/25"
+              style={{ left }}
+            />
+          );
         }
 
+        // Current level vertical: full height unless this is the last item without children
+        if (isLast && !hasChildren) {
+          return (
+            <div
+              key={`v-${index}`}
+              className="absolute top-0 w-px bg-muted-foreground/25"
+              style={{ left, height: '50%' }}
+            />
+          );
+        }
         return (
           <div
-            className="border-border/40 absolute top-0 bottom-0 border-l"
-            key={index.toString()}
-            style={{
-              left: index * (indent ?? 0) + 12,
-              display: shouldHideLine ? 'none' : 'block',
-            }}
+            key={`v-${index}`}
+            className="absolute top-0 bottom-0 w-px bg-muted-foreground/25"
+            style={{ left }}
           />
         );
       })}
 
-      {/* Horizontal connector line */}
+      {/* Horizontal connector from current level to label */}
       <div
-        className="border-border/40 absolute top-1/2 border-t"
+        className="absolute h-px bg-muted-foreground/25"
         style={{
-          left: (level - 1) * (indent ?? 0) + 12,
-          width: (indent ?? 0) - 4,
+          top: '50%',
+          left: (level - 1) * (indent ?? 0) + (indent ?? 0) / 2,
+          width: (indent ?? 0) / 2,
           transform: 'translateY(-1px)',
         }}
       />
-
-      {/* Vertical line to midpoint for last items */}
-      {isLast && (
-        <div
-          className="border-border/40 absolute top-0 border-l"
-          style={{
-            left: (level - 1) * (indent ?? 0) + 12,
-            height: '50%',
-          }}
-        />
-      )}
     </div>
   );
 };
@@ -373,14 +390,14 @@ export const TreeExpander = ({
   const isExpanded = expandedIds.has(nodeId);
 
   if (!hasChildren) {
-    return <div className="mr-1 h-4 w-4" />;
+    return <div className="h-4 w-4" />;
   }
 
   return (
     <motion.div
       animate={{ rotate: isExpanded ? 90 : 0 }}
       className={cn(
-        'mr-1 flex h-4 w-4 cursor-pointer items-center justify-center',
+        'flex h-4 w-4 cursor-pointer items-center justify-center',
         className,
       )}
       onClick={(e) => {
@@ -429,7 +446,7 @@ export const TreeIcon = ({
   return (
     <motion.div
       className={cn(
-        'text-muted-foreground mr-2 flex h-4 w-4 items-center justify-center',
+        'text-muted-foreground mr-1 flex h-4 w-4 items-center justify-center',
         className,
       )}
       transition={{ duration: 0.15 }}
@@ -444,5 +461,168 @@ export const TreeIcon = ({
 export type TreeLabelProps = HTMLAttributes<HTMLSpanElement>;
 
 export const TreeLabel = ({ className, ...props }: TreeLabelProps) => (
-  <span className={cn('font flex-1 truncate text-sm', className)} {...props} />
+  <span className={cn('font flex-1 min-w-0 truncate text-sm', className)} {...props} />
 );
+
+// Overview tree for companies → projects → blogs → posts with counts and selection wiring
+export function GeneratorOverview() {
+  const { companies, projects, blogs, posts } = useGeneratorData();
+  const { search, selectPost } = useGeneratorSelection();
+
+  const projectsByCompany = useMemo(() => {
+    const map = new Map<string, typeof projects>();
+    for (const p of projects) {
+      const arr = map.get(p.companyId) ?? [];
+      arr.push(p);
+      map.set(p.companyId, arr);
+    }
+    // sort most recent first
+    for (const [key, arr] of map) {
+      arr.sort((a, b) => b.createdAt - a.createdAt);
+      map.set(key, arr);
+    }
+    return map;
+  }, [projects]);
+
+  const blogsByProject = useMemo(() => {
+    const map = new Map<string, typeof blogs>();
+    for (const b of blogs) {
+      const arr = map.get(b.projectId) ?? [];
+      arr.push(b);
+      map.set(b.projectId, arr);
+    }
+    for (const [key, arr] of map) {
+      arr.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+      map.set(key, arr);
+    }
+    return map;
+  }, [blogs]);
+
+  const postsByBlog = useMemo(() => {
+    const map = new Map<string, typeof posts>();
+    for (const p of posts) {
+      const arr = map.get(p.blogId) ?? [];
+      arr.push(p);
+      map.set(p.blogId, arr);
+    }
+    for (const [key, arr] of map) {
+      arr.sort((a, b) => b.createdAt - a.createdAt);
+      map.set(key, arr);
+    }
+    return map;
+  }, [posts]);
+
+  const projectsCount = useMemo(() => countProjectsByCompany(projects), [projects]);
+  const blogsCount = useMemo(() => countBlogsByProject(blogs), [blogs]);
+  const postsCount = useMemo(() => countPostsByBlog(posts), [posts]);
+
+  const selectedIds = useMemo(() => {
+    // Prefer deepest selection for highlighting
+    return [search.postId ?? search.blogId ?? search.projectId ?? search.companyId].filter(Boolean) as string[];
+  }, [search]);
+
+  const defaultExpandedIds = useMemo(() => {
+    // Expand ancestors so the selected item is visible on deep links
+    return [search.companyId, search.projectId, search.blogId].filter(Boolean) as string[];
+  }, [search.companyId, search.projectId, search.blogId]);
+
+  return (
+    <TreeProvider
+      showLines
+      showIcons
+      selectable
+      selectedIds={selectedIds}
+      onSelectionChange={() => { /* controlled via URL state */ }}
+      defaultExpandedIds={defaultExpandedIds}
+      indent={20}
+      animateExpand
+    >
+      <TreeView className="pl-0 min-h-0 overflow-y-auto overflow-x-hidden">
+        {companies
+          .slice()
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((company, cIdx) => {
+            const companyProjects = projectsByCompany.get(company._id) ?? [];
+            const companyProjectsCount = projectsCount.get(company._id) ?? 0;
+            return (
+                <TreeNode key={company._id} nodeId={company._id} level={0} isLast={cIdx === companies.length - 1} hasChildren={companyProjects.length > 0}>
+                <TreeNodeTrigger>
+                  <TreeExpander hasChildren={companyProjects.length > 0} />
+                  <TreeIcon hasChildren icon={<IconFolder />} />
+                  <TreeLabel>
+                    {company.name} ({companyProjectsCount})
+                  </TreeLabel>
+                  <CompanyActions company={company} />
+                </TreeNodeTrigger>
+                <TreeNodeContent hasChildren={companyProjects.length > 0}>
+                  {companyProjects.map((project, pIdx) => {
+                    const projectBlogs = blogsByProject.get(project._id) ?? [];
+                    const projectBlogsCount = blogsCount.get(project._id) ?? 0;
+                    return (
+                      <TreeNode
+                        key={project._id}
+                        nodeId={project._id}
+                        level={1}
+                        isLast={pIdx === companyProjects.length - 1}
+                        hasChildren={projectBlogs.length > 0}
+                      >
+                        <TreeNodeTrigger>
+                          <TreeExpander hasChildren={projectBlogs.length > 0} />
+                          <TreeIcon hasChildren icon={<IconFolder />} />
+                          <TreeLabel>
+                            {project.title} ({projectBlogsCount})
+                          </TreeLabel>
+                          <ProjectActions project={project} />
+                        </TreeNodeTrigger>
+                        <TreeNodeContent hasChildren={projectBlogs.length > 0}>
+                          {projectBlogs.map((blog, bIdx) => {
+                            const blogPosts = postsByBlog.get(blog._id) ?? [];
+                            const blogPostsCount = postsCount.get(blog._id) ?? 0;
+                            return (
+                              <TreeNode
+                                key={blog._id}
+                                nodeId={blog._id}
+                                level={2}
+                                isLast={bIdx === projectBlogs.length - 1}
+                                hasChildren={blogPosts.length > 0}
+                              >
+                                <TreeNodeTrigger>
+                                  <TreeExpander hasChildren={blogPosts.length > 0} />
+                                  <TreeIcon hasChildren icon={<IconFolder />} />
+                                  <TreeLabel>
+                                    {blog.title} ({blogPostsCount})
+                                  </TreeLabel>
+                                  <BlogActions blog={blog} />
+                                </TreeNodeTrigger>
+                                <TreeNodeContent hasChildren={blogPosts.length > 0}>
+                                  {blogPosts.map((post, sIdx) => (
+                                    <TreeNode
+                                      key={post._id}
+                                      nodeId={post._id}
+                                      level={3}
+                                      isLast={sIdx === blogPosts.length - 1}
+                                      hasChildren={false}
+                                    >
+                                      <TreeNodeTrigger onClick={() => selectPost(post._id, blog._id, project._id, company._id)}>
+                                        <TreeIcon icon={<IconFile />} />
+                                        <TreeLabel>{post.title}</TreeLabel>
+                                        <PostActions post={post} />
+                                      </TreeNodeTrigger>
+                                    </TreeNode>
+                                  ))}
+                                </TreeNodeContent>
+                              </TreeNode>
+                            );
+                          })}
+                        </TreeNodeContent>
+                      </TreeNode>
+                    );
+                  })}
+                </TreeNodeContent>
+              </TreeNode>
+            );
+          })}
+      </TreeView>
+    </TreeProvider>
+  );
+}

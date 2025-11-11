@@ -1,0 +1,364 @@
+"use client"
+
+import PlusIcon from "~icons/lucide/plus"
+import PencilIcon from "~icons/lucide/pencil"
+import CheckIcon from "~icons/lucide/check"
+import TrashIcon from "~icons/lucide/trash-2"
+import { ActionButton } from "./actionButton"
+import { useState } from "react"
+import { useMutation } from "convex/react"
+import { api } from "../../../../convex/_generated/api"
+import type { Doc } from "../../../../convex/_generated/dataModel"
+import { useGeneratorSelection } from "./hooks/useGeneratorSelection"
+import { useGeneratorData } from "./hooks/useGeneratorData"
+import { AddCompanyModal } from "~/components/modals/addCompanyModal"
+import { AddProjectModal } from "~/components/modals/addProjectModal"
+import { AddBlogModal } from "~/components/modals/addBlogModal"
+import { AddPostModal } from "~/components/modals/addPostModal"
+import { ConfirmDialog } from "./confirmDialog"
+
+export function CompanyActions({ company }: { company: Doc<"companies"> }) {
+  const removeCompany = useMutation(api.companies.remove)
+  const createProject = useMutation(api.projects.create)
+  const updateCompany = useMutation(api.companies.update)
+  const { selectProject, selectCompany, clearSelection } = useGeneratorSelection()
+  const { companies, projects } = useGeneratorData()
+
+  const [addProjectOpen, setAddProjectOpen] = useState(false)
+  const [editCompanyOpen, setEditCompanyOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+
+  const companyOption = [{ id: company._id, name: company.name }]
+  const existingCompanies = companies.map((c) => ({ id: c._id, name: c.name }))
+  const existingProjects = projects.map((p) => ({ id: p._id, title: p.title, companyId: p.companyId }))
+
+  return (
+    <div
+      className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <ActionButton title="Select company" onClick={() => selectCompany(company._id)}>
+        <CheckIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Add project" onClick={() => setAddProjectOpen(true)}>
+        <PlusIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Edit company" onClick={() => setEditCompanyOpen(true)}>
+        <PencilIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Delete company" onClick={() => setDeleteOpen(true)}>
+        <TrashIcon className="size-4" />
+      </ActionButton>
+
+      <AddProjectModal
+        open={addProjectOpen}
+        onOpenChange={setAddProjectOpen}
+        companies={companyOption}
+        defaultParentCompanyId={company._id}
+        existingProjects={existingProjects}
+        onCreate={async (payload) => {
+          const id = await createProject({
+            companyId: company._id,
+            title: payload.name,
+            description: payload.description,
+            url: payload.url,
+          })
+          selectProject(id, company._id)
+        }}
+      />
+
+      <AddCompanyModal
+        open={editCompanyOpen}
+        onOpenChange={setEditCompanyOpen}
+        existingCompanies={existingCompanies}
+        existingCompany={{
+          id: company._id,
+          name: company.name,
+          description: company.description,
+          domain: company.domain,
+          website: company.website,
+        }}
+        onCreate={() => { /* not used in edit */ }}
+        onUpdate={async (_id, payload) => {
+          await updateCompany({
+            id: company._id,
+            name: payload.name,
+            description: payload.description,
+            domain: payload.domain,
+            website: payload.website,
+          })
+        }}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete company"
+        description="This will delete the company and all projects, blogs, and posts under it."
+        onConfirm={async () => {
+          await removeCompany({ id: company._id })
+          clearSelection()
+        }}
+      />
+    </div>
+  )
+}
+
+export function ProjectActions({ project }: { project: Doc<"projects"> }) {
+  const removeProject = useMutation(api.projects.remove)
+  const createBlog = useMutation(api.blogs.create)
+  const updateProject = useMutation(api.projects.update)
+  const { selectBlog, selectProject, clearSelection } = useGeneratorSelection()
+  const { companies, projects, blogs } = useGeneratorData()
+
+  const [addBlogOpen, setAddBlogOpen] = useState(false)
+  const [editProjectOpen, setEditProjectOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+
+  const companyOptions = companies.map((c) => ({ id: c._id, name: c.name }))
+  const existingProjects = projects.map((p) => ({ id: p._id, title: p.title, companyId: p.companyId }))
+  const existingBlogs = blogs.map((b) => ({ id: b._id, title: b.title, projectId: b.projectId }))
+
+  return (
+    <div
+      className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <ActionButton title="Select project" onClick={() => selectProject(project._id, project.companyId)}>
+        <CheckIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Add blog" onClick={() => setAddBlogOpen(true)}>
+        <PlusIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Edit project" onClick={() => setEditProjectOpen(true)}>
+        <PencilIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Delete project" onClick={() => setDeleteOpen(true)}>
+        <TrashIcon className="size-4" />
+      </ActionButton>
+
+      <AddBlogModal
+        open={addBlogOpen}
+        onOpenChange={setAddBlogOpen}
+        projects={[{ id: project._id, name: project.title }]}
+        defaultParentProjectId={project._id}
+        existingBlogs={existingBlogs}
+        onCreate={async (payload) => {
+          const id = await createBlog({
+            projectId: project._id,
+            title: payload.name,
+            description: payload.description,
+          })
+          selectBlog(id, project._id, project.companyId)
+        }}
+      />
+
+      <AddProjectModal
+        open={editProjectOpen}
+        onOpenChange={setEditProjectOpen}
+        companies={companyOptions}
+        existingProjects={existingProjects}
+        existingProject={{
+          id: project._id,
+          title: project.title,
+          description: project.description,
+          url: project.url,
+          companyId: project.companyId,
+        }}
+        onCreate={() => { /* not used in edit */ }}
+        onUpdate={async (_id, payload) => {
+          await updateProject({
+            id: project._id,
+            title: payload.name,
+            description: payload.description,
+            url: payload.url,
+          })
+        }}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete project"
+        description="This will delete the project and all blogs and posts under it."
+        onConfirm={async () => {
+          await removeProject({ id: project._id })
+          clearSelection()
+        }}
+      />
+    </div>
+  )
+}
+
+export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
+  const removeBlog = useMutation(api.blogs.remove)
+  const createPost = useMutation(api.blogPosts.create)
+  const updateBlog = useMutation(api.blogs.update)
+  const { selectPost, selectBlog, clearSelection } = useGeneratorSelection()
+  const { blogs, posts, projects } = useGeneratorData()
+
+  const [addPostOpen, setAddPostOpen] = useState(false)
+  const [editBlogOpen, setEditBlogOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+
+  const existingBlogs = blogs.map((b) => ({ id: b._id, title: b.title, projectId: b.projectId }))
+  const existingPosts = posts.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))
+  const parentProject = projects.find((p) => p._id === blog.projectId)
+
+  return (
+    <div
+      className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <ActionButton title="Select blog" onClick={() => selectBlog(blog._id, blog.projectId, parentProject?.companyId)}>
+        <CheckIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Add post" onClick={() => setAddPostOpen(true)}>
+        <PlusIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Edit blog" onClick={() => setEditBlogOpen(true)}>
+        <PencilIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Delete blog" onClick={() => setDeleteOpen(true)}>
+        <TrashIcon className="size-4" />
+      </ActionButton>
+
+      <AddPostModal
+        open={addPostOpen}
+        onOpenChange={setAddPostOpen}
+        blogs={[{ id: blog._id, name: blog.title }]}
+        defaultParentBlogId={blog._id}
+        existingPosts={existingPosts}
+        onCreate={async (payload) => {
+          const id = await createPost({
+            blogId: blog._id,
+            title: payload.name,
+            topicDescription: payload.topicDescription,
+            lengthInWords: payload.lengthInWords,
+            toneOfVoice: payload.toneOfVoice,
+            pointOfView: payload.pointOfView,
+            language: payload.language,
+            creativity: payload.creativity,
+          })
+          if (parentProject) {
+            selectPost(id, blog._id, parentProject._id, parentProject.companyId)
+          } else {
+            selectPost(id, blog._id)
+          }
+        }}
+      />
+
+      <AddBlogModal
+        open={editBlogOpen}
+        onOpenChange={setEditBlogOpen}
+        projects={[{ id: blog.projectId, name: parentProject?.title || "" }]}
+        existingBlogs={existingBlogs}
+        existingBlog={{
+          id: blog._id,
+          title: blog.title,
+          description: blog.description,
+          projectId: blog.projectId,
+        }}
+        onCreate={() => { /* not used in edit */ }}
+        onUpdate={async (_id, payload) => {
+          await updateBlog({
+            id: blog._id,
+            title: payload.name,
+            description: payload.description,
+          })
+        }}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete blog"
+        description="This will delete the blog and all posts under it."
+        onConfirm={async () => {
+          await removeBlog({ id: blog._id })
+          clearSelection()
+        }}
+      />
+    </div>
+  )
+}
+
+export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
+  const removePost = useMutation(api.blogPosts.remove)
+  const updatePost = useMutation(api.blogPosts.update)
+  const { blogs, posts, projects } = useGeneratorData()
+  const { selectPost, clearPostSelection, search } = useGeneratorSelection()
+  const [editPostOpen, setEditPostOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+
+  const existingPosts = posts.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))
+  const blogTitle = blogs.find((b) => b._id === post.blogId)?.title || ""
+
+  return (
+    <div
+      className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <ActionButton
+        title="Select post"
+        onClick={() => {
+          const parentBlog = blogs.find((b) => b._id === post.blogId)
+          const parentProject = parentBlog ? projects.find((p) => p._id === parentBlog.projectId) : undefined
+          selectPost(post._id, post.blogId, parentProject?._id, parentProject?.companyId)
+        }}
+      >
+        <CheckIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Edit post" onClick={() => setEditPostOpen(true)}>
+        <PencilIcon className="size-4" />
+      </ActionButton>
+      <ActionButton title="Delete post" onClick={() => setDeleteOpen(true)}>
+        <TrashIcon className="size-4" />
+      </ActionButton>
+
+      <AddPostModal
+        open={editPostOpen}
+        onOpenChange={setEditPostOpen}
+        blogs={[{ id: post.blogId, name: blogTitle }]}
+        existingPosts={existingPosts}
+        existingPost={{
+          id: post._id,
+          title: post.title,
+          blogId: post.blogId,
+          topicDescription: post.topicDescription,
+          lengthInWords: post.lengthInWords,
+          toneOfVoice: post.toneOfVoice,
+          pointOfView: post.pointOfView,
+          language: post.language,
+          creativity: post.creativity,
+        }}
+        onCreate={() => { /* not used in edit */ }}
+        onUpdate={async (_id, payload) => {
+          await updatePost({
+            id: post._id,
+            title: payload.name,
+            topicDescription: payload.topicDescription,
+            lengthInWords: payload.lengthInWords,
+            toneOfVoice: payload.toneOfVoice,
+            pointOfView: payload.pointOfView,
+            language: payload.language,
+            creativity: payload.creativity,
+          })
+        }}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete post"
+        description="This will delete the post and its content."
+        onConfirm={async () => {
+          await removePost({ id: post._id })
+          if (search.postId === post._id) {
+            clearPostSelection()
+          }
+        }}
+      />
+    </div>
+  )
+}
