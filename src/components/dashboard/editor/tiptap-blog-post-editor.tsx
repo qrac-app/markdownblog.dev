@@ -651,32 +651,6 @@ export function TiptapEditor({
     [editor],
   );
 
-  // Ensure Enter while emoji suggest is open never creates a new paragraph
-  useEffect(() => {
-    if (!editor) return;
-    const dom = editor.view.dom as HTMLElement;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!emojiSuggestOpen) return;
-      if (e.key !== 'Enter') return;
-
-      e.preventDefault();
-      // Stop any ProseMirror keymap handlers
-      (e as any).stopImmediatePropagation?.();
-      e.stopPropagation();
-
-      const filtered = filteredEmojisRef.current;
-      if (!filtered.length) return;
-      const selected = filtered[selectedEmojiIndex] ?? filtered[0];
-      if (selected) {
-        handleEmojiInsert(selected);
-      }
-    };
-
-    dom.addEventListener('keydown', onKeyDown, { capture: true });
-    return () =>
-      dom.removeEventListener('keydown', onKeyDown, { capture: true });
-  }, [editor, emojiSuggestOpen, selectedEmojiIndex, handleEmojiInsert]);
 
   useEffect(() => {
     if (!editor) return;
@@ -774,15 +748,7 @@ export function TiptapEditor({
         return;
       }
 
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        const selectedEmoji = filteredEmojis[selectedEmojiIndex];
-        if (selectedEmoji) {
-          handleEmojiInsert(selectedEmoji);
-        }
-        return;
-      }
+      // Enter is intercepted at the editor level via a ProseMirror plugin
 
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -930,32 +896,16 @@ export function TiptapEditor({
       setMergePopoverOpen(true);
     };
 
-    const onPointerUp = () => {
-      // Defer to allow selection to finalize
-      setTimeout(computeAndShowPopover, 0);
-    };
-
-    root.addEventListener('pointerup', onPointerUp, { capture: true });
-    root.addEventListener('mouseup', onPointerUp, { capture: true });
-
     const onSelectionUpdate = () => {
-      const selectedCells = Array.from(
-        root.querySelectorAll('td.selectedCell, th.selectedCell'),
-      ) as HTMLElement[];
-      if (selectedCells.length === 0) {
-        setMergePopoverOpen(false);
-      }
+      // Run after the selection has applied DOM classes
+      requestAnimationFrame(() => {
+        computeAndShowPopover();
+      });
     };
 
     editor.on('selectionUpdate', onSelectionUpdate);
 
     return () => {
-      root.removeEventListener('pointerup', onPointerUp, {
-        capture: true,
-      } as any);
-      root.removeEventListener('mouseup', onPointerUp, {
-        capture: true,
-      } as any);
       editor.off('selectionUpdate', onSelectionUpdate);
     };
   }, [editor]);
