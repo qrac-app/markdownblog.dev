@@ -328,6 +328,7 @@ export default defineSchema({
     metadata: v.optional(v.string()), // JSON string for additional context
   })
     .index("by_user", ["userId"])
+    .index("by_user_and_status", ["userId", "status"])
     .index("by_status", ["status"])
     .index("by_user_and_created", ["userId", "createdAt"]),
 

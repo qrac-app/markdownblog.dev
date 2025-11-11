@@ -1,10 +1,38 @@
 import { query, mutation, action, internalAction, internalQuery, internalMutation } from "./_generated/server";
+import type { QueryCtx, MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal, api } from "./_generated/api";
 import { HttpError } from "./lib/error";
 
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
+
+type AnyCtx = QueryCtx | MutationCtx;
+const computeExportCapability = async (ctx: AnyCtx, userId: string) => {
+  const pendingExisting = await ctx.db
+    .query("userDataExports")
+    .withIndex("by_user_and_status", (q) => q.eq("userId", userId).eq("status", "pending"))
+    .take(1);
+
+  const latest = await ctx.db
+    .query("userDataExports")
+    .withIndex("by_user_and_created", (q) => q.eq("userId", userId))
+    .order("desc")
+    .take(1);
+
+  const last = latest[0];
+  const lastExportAt = last && last.status !== "failed" ? last.createdAt : undefined;
+  const nextAvailableAt = lastExportAt !== undefined ? lastExportAt + THREE_HOURS_MS : undefined;
+
+  let latestExportUrl: string | undefined;
+  if (last && last.status === "completed" && last.fileId) {
+    const url = await ctx.storage.getUrl(last.fileId);
+    if (url) latestExportUrl = url;
+  }
+
+  const canExport = pendingExisting.length > 0 ? false : !nextAvailableAt || Date.now() >= nextAvailableAt;
+  return { canExport, nextAvailableAt, lastExportAt, latestExportUrl };
+};
 
 export const getExportCapability = query({
   args: {},
@@ -20,28 +48,7 @@ export const getExportCapability = query({
       return { canExport: false };
     }
 
-    const latest = await ctx.db
-      .query("userDataExports")
-      .withIndex("by_user_and_created", (q) => q.eq("userId", userId))
-      .order("desc")
-      .take(1);
-
-    const last = latest[0];
-    const lastExportAt =
-      last && last.status !== "failed" ? last.createdAt : undefined;
-    const nextAvailableAt =
-      lastExportAt !== undefined ? lastExportAt + THREE_HOURS_MS : undefined;
-    const canExport =
-      last?.status === "pending"
-        ? false
-        : !nextAvailableAt || Date.now() >= nextAvailableAt;
-
-    let latestExportUrl: string | undefined;
-    if (last && last.status === "completed" && last.fileId) {
-      const url = await ctx.storage.getUrl(last.fileId);
-      if (url) latestExportUrl = url;
-    }
-
+    const { canExport, nextAvailableAt, lastExportAt, latestExportUrl } = await computeExportCapability(ctx, userId);
     return { canExport, nextAvailableAt, lastExportAt, latestExportUrl };
   },
 });
@@ -53,9 +60,28 @@ export const requestExport = mutation({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new HttpError("Not authenticated", 401);
 
-    const capability = await ctx.runQuery(api.gdpr.getExportCapability, {});
-    if (!capability.canExport) {
-      const waitMs = (capability.nextAvailableAt ?? Date.now()) - Date.now();
+    // Enforce single pending export per user and cooldown atomically within this mutation
+    const pendingExisting = await ctx.db
+      .query("userDataExports")
+      .withIndex("by_user_and_status", (q) => q.eq("userId", userId).eq("status", "pending"))
+      .take(1);
+
+    if (pendingExisting.length > 0) {
+      throw new HttpError("Export already pending. Please wait for completion.", 429);
+    }
+
+    const latest = await ctx.db
+      .query("userDataExports")
+      .withIndex("by_user_and_created", (q) => q.eq("userId", userId))
+      .order("desc")
+      .take(1);
+
+    const last = latest[0];
+    const lastExportAt = last && last.status !== "failed" ? last.createdAt : undefined;
+    const nextAvailableAt = lastExportAt !== undefined ? lastExportAt + THREE_HOURS_MS : undefined;
+    const canExport = !nextAvailableAt || Date.now() >= nextAvailableAt;
+    if (!canExport) {
+      const waitMs = (nextAvailableAt ?? Date.now()) - Date.now();
       throw new HttpError(
         `Export not available yet. Try again in ${Math.ceil(waitMs / 60000)} minutes`,
         429
