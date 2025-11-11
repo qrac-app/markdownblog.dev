@@ -276,7 +276,12 @@ function Page() {
                                 setDeleting(true);
                                 await deleteAccount({});
                                 toast.success("Account deleted.");
-                                await signOut();
+                                try {
+                                  await signOut();
+                                } catch (signOutErr) {
+                                  console.error("Sign out failed after account deletion:", signOutErr);
+                                  toast.error("Account deleted but sign out failed. Please refresh.");
+                                }
                                 router.replace("/");
                               } catch (err) {
                                 toast.error("Failed to delete account.");
