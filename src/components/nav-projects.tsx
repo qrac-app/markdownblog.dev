@@ -84,11 +84,7 @@ export function NavProjects() {
   const [projectModalOpen, setProjectModalOpen] = React.useState(false)
   const [projectModalExistingProject, setProjectModalExistingProject] = React.useState<{ id: string; title: string; description?: string; url?: string; companyId: string } | undefined>(undefined)
   const canCreate = !!dashboardSearch.companyId && !!dashboardSearch.projectId && !!dashboardSearch.blogId
-  const selectedBlog = React.useMemo(() => {
-    if (!dashboardSearch.blogId) return null
-    return blogs.find((b) => String(b._id) === dashboardSearch.blogId) || null
-  }, [blogs, dashboardSearch.blogId])
-  const selectedBlogOptions = selectedBlog ? [{ id: String(selectedBlog._id), name: selectedBlog.title }] : []
+  // Build option lists once for modals
   const existingPostsOptions = posts.map((p) => ({ id: String(p._id), title: p.title, blogId: p.blogId ? String(p.blogId) : undefined }))
   const projectsOptions = projects.map((p) => ({ id: String(p._id), name: p.title }))
   const existingBlogsOptions = blogs.map((b) => ({ id: String(b._id), title: b.title, projectId: String(b.projectId) }))
@@ -550,7 +546,7 @@ export function NavProjects() {
       <AddPostModal
         open={createPostOpen}
         onOpenChange={setCreatePostOpen}
-        blogs={selectedBlogOptions}
+        blogs={blogs.map((b) => ({ id: String(b._id), name: b.title }))}
         defaultParentBlogId={createPostDefaultParentBlogId}
         onCreate={handleCreatePost}
         existingPosts={existingPostsOptions}
