@@ -11,7 +11,6 @@ import IcRoundAdd from "~icons/ic/round-add"
 import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
-import type { Id } from "../../convex/_generated/dataModel"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,6 +39,7 @@ import React from "react"
 import { AddPostModal, type AddPostPayload } from "~/components/modals/addPostModal"
 import { AddBlogModal, type AddBlogPayload } from "~/components/modals/addBlogModal"
 import { AddProjectModal, type AddProjectPayload } from "~/components/modals/addProjectModal"
+import { toConvexId } from "~/lib/convexIds"
 
 export function NavProjects() {
   const { isMobile } = useSidebar()
@@ -58,6 +58,7 @@ export function NavProjects() {
   const blogs = useQuery(api.blogs.list, {}) || []
   const posts = useQuery(api.blogPosts.list, {}) || []
   const companies = useQuery(api.companies.list, {}) || []
+
 
   const filtered = React.useMemo(() => {
     if (!dashboardSearch.companyId) return []
@@ -93,8 +94,13 @@ export function NavProjects() {
 
   async function handleCreatePost(payload: AddPostPayload) {
     try {
+      const selectedBlog = blogs.find((b) => String(b._id) === payload.parentBlogId)
+      if (!selectedBlog) throw new Error("Blog not found")
+      const selectedProject = projects.find((p) => p._id === selectedBlog.projectId)
+      if (!selectedProject) throw new Error("Project not found")
+
       const id = await createPost({
-        blogId: payload.parentBlogId as Id<"blogs">,
+        blogId: toConvexId(payload.parentBlogId, blogs, "blog"),
         title: payload.name,
         topicDescription: payload.topicDescription,
         lengthInWords: payload.lengthInWords,
@@ -108,8 +114,8 @@ export function NavProjects() {
         replace: true,
         search: (prev) => ({
           ...prev,
-          companyId: dashboardSearch.companyId,
-          projectId: dashboardSearch.projectId,
+          companyId: String(selectedProject.companyId),
+          projectId: String(selectedProject._id),
           blogId: payload.parentBlogId,
           postId: id,
         }),
@@ -123,7 +129,7 @@ export function NavProjects() {
   async function handleUpdatePost(id: string, payload: AddPostPayload) {
     try {
       await updatePost({
-        id: id as Id<"blogPosts">,
+        id: toConvexId(id, posts, "post"),
         title: payload.name,
         topicDescription: payload.topicDescription,
         lengthInWords: payload.lengthInWords,
@@ -141,8 +147,10 @@ export function NavProjects() {
 
   async function handleCreateBlog(payload: AddBlogPayload) {
     try {
+      const selectedProject = projects.find((p) => String(p._id) === payload.parentProjectId)
+      if (!selectedProject) throw new Error("Project not found")
       const id = await createBlog({
-        projectId: payload.parentProjectId as Id<"projects">,
+        projectId: toConvexId(payload.parentProjectId, projects, "project"),
         title: payload.name,
         description: payload.description,
       })
@@ -151,8 +159,8 @@ export function NavProjects() {
         replace: true,
         search: (prev) => ({
           ...prev,
-          companyId: dashboardSearch.companyId,
-          projectId: payload.parentProjectId,
+          companyId: String(selectedProject.companyId),
+          projectId: String(selectedProject._id),
           blogId: id,
           postId: undefined,
         }),
@@ -168,7 +176,7 @@ export function NavProjects() {
   async function handleUpdateBlog(id: string, payload: AddBlogPayload) {
     try {
       await updateBlog({
-        id: id as Id<"blogs">,
+        id: toConvexId(id, blogs, "blog"),
         title: payload.name,
         description: payload.description,
       })
@@ -183,7 +191,7 @@ export function NavProjects() {
   async function handleUpdateProject(id: string, payload: AddProjectPayload) {
     try {
       await updateProject({
-        id: id as Id<"projects">,
+        id: toConvexId(id, projects, "project"),
         title: payload.name,
         description: payload.description,
         url: payload.url,
@@ -253,7 +261,7 @@ export function NavProjects() {
                                       replace: true,
                                       search: (prev) => ({
                                         ...prev,
-                                        companyId: dashboardSearch.companyId,
+                                        companyId: String(item.companyId),
                                         projectId: String(item._id),
                                         blogId: String(blog._id),
                                         postId: undefined,
@@ -293,7 +301,7 @@ export function NavProjects() {
                                 <DropdownMenuItem
                                   onClick={async () => {
                                     try {
-                                      await removeBlog({ id: blog._id as Id<"blogs"> })
+                                      await removeBlog({ id: blog._id })
                                       if (dashboardSearch.blogId === String(blog._id)) {
                                         navigate({
                                           to: location.pathname,
@@ -341,7 +349,7 @@ export function NavProjects() {
                                               replace: true,
                                               search: (prev) => ({
                                                 ...prev,
-                                                companyId: dashboardSearch.companyId,
+                                                companyId: String(item.companyId),
                                                 projectId: String(item._id),
                                                 blogId: String(blog._id),
                                                 postId: String(post._id),
@@ -356,7 +364,7 @@ export function NavProjects() {
                                         <DropdownMenuItem
                                           onClick={async () => {
                                             try {
-                                              await removePost({ id: post._id as Id<"blogPosts"> })
+                                              await removePost({ id: post._id })
                                               if (dashboardSearch.postId === String(post._id)) {
                                                 navigate({
                                                   to: location.pathname,
@@ -437,7 +445,7 @@ export function NavProjects() {
                           replace: true,
                           search: (prev) => ({
                             ...prev,
-                            companyId: dashboardSearch.companyId,
+                            companyId: String(item.companyId),
                             projectId: String(item._id),
                             blogId: undefined,
                             postId: undefined,
@@ -489,7 +497,7 @@ export function NavProjects() {
                     <DropdownMenuItem
                       onClick={async () => {
                         try {
-                          await removeProject({ id: item._id as Id<"projects"> })
+                          await removeProject({ id: item._id })
                           if (dashboardSearch.projectId === String(item._id)) {
                             navigate({
                               to: location.pathname,
