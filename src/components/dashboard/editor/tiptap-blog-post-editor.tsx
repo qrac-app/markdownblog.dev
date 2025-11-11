@@ -587,6 +587,51 @@ export function TiptapEditor({
     },
   });
 
+  const insertOrUpdateMath = useCallback(
+    (type: 'inline' | 'block', latex: string) => {
+      if (!editor || !latex.trim()) return;
+
+      if (editingMathPos !== null) {
+        const node = editor.state.doc.nodeAt(editingMathPos);
+        if (!node) return;
+
+        if (type === 'inline') {
+          const tr = editor.state.tr;
+          tr.delete(editingMathPos, editingMathPos + node.nodeSize);
+          const mathNode = editor.state.schema.nodes.inlineMath.create({ latex });
+          const spaceNode = editor.state.schema.text(' ');
+          tr.insert(editingMathPos, [mathNode, spaceNode]);
+          editor.view.dispatch(tr);
+          editor.commands.focus();
+        } else {
+          editor
+            .chain()
+            .focus()
+            .deleteRange({ from: editingMathPos, to: editingMathPos + node.nodeSize })
+            .insertBlockMath({ latex })
+            .run();
+        }
+      } else {
+        if (type === 'inline') {
+          const { from } = editor.state.selection;
+          const tr = editor.state.tr;
+          const mathNode = editor.state.schema.nodes.inlineMath.create({ latex });
+          const spaceNode = editor.state.schema.text(' ');
+          tr.insert(from, [mathNode, spaceNode]);
+          editor.view.dispatch(tr);
+          editor.commands.focus();
+        } else {
+          editor.chain().focus().insertBlockMath({ latex }).run();
+        }
+      }
+
+      setMathDialogOpen(false);
+      setMathLatex('');
+      setEditingMathPos(null);
+    },
+    [editor, editingMathPos],
+  );
+
   useEffect(() => {
     if (editor && typeof content === 'string') {
       // Only set content if it's different from current editor content
@@ -1220,41 +1265,7 @@ export function TiptapEditor({
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
-                          if (mathLatex.trim()) {
-                            if (editingMathPos !== null) {
-                              const node =
-                                editor?.state.doc.nodeAt(editingMathPos);
-                              if (node) {
-                                const tr = editor.state.tr;
-                                tr.delete(
-                                  editingMathPos,
-                                  editingMathPos + node.nodeSize,
-                                );
-                                const mathNode =
-                                  editor.state.schema.nodes.inlineMath.create({
-                                    latex: mathLatex,
-                                  });
-                                const spaceNode = editor.state.schema.text(' ');
-                                tr.insert(editingMathPos, [mathNode, spaceNode]);
-                                editor.view.dispatch(tr);
-                                editor.commands.focus();
-                              }
-                            } else {
-                              const { from } = editor.state.selection;
-                              const tr = editor.state.tr;
-                              const mathNode =
-                                editor.state.schema.nodes.inlineMath.create({
-                                  latex: mathLatex,
-                                });
-                              const spaceNode = editor.state.schema.text(' ');
-                              tr.insert(from, [mathNode, spaceNode]);
-                              editor.view.dispatch(tr);
-                              editor.commands.focus();
-                            }
-                            setMathDialogOpen(false);
-                            setMathLatex('');
-                            setEditingMathPos(null);
-                          }
+                          insertOrUpdateMath('inline', mathLatex);
                         }
                       }}
                     />
@@ -1267,32 +1278,7 @@ export function TiptapEditor({
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                           e.preventDefault();
-                          if (mathLatex.trim()) {
-                            if (editingMathPos !== null) {
-                              const node =
-                                editor?.state.doc.nodeAt(editingMathPos);
-                              if (node) {
-                                editor
-                                  ?.chain()
-                                  .focus()
-                                  .deleteRange({
-                                    from: editingMathPos,
-                                    to: editingMathPos + node.nodeSize,
-                                  })
-                                  .insertBlockMath({ latex: mathLatex })
-                                  .run();
-                              }
-                            } else {
-                              editor
-                                ?.chain()
-                                .focus()
-                                .insertBlockMath({ latex: mathLatex })
-                                .run();
-                            }
-                            setMathDialogOpen(false);
-                            setMathLatex('');
-                            setEditingMathPos(null);
-                          }
+                          insertOrUpdateMath('block', mathLatex);
                         }
                       }}
                     />
@@ -1317,58 +1303,7 @@ export function TiptapEditor({
                 <Button
                   onClick={() => {
                     if (mathLatex.trim()) {
-                      if (editingMathPos !== null) {
-                        const node = editor?.state.doc.nodeAt(editingMathPos);
-                        if (node && editor) {
-                          if (mathType === 'inline') {
-                            const tr = editor.state.tr;
-                            tr.delete(
-                              editingMathPos,
-                              editingMathPos + node.nodeSize,
-                            );
-                            const mathNode =
-                              editor.state.schema.nodes.inlineMath.create({
-                                latex: mathLatex,
-                              });
-                            const spaceNode = editor.state.schema.text(' ');
-                            tr.insert(editingMathPos, [mathNode, spaceNode]);
-                            editor.view.dispatch(tr);
-                            editor.commands.focus();
-                          } else {
-                            editor
-                              .chain()
-                              .focus()
-                              .deleteRange({
-                                from: editingMathPos,
-                                to: editingMathPos + node.nodeSize,
-                              })
-                              .insertBlockMath({ latex: mathLatex })
-                              .run();
-                          }
-                        }
-                      } else {
-                        if (mathType === 'inline' && editor) {
-                          const { from } = editor.state.selection;
-                          const tr = editor.state.tr;
-                          const mathNode =
-                            editor.state.schema.nodes.inlineMath.create({
-                              latex: mathLatex,
-                            });
-                          const spaceNode = editor.state.schema.text(' ');
-                          tr.insert(from, [mathNode, spaceNode]);
-                          editor.view.dispatch(tr);
-                          editor.commands.focus();
-                        } else {
-                          editor
-                            ?.chain()
-                            .focus()
-                            .insertBlockMath({ latex: mathLatex })
-                            .run();
-                        }
-                      }
-                      setMathDialogOpen(false);
-                      setMathLatex('');
-                      setEditingMathPos(null);
+                      insertOrUpdateMath(mathType, mathLatex);
                     }
                   }}
                   disabled={!mathLatex.trim()}
