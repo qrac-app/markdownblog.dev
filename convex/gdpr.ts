@@ -27,9 +27,14 @@ export const getExportCapability = query({
       .take(1);
 
     const last = latest[0];
-    const lastExportAt = last?.createdAt;
-    const nextAvailableAt = lastExportAt ? lastExportAt + THREE_HOURS_MS : undefined;
-    const canExport = !nextAvailableAt || Date.now() >= nextAvailableAt;
+    const lastExportAt =
+      last && last.status !== "failed" ? last.createdAt : undefined;
+    const nextAvailableAt =
+      lastExportAt !== undefined ? lastExportAt + THREE_HOURS_MS : undefined;
+    const canExport =
+      last?.status === "pending"
+        ? false
+        : !nextAvailableAt || Date.now() >= nextAvailableAt;
 
     let latestExportUrl: string | undefined;
     if (last && last.status === "completed" && last.fileId) {

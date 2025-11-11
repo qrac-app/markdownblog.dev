@@ -114,7 +114,17 @@ function Page() {
     <DashboardPageWrapper>
       <div className="w-full overflow-auto">
         <div className="mx-auto max-w-2xl py-6 px-2">
-          {capability?.canChangePassword ? (
+          {capability === undefined ? (
+            <FieldSet>
+              <FieldLegend className="flex items-center gap-2">
+                <KeyIcon className="h-4 w-4" />
+                Password
+              </FieldLegend>
+              <FieldDescription className="mt-2">
+                Loading password settings…
+              </FieldDescription>
+            </FieldSet>
+          ) : capability.canChangePassword ? (
             <form onSubmit={onSubmit}>
               <FieldSet>
                 <FieldLegend className="flex items-center gap-2">
