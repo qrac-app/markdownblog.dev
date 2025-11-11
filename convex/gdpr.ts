@@ -6,6 +6,7 @@ import { internal, api } from "./_generated/api";
 import { HttpError } from "./lib/error";
 
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
+const STORAGE_BACKED_COLLECTIONS = ["inputDocuments", "postAttachments"] as const;
 
 type AnyCtx = QueryCtx | MutationCtx;
 const computeExportCapability = async (ctx: AnyCtx, userId: string) => {
@@ -190,14 +191,16 @@ export const collectUserData = internalQuery({
       .collect();
 
     // Company preferences per owned company
-    const companyPreferences = [] as Array<any>;
-    for (const c of companies) {
-      const prefs = await ctx.db
-        .query("companyPreferences")
-        .withIndex("by_company", (q) => q.eq("companyId", c._id))
-        .collect();
-      companyPreferences.push(...prefs);
-    }
+    const companyPreferences = (
+      await Promise.all(
+        companies.map((c) =>
+          ctx.db
+            .query("companyPreferences")
+            .withIndex("by_company", (q) => q.eq("companyId", c._id))
+            .collect()
+        )
+      )
+    ).flat();
 
     // API Keys
     const apiKeys = await ctx.db
@@ -212,30 +215,37 @@ export const collectUserData = internalQuery({
       .collect();
 
     // Blogs for owned projects
-    const blogs = [] as Array<any>;
-    for (const p of projects) {
-      const bs = await ctx.db
-        .query("blogs")
-        .withIndex("by_project", (q) => q.eq("projectId", p._id))
-        .collect();
-      blogs.push(...bs);
-    }
+    const blogs = (
+      await Promise.all(
+        projects.map((p) =>
+          ctx.db
+            .query("blogs")
+            .withIndex("by_project", (q) => q.eq("projectId", p._id))
+            .collect()
+        )
+      )
+    ).flat();
 
-    const blogKeywords = [] as Array<any>;
-    const blogGuidelines = [] as Array<any>;
-    for (const b of blogs) {
-      const bks = await ctx.db
-        .query("blogKeywords")
-        .withIndex("by_blog", (q) => q.eq("blogId", b._id))
-        .collect();
-      blogKeywords.push(...bks);
-
-      const gls = await ctx.db
-        .query("blogGuidelines")
-        .withIndex("by_blog", (q) => q.eq("blogId", b._id))
-        .collect();
-      blogGuidelines.push(...gls);
-    }
+    const blogKeywords = (
+      await Promise.all(
+        blogs.map((b) =>
+          ctx.db
+            .query("blogKeywords")
+            .withIndex("by_blog", (q) => q.eq("blogId", b._id))
+            .collect()
+        )
+      )
+    ).flat();
+    const blogGuidelines = (
+      await Promise.all(
+        blogs.map((b) =>
+          ctx.db
+            .query("blogGuidelines")
+            .withIndex("by_blog", (q) => q.eq("blogId", b._id))
+            .collect()
+        )
+      )
+    ).flat();
 
     // Posts by the user
     const blogPosts = await ctx.db
@@ -243,109 +253,94 @@ export const collectUserData = internalQuery({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .collect();
 
-    const postKeywords = [] as Array<any>;
-    const postOutlineItems = [] as Array<any>;
-    const postAttachments = [] as Array<any>;
-    const postComponents = [] as Array<any>;
-    const postShareAccess = [] as Array<any>;
-    const generationJobs = [] as Array<any>;
-    for (const post of blogPosts) {
-      const pks = await ctx.db
-        .query("postKeywords")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      postKeywords.push(...pks);
-
-      const outlines = await ctx.db
-        .query("postOutlineItems")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      postOutlineItems.push(...outlines);
-
-      const attachments = await ctx.db
-        .query("postAttachments")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      postAttachments.push(...attachments);
-
-      const comps = await ctx.db
-        .query("postComponents")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      postComponents.push(...comps);
-
-      const shares = await ctx.db
-        .query("postShareAccess")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      postShareAccess.push(...shares);
-
-      const jobs = await ctx.db
-        .query("generationJobs")
-        .withIndex("by_post", (q) => q.eq("postId", post._id))
-        .collect();
-      generationJobs.push(...jobs);
-    }
+    const [
+      postKeywords,
+      postOutlineItems,
+      postAttachments,
+      postComponents,
+      postShareAccess,
+      generationJobs,
+    ] = await Promise.all([
+      Promise.all(
+        blogPosts.map((post) =>
+          ctx.db
+            .query("postKeywords")
+            .withIndex("by_post", (q) => q.eq("postId", post._id))
+            .collect()
+        )
+      ).then((res) => res.flat()),
+      Promise.all(
+        blogPosts.map((post) =>
+          ctx.db
+            .query("postOutlineItems")
+            .withIndex("by_post", (q) => q.eq("postId", post._id))
+            .collect()
+        )
+      ).then((res) => res.flat()),
+      Promise.all(
+        blogPosts.map((post) =>
+          ctx.db
+            .query("postAttachments")
+            .withIndex("by_post", (q) => q.eq("postId", post._id))
+            .collect()
+        )
+      ).then((res) => res.flat()),
+      Promise.all(
+        blogPosts.map((post) =>
+          ctx.db
+            .query("postComponents")
+            .withIndex("by_post", (q) => q.eq("postId", post._id))
+            .collect()
+        )
+      ).then((res) => res.flat()),
+      Promise.all(
+        blogPosts.map((post) =>
+          ctx.db
+            .query("postShareAccess")
+            .withIndex("by_post", (q) => q.eq("postId", post._id))
+            .collect()
+        )
+      ).then((res) => res.flat()),
+      Promise.all(
+        blogPosts.map((post) =>
+          ctx.db
+            .query("generationJobs")
+            .withIndex("by_post", (q) => q.eq("postId", post._id))
+            .collect()
+        )
+      ).then((res) => res.flat()),
+    ]);
 
     // Entity sources and input documents (company, project, blog, post)
-    const sources = [] as Array<any>;
-    const inputDocuments = [] as Array<any>;
-    for (const c of companies) {
-      sources.push(
-        ...await ctx.db
-          .query("sources")
-          .withIndex("by_entityType_and_entityId", (q) => q.eq("entityType", "company").eq("entityId", c._id))
-          .collect()
-      );
-      inputDocuments.push(
-        ...await ctx.db
-          .query("inputDocuments")
-          .withIndex("by_entityType_and_entityId", (q) => q.eq("entityType", "company").eq("entityId", c._id))
-          .collect()
-      );
-    }
-    for (const p of projects) {
-      sources.push(
-        ...await ctx.db
-          .query("sources")
-          .withIndex("by_entityType_and_entityId", (q) => q.eq("entityType", "project").eq("entityId", p._id))
-          .collect()
-      );
-      inputDocuments.push(
-        ...await ctx.db
-          .query("inputDocuments")
-          .withIndex("by_entityType_and_entityId", (q) => q.eq("entityType", "project").eq("entityId", p._id))
-          .collect()
-      );
-    }
-    for (const b of blogs) {
-      sources.push(
-        ...await ctx.db
-          .query("sources")
-          .withIndex("by_entityType_and_entityId", (q) => q.eq("entityType", "blog").eq("entityId", b._id))
-          .collect()
-      );
-      inputDocuments.push(
-        ...await ctx.db
-          .query("inputDocuments")
-          .withIndex("by_entityType_and_entityId", (q) => q.eq("entityType", "blog").eq("entityId", b._id))
-          .collect()
-      );
-    }
-    for (const post of blogPosts) {
-      sources.push(
-        ...await ctx.db
-          .query("sources")
-          .withIndex("by_entityType_and_entityId", (q) => q.eq("entityType", "post").eq("entityId", post._id))
-          .collect()
-      );
-      inputDocuments.push(
-        ...await ctx.db
-          .query("inputDocuments")
-          .withIndex("by_entityType_and_entityId", (q) => q.eq("entityType", "post").eq("entityId", post._id))
-          .collect()
-      );
-    }
+    const entityPairs = [
+      ...companies.map((c) => ({ entityType: "company" as const, entityId: c._id })),
+      ...projects.map((p) => ({ entityType: "project" as const, entityId: p._id })),
+      ...blogs.map((b) => ({ entityType: "blog" as const, entityId: b._id })),
+      ...blogPosts.map((post) => ({ entityType: "post" as const, entityId: post._id })),
+    ];
+
+    const [sources, inputDocuments] = await Promise.all([
+      Promise.all(
+        entityPairs.map(({ entityType, entityId }) =>
+          ctx.db
+            .query("sources")
+            .withIndex("by_entityType_and_entityId", (q) =>
+              q.eq("entityType", entityType).eq("entityId", entityId)
+            )
+            .collect()
+        )
+      ).then((res) => res.flat()),
+      Promise.all(
+        entityPairs.map(({ entityType, entityId }) =>
+          ctx.db
+            .query("inputDocuments")
+            .withIndex("by_entityType_and_entityId", (q) =>
+              q.eq("entityType", entityType).eq("entityId", entityId)
+            )
+            .collect()
+        )
+      ).then((res) => res.flat()),
+    ]);
 
     // Usage and preferences
     const usage = await ctx.db
@@ -401,15 +396,19 @@ export const generateUserExport = internalAction({
       const addUrl = async (item: any) => {
         if (item?.storageId) {
           const url = await ctx.storage.getUrl(item.storageId);
-          if (url) item.fileUrl = url;
+          if (url) {
+            item.fileUrl = url;
+          } else {
+            console.warn(`Failed to generate URL for storage item: ${item.storageId}`);
+          }
         }
       };
-      for (const key of ["inputDocuments", "postAttachments"]) {
-        const arr = parsed[key] as Array<any> | undefined;
-        if (Array.isArray(arr)) {
-          for (const it of arr) await addUrl(it);
-        }
-      }
+      await Promise.all(
+        STORAGE_BACKED_COLLECTIONS.flatMap((key) => {
+          const arr = parsed[key] as Array<any> | undefined;
+          return Array.isArray(arr) ? arr.map((it) => addUrl(it)) : [];
+        })
+      );
 
       const finalString = JSON.stringify(parsed);
       const blob = new Blob([finalString], { type: "application/json" });
