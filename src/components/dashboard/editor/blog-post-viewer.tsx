@@ -15,8 +15,16 @@ export function BlogPostViewer() {
   const updateContent = useMutation(api.blogPosts.updateContent)
 
   useEffect(() => {
-    setDraft(post?.htmlContent ?? '')
-  }, [postId])
+    if (!postId) {
+      setDraft('')
+      return
+    }
+    if (!post) return
+    const incoming = post.htmlContent ?? ''
+    if (incoming !== draft) {
+      setDraft(incoming)
+    }
+  }, [postId, post?.htmlContent])
 
   useEffect(() => {
     if (!post) return
