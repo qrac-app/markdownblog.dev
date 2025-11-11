@@ -26,7 +26,8 @@ import {
 } from "~/components/ui/sidebar"
 import { useSidebar } from "~/components/ui/sidebar-context"
 import { signOut } from "~/lib/auth-client"
-import { useRouter } from "~/hooks/use-router"
+import { useRouter, preserveDashboardSearch } from "~/hooks/use-router"
+import { Link } from "@tanstack/react-router"
 
 export function NavUser({
   user,
@@ -80,24 +81,32 @@ export function NavUser({
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <Sparkles />
-                Upgrade to Pro
+              <DropdownMenuItem asChild>
+                <Link to="/pricing">
+                  <Sparkles />
+                  Upgrade to Pro
+                </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <BadgeCheck />
-                Account
+              <DropdownMenuItem asChild>
+                <Link to="/dashboard/settings/account" search={preserveDashboardSearch}>
+                  <BadgeCheck />
+                  Account
+                </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Brush />
-                Theming
+              <DropdownMenuItem asChild>
+                <Link to="/dashboard/settings/theming" search={preserveDashboardSearch}>
+                  <Brush />
+                  Theming
+                </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCard />
-                Usage & Billing
+              <DropdownMenuItem asChild>
+                <Link to="/dashboard/settings/usage-billing" search={preserveDashboardSearch}>
+                  <CreditCard />
+                  Usage & Billing
+                </Link>
               </DropdownMenuItem>
               {/* <DropdownMenuItem>
                 <Bell />

@@ -11,3 +11,17 @@ export function useRouter() {
     refresh: () => window.location.reload(),
   }
 }
+
+export function preserveDashboardSearch(prev: {
+  companyId?: string | undefined
+  projectId?: string | undefined
+  blogId?: string | undefined
+  postId?: string | undefined
+}) {
+  return {
+    companyId: prev.companyId,
+    projectId: prev.projectId,
+    blogId: prev.blogId,
+    postId: prev.postId,
+  }
+}
