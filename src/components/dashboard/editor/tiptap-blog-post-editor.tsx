@@ -1870,11 +1870,16 @@ export function TiptapEditor({
           onClick={(e) => {
             if (editor && !disabled) {
               const target = e.target as HTMLElement;
-              if (target.matches('input[type="checkbox"]')) {
+              // Don't focus for any interactive elements or their descendants
+              const interactiveSelector =
+                'a, button, input, textarea, select, [role="button"], [contenteditable="true"], label, summary';
+              if (target.closest(interactiveSelector)) {
                 return;
               }
-              e.preventDefault();
-              editor.commands.focus();
+              // Only focus if clicking on non-interactive areas
+              if (target === e.currentTarget || target.closest('.tiptap')) {
+                editor.commands.focus();
+              }
             }
           }}
         >
