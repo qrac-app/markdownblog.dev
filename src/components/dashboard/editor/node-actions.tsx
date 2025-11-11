@@ -16,12 +16,13 @@ import { AddProjectModal } from "~/components/modals/addProjectModal"
 import { AddBlogModal } from "~/components/modals/addBlogModal"
 import { AddPostModal } from "~/components/modals/addPostModal"
 import { ConfirmDialog } from "./confirmDialog"
+import { toast } from "sonner"
 
 export function CompanyActions({ company }: { company: Doc<"companies"> }) {
   const removeCompany = useMutation(api.companies.remove)
   const createProject = useMutation(api.projects.create)
   const updateCompany = useMutation(api.companies.update)
-  const { selectProject, selectCompany, clearSelection } = useEditorSelection()
+  const { selectProject, selectCompany, clearSelection, search } = useEditorSelection()
   const { companies, projects } = useEditorData()
 
   const [addProjectOpen, setAddProjectOpen] = useState(false)
@@ -97,7 +98,10 @@ export function CompanyActions({ company }: { company: Doc<"companies"> }) {
         description="This will delete the company and all projects, blogs, and posts under it."
         onConfirm={async () => {
           await removeCompany({ id: company._id })
-          clearSelection()
+          if (search.companyId === company._id) {
+            clearSelection()
+          }
+          toast.success("Company deleted")
         }}
       />
     </div>
@@ -108,7 +112,7 @@ export function ProjectActions({ project }: { project: Doc<"projects"> }) {
   const removeProject = useMutation(api.projects.remove)
   const createBlog = useMutation(api.blogs.create)
   const updateProject = useMutation(api.projects.update)
-  const { selectBlog, selectProject, clearSelection } = useEditorSelection()
+  const { selectBlog, selectProject, clearSelection, search } = useEditorSelection()
   const { companies, projects, blogs } = useEditorData()
 
   const [addBlogOpen, setAddBlogOpen] = useState(false)
@@ -183,7 +187,10 @@ export function ProjectActions({ project }: { project: Doc<"projects"> }) {
         description="This will delete the project and all blogs and posts under it."
         onConfirm={async () => {
           await removeProject({ id: project._id })
-          clearSelection()
+          if (search.projectId === project._id) {
+            clearSelection()
+          }
+          toast.success("Project deleted")
         }}
       />
     </div>
@@ -194,7 +201,7 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
   const removeBlog = useMutation(api.blogs.remove)
   const createPost = useMutation(api.blogPosts.create)
   const updateBlog = useMutation(api.blogs.update)
-  const { selectPost, selectBlog, clearSelection } = useEditorSelection()
+  const { selectPost, selectBlog, clearSelection, search } = useEditorSelection()
   const { blogs, posts, projects } = useEditorData()
 
   const [addPostOpen, setAddPostOpen] = useState(false)
@@ -276,7 +283,10 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
         description="This will delete the blog and all posts under it."
         onConfirm={async () => {
           await removeBlog({ id: blog._id })
-          clearSelection()
+          if (search.blogId === blog._id) {
+            clearSelection()
+          }
+          toast.success("Blog deleted")
         }}
       />
     </div>
@@ -357,6 +367,7 @@ export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
           if (search.postId === post._id) {
             clearPostSelection()
           }
+          toast.success("Post deleted")
         }}
       />
     </div>
