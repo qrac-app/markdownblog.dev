@@ -12,6 +12,7 @@ import {
   useCallback,
   useContext,
   useId,
+  useEffect,
   useState,
 } from 'react';
 import { cn } from '~/lib/utils';
@@ -144,6 +145,21 @@ export const TreeProvider = ({
       onSelectionChange,
     ],
   );
+
+  useEffect(() => {
+    if (defaultExpandedIds.length === 0) return;
+    setExpandedIds((prev) => {
+      let changed = false;
+      const next = new Set(prev);
+      for (const id of defaultExpandedIds) {
+        if (!next.has(id)) {
+          next.add(id);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [defaultExpandedIds]);
 
   return (
     <TreeContext.Provider

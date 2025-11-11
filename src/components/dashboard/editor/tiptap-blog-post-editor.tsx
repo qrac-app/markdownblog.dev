@@ -53,7 +53,7 @@ import {
   PopoverTrigger,
   PopoverAnchor,
 } from '~/components/ui/popover';
-import { ScrollArea } from '~/components/ui/scroll-area';
+import { ScrollArea, ScrollBar } from '~/components/ui/scroll-area';
 import { cn } from '~/lib/utils';
 
 import IconBold from '~icons/lucide/bold.jsx';
@@ -921,894 +921,922 @@ export function TiptapEditor({
         className,
       )}
     >
-      <div className="border-input bg-background sticky top-0 z-10 flex shrink-0 items-center gap-1 border-b p-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleBold().run()}
-          disabled={!editor?.can().chain().focus().toggleBold().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('bold') && 'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconBold className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleItalic().run()}
-          disabled={!editor?.can().chain().focus().toggleItalic().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('italic') && 'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconItalic className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleUnderline().run()}
-          disabled={!editor?.can().chain().focus().toggleUnderline().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('underline') && 'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconUnderline className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleStrike().run()}
-          disabled={!editor?.can().chain().focus().toggleStrike().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('strike') && 'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconStrikethrough className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleCode().run()}
-          disabled={!editor?.can().chain().focus().toggleCode().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('code') && 'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconCode className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
-          disabled={!editor?.can().chain().focus().toggleCodeBlock().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('codeBlock') && 'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconSquareCode className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            const isActive = editor?.isActive('textStyle', {
-              color: '#f5d701',
-            });
-            if (isActive) {
-              editor?.chain().focus().unsetColor().run();
-            } else {
-              editor?.chain().focus().setColor('#f5d701').run();
-            }
-          }}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('textStyle', { color: '#f5d701' }) &&
-            'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconHighlighter className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleSubscript().run()}
-          disabled={!editor?.can().chain().focus().toggleSubscript().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('subscript') && 'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconSubscript className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleSuperscript().run()}
-          disabled={!editor?.can().chain().focus().toggleSuperscript().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('superscript') &&
-            'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconSuperscript className="h-4 w-4" />
-        </Button>
-        <Dialog
-          open={linkDialogOpen}
-          onOpenChange={(open) => {
-            if (open) {
-              const existing = editor?.getAttributes('link')?.href as
-                | string
-                | undefined;
-              setLinkUrl(existing ?? '');
-            }
-            setLinkDialogOpen(open);
-          }}
-        >
-          <DialogTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={cn(
-                'h-8 w-8 p-0',
-                editor?.isActive('link') && 'bg-accent text-accent-foreground',
-              )}
-            >
-              <IconLink className="h-4 w-4" />
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Add Link</DialogTitle>
-              <DialogDescription>
-                Enter the URL you want to link to.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <Input
-                placeholder="https://example.com"
-                value={linkUrl}
-                onChange={(e) => setLinkUrl(e.target.value)}
-                type="url"
-                inputMode="url"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
+      <ScrollArea className="border-input bg-background sticky top-0 z-10 border-b">
+        <div className="flex shrink-0 items-center gap-1 p-2 w-max">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleBold().run()}
+            disabled={!editor?.can().chain().focus().toggleBold().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('bold') && 'bg-accent text-accent-foreground',
+            )}>
+            <IconBold className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleItalic().run()}
+            disabled={!editor?.can().chain().focus().toggleItalic().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('italic') && 'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconItalic className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleUnderline().run()}
+            disabled={!editor?.can().chain().focus().toggleUnderline().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('underline') && 'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconUnderline className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleStrike().run()}
+            disabled={!editor?.can().chain().focus().toggleStrike().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('strike') && 'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconStrikethrough className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleCode().run()}
+            disabled={!editor?.can().chain().focus().toggleCode().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('code') && 'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconCode className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
+            disabled={!editor?.can().chain().focus().toggleCodeBlock().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('codeBlock') && 'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconSquareCode className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              const isActive = editor?.isActive('textStyle', {
+                color: '#f5d701',
+              });
+              if (isActive) {
+                editor?.chain().focus().unsetColor().run();
+              } else {
+                editor?.chain().focus().setColor('#f5d701').run();
+              }
+            }}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('textStyle', { color: '#f5d701' }) &&
+              'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconHighlighter className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleSubscript().run()}
+            disabled={!editor?.can().chain().focus().toggleSubscript().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('subscript') && 'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconSubscript className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleSuperscript().run()}
+            disabled={!editor?.can().chain().focus().toggleSuperscript().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('superscript') &&
+              'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconSuperscript className="h-4 w-4" />
+          </Button>
+          <Dialog
+            open={linkDialogOpen}
+            onOpenChange={(open) => {
+              if (open) {
+                const existing = editor?.getAttributes('link')?.href as
+                  | string
+                  | undefined;
+                setLinkUrl(existing ?? '');
+              }
+              setLinkDialogOpen(open);
+            }}
+          >
+            <DialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn(
+                  'h-8 w-8 p-0',
+                  editor?.isActive('link') && 'bg-accent text-accent-foreground',
+                )}
+              >
+                <IconLink className="h-4 w-4" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Add Link</DialogTitle>
+                <DialogDescription>
+                  Enter the URL you want to link to.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <Input
+                  placeholder="https://example.com"
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  type="url"
+                  inputMode="url"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (isValidHttpUrl(linkUrl)) {
+                        editor?.chain().focus().setLink({ href: linkUrl }).run();
+                        setLinkDialogOpen(false);
+                        setLinkUrl('');
+                      }
+                    }
+                  }}
+                />
+              </div>
+              <DialogFooter>
+                {editor?.isActive('link') && (
+                  <Button
+                    variant="destructive"
+                    onClick={() => {
+                      editor?.chain().focus().unsetLink().run();
+                      setLinkDialogOpen(false);
+                      setLinkUrl('');
+                    }}
+                  >
+                    Remove Link
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setLinkDialogOpen(false);
+                    setLinkUrl('');
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => {
                     if (isValidHttpUrl(linkUrl)) {
                       editor?.chain().focus().setLink({ href: linkUrl }).run();
                       setLinkDialogOpen(false);
                       setLinkUrl('');
                     }
-                  }
-                }}
-              />
-            </div>
-            <DialogFooter>
-              {editor?.isActive('link') && (
-                <Button
-                  variant="destructive"
-                  onClick={() => {
-                    editor?.chain().focus().unsetLink().run();
-                    setLinkDialogOpen(false);
-                    setLinkUrl('');
                   }}
+                  disabled={!isValidHttpUrl(linkUrl)}
                 >
-                  Remove Link
+                  Add Link
                 </Button>
-              )}
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setLinkDialogOpen(false);
-                  setLinkUrl('');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={() => {
-                  if (isValidHttpUrl(linkUrl)) {
-                    editor?.chain().focus().setLink({ href: linkUrl }).run();
-                    setLinkDialogOpen(false);
-                    setLinkUrl('');
-                  }
-                }}
-                disabled={!isValidHttpUrl(linkUrl)}
-              >
-                Add Link
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
-        <Dialog
-          open={mathDialogOpen}
-          onOpenChange={(open) => {
-            if (open) {
-              const { state } = editor;
-              const { from } = state.selection;
-              const node = state.doc.nodeAt(from);
-              if (
-                node &&
-                (node.type.name === 'inlineMath' ||
-                  node.type.name === 'blockMath')
-              ) {
-                setMathType(
-                  node.type.name === 'blockMath' ? 'block' : 'inline',
-                );
-                setMathLatex(node.attrs.latex || '');
-              }
-            } else {
-              setEditingMathPos(null);
-            }
-            setMathDialogOpen(open);
-          }}
-        >
-          <DialogTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0"
-              onClick={() => {
-                setMathType('inline');
-                setMathLatex('');
+          <Dialog
+            open={mathDialogOpen}
+            onOpenChange={(open) => {
+              if (open) {
+                const { state } = editor;
+                const { from } = state.selection;
+                const node = state.doc.nodeAt(from);
+                if (
+                  node &&
+                  (node.type.name === 'inlineMath' ||
+                    node.type.name === 'blockMath')
+                ) {
+                  setMathType(
+                    node.type.name === 'blockMath' ? 'block' : 'inline',
+                  );
+                  setMathLatex(node.attrs.latex || '');
+                }
+              } else {
                 setEditingMathPos(null);
-              }}
-            >
-              <IconCalculator className="h-4 w-4" />
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>
-                {editingMathPos !== null
-                  ? 'Edit Math Formula'
-                  : 'Add Math Formula'}
-              </DialogTitle>
-              <DialogDescription>
-                Enter LaTeX code for your math formula.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Formula Type</label>
-                <div className="flex gap-2 mt-1">
-                  <Button
-                    variant={mathType === 'inline' ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setMathType('inline')}
-                  >
-                    Inline
-                  </Button>
-                  <Button
-                    variant={mathType === 'block' ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setMathType('block')}
-                  >
-                    Block
-                  </Button>
+              }
+              setMathDialogOpen(open);
+            }}
+          >
+            <DialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0"
+                onClick={() => {
+                  setMathType('inline');
+                  setMathLatex('');
+                  setEditingMathPos(null);
+                }}
+              >
+                <IconCalculator className="h-4 w-4" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>
+                  {editingMathPos !== null
+                    ? 'Edit Math Formula'
+                    : 'Add Math Formula'}
+                </DialogTitle>
+                <DialogDescription>
+                  Enter LaTeX code for your math formula.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Formula Type</label>
+                  <div className="flex gap-2 mt-1">
+                    <Button
+                      variant={mathType === 'inline' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setMathType('inline')}
+                    >
+                      Inline
+                    </Button>
+                    <Button
+                      variant={mathType === 'block' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setMathType('block')}
+                    >
+                      Block
+                    </Button>
+                  </div>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">LaTeX Code</label>
-                {mathType === 'inline' ? (
-                  <Input
-                    placeholder="e.g., \frac{a}{b}, x^2 + 2x + 1"
-                    value={mathLatex}
-                    onChange={(e) => setMathLatex(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (mathLatex.trim()) {
-                          if (editingMathPos !== null) {
-                            const node =
-                              editor?.state.doc.nodeAt(editingMathPos);
-                            if (node) {
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">LaTeX Code</label>
+                  {mathType === 'inline' ? (
+                    <Input
+                      placeholder="e.g., \frac{a}{b}, x^2 + 2x + 1"
+                      value={mathLatex}
+                      onChange={(e) => setMathLatex(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (mathLatex.trim()) {
+                            if (editingMathPos !== null) {
+                              const node =
+                                editor?.state.doc.nodeAt(editingMathPos);
+                              if (node) {
+                                const tr = editor.state.tr;
+                                tr.delete(
+                                  editingMathPos,
+                                  editingMathPos + node.nodeSize,
+                                );
+                                const mathNode =
+                                  editor.state.schema.nodes.inlineMath.create({
+                                    latex: mathLatex,
+                                  });
+                                const spaceNode = editor.state.schema.text(' ');
+                                tr.insert(editingMathPos, [mathNode, spaceNode]);
+                                editor.view.dispatch(tr);
+                                editor.commands.focus();
+                              }
+                            } else {
+                              const { from } = editor.state.selection;
                               const tr = editor.state.tr;
-                              tr.delete(
-                                editingMathPos,
-                                editingMathPos + node.nodeSize,
-                              );
                               const mathNode =
                                 editor.state.schema.nodes.inlineMath.create({
                                   latex: mathLatex,
                                 });
                               const spaceNode = editor.state.schema.text(' ');
-                              tr.insert(editingMathPos, [mathNode, spaceNode]);
+                              tr.insert(from, [mathNode, spaceNode]);
                               editor.view.dispatch(tr);
                               editor.commands.focus();
                             }
-                          } else {
-                            const { from } = editor.state.selection;
+                            setMathDialogOpen(false);
+                            setMathLatex('');
+                            setEditingMathPos(null);
+                          }
+                        }
+                      }}
+                    />
+                  ) : (
+                    <Textarea
+                      placeholder="e.g., \sum_{n=1}^{\infty} \frac{1}{n^2}"
+                      value={mathLatex}
+                      onChange={(e) => setMathLatex(e.target.value)}
+                      className="min-h-[100px] resize-none"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                          e.preventDefault();
+                          if (mathLatex.trim()) {
+                            if (editingMathPos !== null) {
+                              const node =
+                                editor?.state.doc.nodeAt(editingMathPos);
+                              if (node) {
+                                editor
+                                  ?.chain()
+                                  .focus()
+                                  .deleteRange({
+                                    from: editingMathPos,
+                                    to: editingMathPos + node.nodeSize,
+                                  })
+                                  .insertBlockMath({ latex: mathLatex })
+                                  .run();
+                              }
+                            } else {
+                              editor
+                                ?.chain()
+                                .focus()
+                                .insertBlockMath({ latex: mathLatex })
+                                .run();
+                            }
+                            setMathDialogOpen(false);
+                            setMathLatex('');
+                            setEditingMathPos(null);
+                          }
+                        }
+                      }}
+                    />
+                  )}
+                  {mathType === 'block' && (
+                    <p className="text-muted-foreground text-xs">
+                      Tip: Use Ctrl+Enter (Cmd+Enter on Mac) to insert the formula
+                    </p>
+                  )}
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setMathDialogOpen(false);
+                    setMathLatex('');
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => {
+                    if (mathLatex.trim()) {
+                      if (editingMathPos !== null) {
+                        const node = editor?.state.doc.nodeAt(editingMathPos);
+                        if (node && editor) {
+                          if (mathType === 'inline') {
                             const tr = editor.state.tr;
+                            tr.delete(
+                              editingMathPos,
+                              editingMathPos + node.nodeSize,
+                            );
                             const mathNode =
                               editor.state.schema.nodes.inlineMath.create({
                                 latex: mathLatex,
                               });
                             const spaceNode = editor.state.schema.text(' ');
-                            tr.insert(from, [mathNode, spaceNode]);
+                            tr.insert(editingMathPos, [mathNode, spaceNode]);
                             editor.view.dispatch(tr);
                             editor.commands.focus();
-                          }
-                          setMathDialogOpen(false);
-                          setMathLatex('');
-                          setEditingMathPos(null);
-                        }
-                      }
-                    }}
-                  />
-                ) : (
-                  <Textarea
-                    placeholder="e.g., \sum_{n=1}^{\infty} \frac{1}{n^2}"
-                    value={mathLatex}
-                    onChange={(e) => setMathLatex(e.target.value)}
-                    className="min-h-[100px] resize-none"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                        e.preventDefault();
-                        if (mathLatex.trim()) {
-                          if (editingMathPos !== null) {
-                            const node =
-                              editor?.state.doc.nodeAt(editingMathPos);
-                            if (node) {
-                              editor
-                                ?.chain()
-                                .focus()
-                                .deleteRange({
-                                  from: editingMathPos,
-                                  to: editingMathPos + node.nodeSize,
-                                })
-                                .insertBlockMath({ latex: mathLatex })
-                                .run();
-                            }
                           } else {
                             editor
-                              ?.chain()
+                              .chain()
                               .focus()
+                              .deleteRange({
+                                from: editingMathPos,
+                                to: editingMathPos + node.nodeSize,
+                              })
                               .insertBlockMath({ latex: mathLatex })
                               .run();
                           }
-                          setMathDialogOpen(false);
-                          setMathLatex('');
-                          setEditingMathPos(null);
                         }
-                      }
-                    }}
-                  />
-                )}
-                {mathType === 'block' && (
-                  <p className="text-muted-foreground text-xs">
-                    Tip: Use Ctrl+Enter (Cmd+Enter on Mac) to insert the formula
-                  </p>
-                )}
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setMathDialogOpen(false);
-                  setMathLatex('');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={() => {
-                  if (mathLatex.trim()) {
-                    if (editingMathPos !== null) {
-                      const node = editor?.state.doc.nodeAt(editingMathPos);
-                      if (node && editor) {
-                        if (mathType === 'inline') {
+                      } else {
+                        if (mathType === 'inline' && editor) {
+                          const { from } = editor.state.selection;
                           const tr = editor.state.tr;
-                          tr.delete(
-                            editingMathPos,
-                            editingMathPos + node.nodeSize,
-                          );
                           const mathNode =
                             editor.state.schema.nodes.inlineMath.create({
                               latex: mathLatex,
                             });
                           const spaceNode = editor.state.schema.text(' ');
-                          tr.insert(editingMathPos, [mathNode, spaceNode]);
+                          tr.insert(from, [mathNode, spaceNode]);
                           editor.view.dispatch(tr);
                           editor.commands.focus();
                         } else {
                           editor
-                            .chain()
+                            ?.chain()
                             .focus()
-                            .deleteRange({
-                              from: editingMathPos,
-                              to: editingMathPos + node.nodeSize,
-                            })
                             .insertBlockMath({ latex: mathLatex })
                             .run();
                         }
                       }
-                    } else {
-                      if (mathType === 'inline' && editor) {
-                        const { from } = editor.state.selection;
-                        const tr = editor.state.tr;
-                        const mathNode =
-                          editor.state.schema.nodes.inlineMath.create({
-                            latex: mathLatex,
-                          });
-                        const spaceNode = editor.state.schema.text(' ');
-                        tr.insert(from, [mathNode, spaceNode]);
-                        editor.view.dispatch(tr);
-                        editor.commands.focus();
-                      } else {
-                        editor
-                          ?.chain()
-                          .focus()
-                          .insertBlockMath({ latex: mathLatex })
-                          .run();
-                      }
+                      setMathDialogOpen(false);
+                      setMathLatex('');
+                      setEditingMathPos(null);
                     }
-                    setMathDialogOpen(false);
-                    setMathLatex('');
-                    setEditingMathPos(null);
-                  }
-                }}
-                disabled={!mathLatex.trim()}
-              >
-                {editingMathPos !== null ? 'Update Formula' : 'Insert Formula'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+                  }}
+                  disabled={!mathLatex.trim()}
+                >
+                  {editingMathPos !== null ? 'Update Formula' : 'Insert Formula'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
-        <Popover open={emojiPickerOpen} onOpenChange={setEmojiPickerOpen}>
-          <PopoverTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-              <span className="text-base">😀</span>
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-80 p-0" align="start">
-            <div className="border-b p-3">
-              <Input
-                placeholder="Search emojis..."
-                value={emojiSearch}
-                onChange={(e) => setEmojiSearch(e.target.value)}
-                className="h-8"
-              />
-            </div>
-            <ScrollArea className="h-64">
-              <div className="grid grid-cols-8 gap-1 p-2">
-                {availableEmojis
-                  .filter((emoji) => {
-                    if (!emojiSearch) return true;
-                    const search = emojiSearch.toLowerCase();
-                    return (
-                      emoji.name.toLowerCase().includes(search) ||
-                      emoji.shortcodes.some((code) =>
-                        code.toLowerCase().includes(search),
-                      ) ||
-                      emoji.tags?.some((tag) =>
-                        tag.toLowerCase().includes(search),
-                      )
-                    );
-                  })
-                  .map((emoji) => (
-                    <button
-                      key={emoji.name}
-                      className="hover:bg-accent flex h-8 w-8 items-center justify-center rounded text-lg transition-colors"
-                      onClick={() => {
-                        if (emoji.emoji) {
+          <Popover open={emojiPickerOpen} onOpenChange={setEmojiPickerOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                <span className="text-base">😀</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-0" align="start">
+              <div className="border-b p-3">
+                <Input
+                  placeholder="Search emojis..."
+                  value={emojiSearch}
+                  onChange={(e) => setEmojiSearch(e.target.value)}
+                  className="h-8"
+                />
+              </div>
+              <ScrollArea className="h-64">
+                <div className="grid grid-cols-8 gap-1 p-2">
+                  {availableEmojis
+                    .filter((emoji) => {
+                      if (!emojiSearch) return true;
+                      const search = emojiSearch.toLowerCase();
+                      return (
+                        emoji.name.toLowerCase().includes(search) ||
+                        emoji.shortcodes.some((code) =>
+                          code.toLowerCase().includes(search),
+                        ) ||
+                        emoji.tags?.some((tag) =>
+                          tag.toLowerCase().includes(search),
+                        )
+                      );
+                    })
+                    .map((emoji) => (
+                      <button
+                        key={emoji.name}
+                        className="hover:bg-accent flex h-8 w-8 items-center justify-center rounded text-lg transition-colors"
+                        onClick={() => {
+                          if (emoji.emoji) {
+                            editor
+                              ?.chain()
+                              .focus()
+                              .insertContent(emoji.emoji + ' ')
+                              .run();
+                            setEmojiPickerOpen(false);
+                            setEmojiSearch('');
+                          }
+                        }}
+                        title={`:${emoji.shortcodes[0]}:`}
+                        type="button"
+                      >
+                        {emoji.emoji}
+                      </button>
+                    ))}
+                </div>
+              </ScrollArea>
+            </PopoverContent>
+          </Popover>
+
+          <div className="bg-border mx-1 h-6 w-px" />
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().setParagraph().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('paragraph') && 'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconPilcrow className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              editor?.chain().focus().toggleHeading({ level: 1 }).run()
+            }
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('heading', { level: 1 }) &&
+              'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconHeading1 className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              editor?.chain().focus().toggleHeading({ level: 2 }).run()
+            }
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('heading', { level: 2 }) &&
+              'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconHeading2 className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              editor?.chain().focus().toggleHeading({ level: 3 }).run()
+            }
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('heading', { level: 3 }) &&
+              'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconHeading3 className="h-4 w-4" />
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              editor?.chain().focus().clearNodes().unsetAllMarks().run()
+            }
+            className="h-8 w-8 p-0"
+          >
+            <IconRemoveFormatting className="h-4 w-4" />
+          </Button>
+
+          <div className="bg-border mx-1 h-6 w-px" />
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleBulletList().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('bulletList') &&
+              'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconList className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('orderedList') &&
+              'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconListOrdered className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleTaskList().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('taskList') && 'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconCheckSquare className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().toggleBlockquote().run()}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('blockquote') &&
+              'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconQuote className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().setHorizontalRule().run()}
+            className="h-8 w-8 p-0"
+          >
+            <IconMinus className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (editor?.isActive('details')) {
+                editor?.chain().focus().unsetDetails().run();
+              } else {
+                editor?.chain().focus().setDetails().run();
+              }
+            }}
+            className={cn(
+              'h-8 w-8 p-0',
+              editor?.isActive('details') && 'bg-accent text-accent-foreground',
+            )}
+          >
+            <IconChevronRight className="h-4 w-4" />
+          </Button>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn(
+                  'h-8 w-8 p-0',
+                  editor?.isActive('table') && 'bg-accent text-accent-foreground',
+                )}
+              >
+                <IconTable className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-2" align="start">
+              <div className="space-y-2">
+                {!editor?.isActive('table') ? (
+                  <>
+                    <div className="mb-2 text-sm font-medium">Insert Table</div>
+                    <div className="space-y-2">
+                      <div className="flex gap-2">
+                        <div className="flex-1">
+                          <label className="text-muted-foreground text-xs">
+                            Rows
+                          </label>
+                          <Input
+                            type="number"
+                            min="1"
+                            max="20"
+                            value={tableRows}
+                            onChange={(e) =>
+                              setTableRows(
+                                Math.max(
+                                  1,
+                                  Math.min(20, parseInt(e.target.value) || 1),
+                                ),
+                              )
+                            }
+                            className="h-8"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <label className="text-muted-foreground text-xs">
+                            Columns
+                          </label>
+                          <Input
+                            type="number"
+                            min="1"
+                            max="20"
+                            value={tableCols}
+                            onChange={(e) =>
+                              setTableCols(
+                                Math.max(
+                                  1,
+                                  Math.min(20, parseInt(e.target.value) || 1),
+                                ),
+                              )
+                            }
+                            className="h-8"
+                          />
+                        </div>
+                      </div>
+                      <Button
+                        variant="default"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => {
                           editor
                             ?.chain()
                             .focus()
-                            .insertContent(emoji.emoji + ' ')
+                            .insertTable({
+                              rows: tableRows,
+                              cols: tableCols,
+                              withHeaderRow: true,
+                            })
                             .run();
-                          setEmojiPickerOpen(false);
-                          setEmojiSearch('');
-                        }
-                      }}
-                      title={`:${emoji.shortcodes[0]}:`}
-                      type="button"
-                    >
-                      {emoji.emoji}
-                    </button>
-                  ))}
-              </div>
-            </ScrollArea>
-          </PopoverContent>
-        </Popover>
-
-        <div className="bg-border mx-1 h-6 w-px" />
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().setParagraph().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('paragraph') && 'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconPilcrow className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() =>
-            editor?.chain().focus().toggleHeading({ level: 1 }).run()
-          }
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('heading', { level: 1 }) &&
-            'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconHeading1 className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() =>
-            editor?.chain().focus().toggleHeading({ level: 2 }).run()
-          }
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('heading', { level: 2 }) &&
-            'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconHeading2 className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() =>
-            editor?.chain().focus().toggleHeading({ level: 3 }).run()
-          }
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('heading', { level: 3 }) &&
-            'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconHeading3 className="h-4 w-4" />
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() =>
-            editor?.chain().focus().clearNodes().unsetAllMarks().run()
-          }
-          className="h-8 w-8 p-0"
-        >
-          <IconRemoveFormatting className="h-4 w-4" />
-        </Button>
-
-        <div className="bg-border mx-1 h-6 w-px" />
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleBulletList().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('bulletList') &&
-            'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconList className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('orderedList') &&
-            'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconListOrdered className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleTaskList().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('taskList') && 'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconCheckSquare className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('blockquote') &&
-            'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconQuote className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().setHorizontalRule().run()}
-          className="h-8 w-8 p-0"
-        >
-          <IconMinus className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            if (editor?.isActive('details')) {
-              editor?.chain().focus().unsetDetails().run();
-            } else {
-              editor?.chain().focus().setDetails().run();
-            }
-          }}
-          className={cn(
-            'h-8 w-8 p-0',
-            editor?.isActive('details') && 'bg-accent text-accent-foreground',
-          )}
-        >
-          <IconChevronRight className="h-4 w-4" />
-        </Button>
-
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={cn(
-                'h-8 w-8 p-0',
-                editor?.isActive('table') && 'bg-accent text-accent-foreground',
-              )}
-            >
-              <IconTable className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-64 p-2" align="start">
-            <div className="space-y-2">
-              {!editor?.isActive('table') ? (
-                <>
-                  <div className="mb-2 text-sm font-medium">Insert Table</div>
-                  <div className="space-y-2">
-                    <div className="flex gap-2">
-                      <div className="flex-1">
-                        <label className="text-muted-foreground text-xs">
-                          Rows
-                        </label>
-                        <Input
-                          type="number"
-                          min="1"
-                          max="20"
-                          value={tableRows}
-                          onChange={(e) =>
-                            setTableRows(
-                              Math.max(
-                                1,
-                                Math.min(20, parseInt(e.target.value) || 1),
-                              ),
-                            )
-                          }
-                          className="h-8"
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <label className="text-muted-foreground text-xs">
-                          Columns
-                        </label>
-                        <Input
-                          type="number"
-                          min="1"
-                          max="20"
-                          value={tableCols}
-                          onChange={(e) =>
-                            setTableCols(
-                              Math.max(
-                                1,
-                                Math.min(20, parseInt(e.target.value) || 1),
-                              ),
-                            )
-                          }
-                          className="h-8"
-                        />
-                      </div>
+                        }}
+                        disabled={tableRows < 1 || tableCols < 1}
+                      >
+                        <IconPlus className="mr-2 h-4 w-4" />
+                        Insert Table
+                      </Button>
                     </div>
-                    <Button
-                      variant="default"
-                      size="sm"
-                      className="w-full"
-                      onClick={() => {
-                        editor
-                          ?.chain()
-                          .focus()
-                          .insertTable({
-                            rows: tableRows,
-                            cols: tableCols,
-                            withHeaderRow: true,
-                          })
-                          .run();
-                      }}
-                      disabled={tableRows < 1 || tableCols < 1}
-                    >
-                      <IconPlus className="mr-2 h-4 w-4" />
-                      Insert Table
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="mb-2 text-sm font-medium">Table Options</div>
-                  <div className="grid grid-cols-2 gap-1">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        editor?.chain().focus().addColumnBefore().run()
-                      }
-                    >
-                      <IconColumns className="mr-1 h-4 w-4" />
-                      Col Before
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        editor?.chain().focus().addColumnAfter().run()
-                      }
-                    >
-                      <IconColumns className="mr-1 h-4 w-4" />
-                      Col After
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        editor?.chain().focus().addRowBefore().run()
-                      }
-                    >
-                      <IconRows className="mr-1 h-4 w-4" />
-                      Row Before
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        editor?.chain().focus().addRowAfter().run()
-                      }
-                    >
-                      <IconRows className="mr-1 h-4 w-4" />
-                      Row After
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        editor?.chain().focus().deleteColumn().run()
-                      }
-                    >
-                      <IconTrash className="mr-1 h-4 w-4" />
-                      Del Col
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => editor?.chain().focus().deleteRow().run()}
-                    >
-                      <IconTrash className="mr-1 h-4 w-4" />
-                      Del Row
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        editor?.chain().focus().toggleHeaderRow().run()
-                      }
-                      className="col-span-2"
-                    >
-                      <IconTableProperties className="mr-1 h-4 w-4" />
-                      Toggle Header Row
-                    </Button>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="col-span-2"
-                        >
-                          <IconTableProperties className="mr-1 h-4 w-4" />
-                          Merge
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-56 p-2" align="start">
-                        <div className="flex flex-col gap-1">
-                          <Button
-                            variant="default"
-                            size="sm"
-                            onClick={() =>
-                              editor?.chain().focus().mergeCells().run()
-                            }
-                            disabled={
-                              !editor?.can().chain().focus().mergeCells().run()
-                            }
-                          >
-                            Merge selected cells
-                          </Button>
+                  </>
+                ) : (
+                  <>
+                    <div className="mb-2 text-sm font-medium">Table Options</div>
+                    <div className="grid grid-cols-2 gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          editor?.chain().focus().addColumnBefore().run()
+                        }
+                      >
+                        <IconColumns className="mr-1 h-4 w-4" />
+                        Col Before
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          editor?.chain().focus().addColumnAfter().run()
+                        }
+                      >
+                        <IconColumns className="mr-1 h-4 w-4" />
+                        Col After
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          editor?.chain().focus().addRowBefore().run()
+                        }
+                      >
+                        <IconRows className="mr-1 h-4 w-4" />
+                        Row Before
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          editor?.chain().focus().addRowAfter().run()
+                        }
+                      >
+                        <IconRows className="mr-1 h-4 w-4" />
+                        Row After
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          editor?.chain().focus().deleteColumn().run()
+                        }
+                      >
+                        <IconTrash className="mr-1 h-4 w-4" />
+                        Del Col
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => editor?.chain().focus().deleteRow().run()}
+                      >
+                        <IconTrash className="mr-1 h-4 w-4" />
+                        Del Row
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          editor?.chain().focus().toggleHeaderRow().run()
+                        }
+                        className="col-span-2"
+                      >
+                        <IconTableProperties className="mr-1 h-4 w-4" />
+                        Toggle Header Row
+                      </Button>
+                      <Popover>
+                        <PopoverTrigger asChild>
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() =>
-                              editor?.chain().focus().splitCell().run()
-                            }
-                            disabled={
-                              !editor?.can().chain().focus().splitCell().run()
-                            }
+                            className="col-span-2"
                           >
-                            Split cell
+                            <IconTableProperties className="mr-1 h-4 w-4" />
+                            Merge
                           </Button>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() =>
-                        editor?.chain().focus().deleteTable().run()
-                      }
-                      className="col-span-2"
-                    >
-                      <IconTrash className="mr-1 h-4 w-4" />
-                      Delete Table
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
-          </PopoverContent>
-        </Popover>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-56 p-2" align="start">
+                          <div className="flex flex-col gap-1">
+                            <Button
+                              variant="default"
+                              size="sm"
+                              onClick={() =>
+                                editor?.chain().focus().mergeCells().run()
+                              }
+                              disabled={
+                                !editor?.can().chain().focus().mergeCells().run()
+                              }
+                            >
+                              Merge selected cells
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                editor?.chain().focus().splitCell().run()
+                              }
+                              disabled={
+                                !editor?.can().chain().focus().splitCell().run()
+                              }
+                            >
+                              Split cell
+                            </Button>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() =>
+                          editor?.chain().focus().deleteTable().run()
+                        }
+                        className="col-span-2"
+                      >
+                        <IconTrash className="mr-1 h-4 w-4" />
+                        Delete Table
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
 
-        <Dialog
-          open={youtubeDialogOpen}
-          onOpenChange={(open) => {
-            if (open) {
-              setYoutubeUrl('');
-            }
-            setYoutubeDialogOpen(open);
-          }}
-        >
-          <DialogTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-              <IconYoutube className="h-4 w-4" />
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Embed YouTube Video</DialogTitle>
-              <DialogDescription>
-                Enter the URL of the YouTube video you want to embed.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <Input
-                placeholder="https://www.youtube.com/watch?v=..."
-                value={youtubeUrl}
-                onChange={(e) => setYoutubeUrl(e.target.value)}
-                type="url"
-                inputMode="url"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
+          <Dialog
+            open={youtubeDialogOpen}
+            onOpenChange={(open) => {
+              if (open) {
+                setYoutubeUrl('');
+              }
+              setYoutubeDialogOpen(open);
+            }}
+          >
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                <IconYoutube className="h-4 w-4" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Embed YouTube Video</DialogTitle>
+                <DialogDescription>
+                  Enter the URL of the YouTube video you want to embed.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <Input
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  value={youtubeUrl}
+                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                  type="url"
+                  inputMode="url"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (youtubeUrl.trim() && isValidYoutubeUrl(youtubeUrl)) {
+                        const nocookieUrl = convertToNocookieUrl(youtubeUrl);
+                        editor
+                          ?.chain()
+                          .focus()
+                          .setYoutubeVideo({
+                            src: nocookieUrl,
+                          })
+                          .run();
+                        setYoutubeDialogOpen(false);
+                        setYoutubeUrl('');
+                      }
+                    }
+                  }}
+                />
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setYoutubeDialogOpen(false);
+                    setYoutubeUrl('');
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => {
                     if (youtubeUrl.trim() && isValidYoutubeUrl(youtubeUrl)) {
                       const nocookieUrl = convertToNocookieUrl(youtubeUrl);
                       editor
@@ -1821,94 +1849,67 @@ export function TiptapEditor({
                       setYoutubeDialogOpen(false);
                       setYoutubeUrl('');
                     }
-                  }
-                }}
-              />
-            </div>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setYoutubeDialogOpen(false);
-                  setYoutubeUrl('');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={() => {
-                  if (youtubeUrl.trim() && isValidYoutubeUrl(youtubeUrl)) {
-                    const nocookieUrl = convertToNocookieUrl(youtubeUrl);
-                    editor
-                      ?.chain()
-                      .focus()
-                      .setYoutubeVideo({
-                        src: nocookieUrl,
-                      })
-                      .run();
-                    setYoutubeDialogOpen(false);
-                    setYoutubeUrl('');
-                  }
-                }}
-                disabled={!youtubeUrl.trim() || !isValidYoutubeUrl(youtubeUrl)}
-              >
-                Embed Video
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+                  }}
+                  disabled={!youtubeUrl.trim() || !isValidYoutubeUrl(youtubeUrl)}
+                >
+                  Embed Video
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
-        <div className="bg-border mx-1 h-6 w-px" />
+          <div className="bg-border mx-1 h-6 w-px" />
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().undo().run()}
-          disabled={!editor?.can().chain().focus().undo().run()}
-          className="h-8 w-8 p-0"
-        >
-          <IconUndo className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => editor?.chain().focus().redo().run()}
-          disabled={!editor?.can().chain().focus().redo().run()}
-          className="h-8 w-8 p-0"
-        >
-          <IconRedo className="h-4 w-4" />
-        </Button>
-        <div className="bg-border mx-1 h-6 w-px" />
-        <div className="ml-auto flex items-center gap-2">
-          {typeof maxLength === 'number' && (
-            <div className="text-xs tabular-nums">
-              {(() => {
-                const cls =
-                  charCount >= (maxLength || 0)
-                    ? 'text-destructive'
-                    : charCount >= Math.floor((maxLength || 0) * 0.5)
-                      ? 'text-orange-400'
-                      : 'text-muted-foreground';
-                return (
-                  <span className={cn(cls)}>
-                    {charCount}/{maxLength}
-                  </span>
-                );
-              })()}
-            </div>
-          )}
-          <div className="bg-border h-6 w-px" />
           <Button
             variant="ghost"
             size="sm"
-            aria-label="Close editor"
+            onClick={() => editor?.chain().focus().undo().run()}
+            disabled={!editor?.can().chain().focus().undo().run()}
             className="h-8 w-8 p-0"
-            onClick={() => onClose?.()}
           >
-            <IconX className="h-4 w-4" />
+            <IconUndo className="h-4 w-4" />
           </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => editor?.chain().focus().redo().run()}
+            disabled={!editor?.can().chain().focus().redo().run()}
+            className="h-8 w-8 p-0"
+          >
+            <IconRedo className="h-4 w-4" />
+          </Button>
+          <div className="bg-border mx-1 h-6 w-px" />
+          <div className="ml-auto flex items-center gap-2">
+            {typeof maxLength === 'number' && (
+              <div className="text-xs tabular-nums">
+                {(() => {
+                  const cls =
+                    charCount >= (maxLength || 0)
+                      ? 'text-destructive'
+                      : charCount >= Math.floor((maxLength || 0) * 0.5)
+                        ? 'text-orange-400'
+                        : 'text-muted-foreground';
+                  return (
+                    <span className={cn(cls)}>
+                      {charCount}/{maxLength}
+                    </span>
+                  );
+                })()}
+              </div>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Close editor"
+              className="h-8 w-8 p-0"
+              onClick={() => onClose?.()}
+            >
+              <IconX className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
 
       <ScrollArea className="flex-1 min-h-0">
         <div

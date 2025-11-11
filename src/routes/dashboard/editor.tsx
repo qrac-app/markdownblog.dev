@@ -41,7 +41,7 @@ function Page() {
               </ScrollArea>
             </ResizablePanel>
             <ResizableHandle withHandle />
-            <ResizablePanel defaultSize={hasSelection ? 67 : 0} minSize={hasSelection ? 75 : 0}>
+            <ResizablePanel defaultSize={hasSelection ? 67 : 0} minSize={hasSelection ? 35 : 0}>
               <BlogPostViewer />
             </ResizablePanel>
           </ResizablePanelGroup>
