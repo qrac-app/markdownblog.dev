@@ -26,6 +26,7 @@ import type * as preferences from "../preferences.js";
 import type * as projects from "../projects.js";
 import type * as router from "../router.js";
 import type * as sources from "../sources.js";
+import type * as usage from "../usage.js";
 import type * as users from "../users.js";
 import type * as validators from "../validators.js";
 
@@ -62,6 +63,7 @@ declare const fullApi: ApiFromModules<{
   projects: typeof projects;
   router: typeof router;
   sources: typeof sources;
+  usage: typeof usage;
   users: typeof users;
   validators: typeof validators;
 }>;

@@ -5,6 +5,8 @@ import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { betterAuth } from "better-auth";
 import { passkey } from "better-auth/plugins/passkey"
+import { v } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
 
 const siteUrl = process.env.SITE_URL!;
 
@@ -82,5 +84,54 @@ export const getCurrentUser = query({
   args: {},
   handler: async (ctx) => {
     return authComponent.getAuthUser(ctx);
+  },
+});
+
+export const getPasswordCapability = query({
+  args: {},
+  returns: v.object({
+    canChangePassword: v.boolean(),
+    providers: v.array(v.string()),
+  }),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      return { canChangePassword: false, providers: [] };
+    }
+
+    const credentialAccount = await ctx.runQuery(
+      components.betterAuth.adapter.findOne,
+      {
+        model: "account",
+        select: ["providerId"],
+        where: [
+          { field: "userId", operator: "eq", value: userId },
+          { field: "providerId", operator: "eq", value: "credential" },
+        ],
+      }
+    );
+
+    const canChangePassword = Boolean(credentialAccount);
+
+    const res = await ctx.runQuery(
+      components.betterAuth.adapter.findMany,
+      {
+        model: "account",
+        where: [{ field: "userId", operator: "eq", value: userId }],
+        paginationOpts: { numItems: 10, cursor: null },
+      }
+    );
+
+    const accounts: Array<{ providerId?: string }> = Array.isArray(res)
+      ? (res as Array<{ providerId?: string }>)
+      : Array.isArray((res as any)?.page)
+        ? ((res as any).page as Array<{ providerId?: string }>)
+        : [];
+
+    const providers = accounts
+      .map((a) => a?.providerId)
+      .filter((p): p is string => typeof p === "string");
+
+    return { canChangePassword, providers };
   },
 });

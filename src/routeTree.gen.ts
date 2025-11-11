@@ -19,6 +19,9 @@ import { Route as PublicVerifyRouteImport } from './routes/_public/verify'
 import { Route as PublicSignUpRouteImport } from './routes/_public/sign-up'
 import { Route as PublicSignInRouteImport } from './routes/_public/sign-in'
 import { Route as PublicPricingRouteImport } from './routes/_public/pricing'
+import { Route as DashboardSettingsUsageBillingRouteImport } from './routes/dashboard/settings/usage-billing'
+import { Route as DashboardSettingsThemingRouteImport } from './routes/dashboard/settings/theming'
+import { Route as DashboardSettingsAccountRouteImport } from './routes/dashboard/settings/account'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const DashboardRoute = DashboardRouteImport.update({
@@ -70,6 +73,24 @@ const PublicPricingRoute = PublicPricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => PublicRoute,
 } as any)
+const DashboardSettingsUsageBillingRoute =
+  DashboardSettingsUsageBillingRouteImport.update({
+    id: '/settings/usage-billing',
+    path: '/settings/usage-billing',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardSettingsThemingRoute =
+  DashboardSettingsThemingRouteImport.update({
+    id: '/settings/theming',
+    path: '/settings/theming',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardSettingsAccountRoute =
+  DashboardSettingsAccountRouteImport.update({
+    id: '/settings/account',
+    path: '/settings/account',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -87,6 +108,9 @@ export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
+  '/dashboard/settings/theming': typeof DashboardSettingsThemingRoute
+  '/dashboard/settings/usage-billing': typeof DashboardSettingsUsageBillingRoute
 }
 export interface FileRoutesByTo {
   '/pricing': typeof PublicPricingRoute
@@ -98,6 +122,9 @@ export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
+  '/dashboard/settings/theming': typeof DashboardSettingsThemingRoute
+  '/dashboard/settings/usage-billing': typeof DashboardSettingsUsageBillingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -112,6 +139,9 @@ export interface FileRoutesById {
   '/_public/': typeof PublicIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
+  '/dashboard/settings/theming': typeof DashboardSettingsThemingRoute
+  '/dashboard/settings/usage-billing': typeof DashboardSettingsUsageBillingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -126,6 +156,9 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard/'
     | '/api/auth/$'
+    | '/dashboard/settings/account'
+    | '/dashboard/settings/theming'
+    | '/dashboard/settings/usage-billing'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/pricing'
@@ -137,6 +170,9 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/api/auth/$'
+    | '/dashboard/settings/account'
+    | '/dashboard/settings/theming'
+    | '/dashboard/settings/usage-billing'
   id:
     | '__root__'
     | '/_public'
@@ -150,6 +186,9 @@ export interface FileRouteTypes {
     | '/_public/'
     | '/dashboard/'
     | '/api/auth/$'
+    | '/dashboard/settings/account'
+    | '/dashboard/settings/theming'
+    | '/dashboard/settings/usage-billing'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -230,6 +269,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicPricingRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/dashboard/settings/usage-billing': {
+      id: '/dashboard/settings/usage-billing'
+      path: '/settings/usage-billing'
+      fullPath: '/dashboard/settings/usage-billing'
+      preLoaderRoute: typeof DashboardSettingsUsageBillingRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/settings/theming': {
+      id: '/dashboard/settings/theming'
+      path: '/settings/theming'
+      fullPath: '/dashboard/settings/theming'
+      preLoaderRoute: typeof DashboardSettingsThemingRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/settings/account': {
+      id: '/dashboard/settings/account'
+      path: '/settings/account'
+      fullPath: '/dashboard/settings/account'
+      preLoaderRoute: typeof DashboardSettingsAccountRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -263,12 +323,18 @@ interface DashboardRouteChildren {
   DashboardEditorRoute: typeof DashboardEditorRoute
   DashboardOverviewRoute: typeof DashboardOverviewRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardSettingsAccountRoute: typeof DashboardSettingsAccountRoute
+  DashboardSettingsThemingRoute: typeof DashboardSettingsThemingRoute
+  DashboardSettingsUsageBillingRoute: typeof DashboardSettingsUsageBillingRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardEditorRoute: DashboardEditorRoute,
   DashboardOverviewRoute: DashboardOverviewRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardSettingsAccountRoute: DashboardSettingsAccountRoute,
+  DashboardSettingsThemingRoute: DashboardSettingsThemingRoute,
+  DashboardSettingsUsageBillingRoute: DashboardSettingsUsageBillingRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
