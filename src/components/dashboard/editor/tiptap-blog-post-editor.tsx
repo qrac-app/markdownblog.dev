@@ -183,9 +183,17 @@ const createMarkdownPasteExtension = (maxLength?: number) =>
               event.preventDefault();
 
               if (maxLength) {
-                const tempDiv = document.createElement('div');
-                tempDiv.innerHTML = htmlContent;
-                const newTextLength = tempDiv.textContent?.length || 0;
+                const browserParser = new window.DOMParser();
+                const tempDoc = browserParser.parseFromString(
+                  htmlContent,
+                  'text/html',
+                );
+                const tempSlice = ProseMirrorDOMParser.fromSchema(
+                  view.state.schema,
+                ).parseSlice(tempDoc.body);
+                const newTextLength = tempSlice.content
+                  .textBetween(0, tempSlice.content.size, '\n')
+                  .length;
                 const { from, to } = view.state.selection;
                 const currentLength = view.state.doc.textContent.length;
                 const delta = newTextLength - (to - from);
@@ -312,9 +320,25 @@ export function TiptapEditor({
   }, [mathDialogOpen, mathType, mathLatex]);
 
   const isValidHttpUrl = (value: string) => {
+    if (!value || typeof value !== 'string') return false;
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    if (trimmed.startsWith('//')) return false;
+    if (/^(javascript|data|vbscript|file|blob):/i.test(trimmed)) return false;
+    if (/[\r\n]/.test(trimmed) || /%0a|%0d|%00/i.test(trimmed)) return false;
     try {
-      const url = new URL(value);
-      return url.protocol === 'http:' || url.protocol === 'https:';
+      const url = new URL(trimmed);
+      if (!(url.protocol === 'http:' || url.protocol === 'https:')) return false;
+      if (url.username || url.password) return false;
+      const host = url.hostname;
+      if (!host) return false;
+      const isIPv4 = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
+      const isIPv6 = /:/.test(host);
+      if (isIPv4 || isIPv6) return false;
+      const isLocalhost = host === 'localhost' || host.endsWith('.localhost');
+      const hasDot = host.includes('.');
+      if (!isLocalhost && !hasDot) return false;
+      return true;
     } catch {
       return false;
     }
@@ -521,6 +545,18 @@ export function TiptapEditor({
           '[&_div[data-youtube-video]>iframe]:absolute [&_div[data-youtube-video]>iframe]:top-0 [&_div[data-youtube-video]>iframe]:left-0 [&_div[data-youtube-video]>iframe]:w-full [&_div[data-youtube-video]>iframe]:h-full',
         ),
         'data-placeholder': placeholder,
+      },
+      handleDOMEvents: {
+        compositionend(view, _event) {
+          if (!maxLength) return false;
+          const currentLength = view.state.doc.textContent.length;
+          if (currentLength <= maxLength) return false;
+          const excess = currentLength - maxLength;
+          const { to } = view.state.selection;
+          const start = Math.max(0, to - excess);
+          view.dispatch(view.state.tr.delete(start, to));
+          return true;
+        },
       },
       handleTextInput(view, from, to, text) {
         if (!maxLength) return false;
