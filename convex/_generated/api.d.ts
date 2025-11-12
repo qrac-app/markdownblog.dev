@@ -18,6 +18,7 @@ import type * as blogs from "../blogs.js";
 import type * as companies from "../companies.js";
 import type * as context from "../context.js";
 import type * as gdpr from "../gdpr.js";
+import type * as gdpr_node from "../gdpr_node.js";
 import type * as http from "../http.js";
 import type * as inputDocuments from "../inputDocuments.js";
 import type * as lib_cascade from "../lib/cascade.js";
@@ -56,6 +57,7 @@ declare const fullApi: ApiFromModules<{
   companies: typeof companies;
   context: typeof context;
   gdpr: typeof gdpr;
+  gdpr_node: typeof gdpr_node;
   http: typeof http;
   inputDocuments: typeof inputDocuments;
   "lib/cascade": typeof lib_cascade;

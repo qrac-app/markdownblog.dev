@@ -1,16 +1,11 @@
-"use node";
-
-import { query, mutation, action, internalAction, internalQuery, internalMutation } from "./_generated/server";
+import { query, mutation, action, internalQuery, internalMutation } from "./_generated/server";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
 import { HttpError } from "./lib/error";
-import { Id } from "./_generated/dataModel";
 
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
-const STORAGE_BACKED_COLLECTIONS = ["inputDocuments", "postAttachments"] as const;
-const maxEmbedBytes = 10 * 1024 * 1024; // 10MB threshold for base64 embedding
 
 type AnyCtx = QueryCtx | MutationCtx;
 const getCooldown = async (ctx: AnyCtx, userId: string) => {
@@ -143,7 +138,7 @@ export const startExport = action({
     if (!row) throw new HttpError("Export job not found", 404);
     if (row.userId !== userId) throw new HttpError("Forbidden", 403);
 
-    await ctx.runAction(internal.gdpr.generateUserExport, { exportId: args.exportId });
+    await ctx.runAction(internal.gdpr_node.generateUserExport, { exportId: args.exportId });
     return null;
   },
 });
@@ -395,86 +390,5 @@ export const collectUserData = internalQuery({
     };
 
     return JSON.stringify(exportData);
-  },
-});
-
-export const generateUserExport = internalAction({
-  args: { exportId: v.id("userDataExports") },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    try {
-      const row = await ctx.runQuery(internal.gdpr.getExportById, { exportId: args.exportId });
-      if (!row) throw new Error("Export job not found");
-      const jsonString: string = await ctx.runQuery(internal.gdpr.collectUserData, { userId: row.userId });
-
-      // Add signed URLs for storage-backed items
-      const parsed = JSON.parse(jsonString) as Record<string, unknown>;
-      const addFileData = async (item: any) => {
-        if (!item?.storageId) return;
-        const url = await ctx.storage.getUrl(item.storageId as Id<"_storage">);
-        if (!url) {
-          console.warn(`Failed to generate URL for storage item: ${item.storageId}`);
-          return;
-        }
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 30000);
-        try {
-          const res = await fetch(url, { signal: controller.signal });
-          clearTimeout(timeoutId);
-          if (!res.ok) {
-            console.warn(`Failed to fetch storage item: ${item.storageId} status=${res.status}`);
-            return;
-          }
-
-          const ct = res.headers.get("content-type");
-          if (ct && !item.fileType) item.fileType = ct;
-
-          const contentLengthHeader = res.headers.get("content-length");
-          const sizeHint = contentLengthHeader ? parseInt(contentLengthHeader, 10) : null;
-
-          // Large file fallback: return signed URL instead of embedding base64
-          if (sizeHint !== null && Number.isFinite(sizeHint) && sizeHint > maxEmbedBytes) {
-            item.fileBase64 = null;
-            item.fileUrl = url;
-            item.fileSize = sizeHint;
-            try { await res.body?.cancel?.(); } catch {}
-            return;
-          }
-
-          const arrayBuffer = await res.arrayBuffer();
-          const byteLength = arrayBuffer.byteLength;
-          if (byteLength > maxEmbedBytes) {
-            item.fileBase64 = null;
-            item.fileUrl = url;
-            item.fileSize = byteLength;
-            return;
-          }
-
-          const base64 = Buffer.from(arrayBuffer).toString("base64");
-          item.fileBase64 = base64;
-          if (!item.fileSize) item.fileSize = byteLength;
-        } catch (err) {
-          clearTimeout(timeoutId);
-          console.warn(`Timeout or error fetching storage item: ${item.storageId}`, err);
-        }
-      };
-
-      await Promise.all(
-        STORAGE_BACKED_COLLECTIONS.flatMap((key) => {
-          const arr = parsed[key] as Array<any> | undefined;
-          return Array.isArray(arr) ? arr.map((it) => addFileData(it)) : [];
-        })
-      );
-
-      const finalString = JSON.stringify(parsed);
-      const blob = new Blob([finalString], { type: "application/json" });
-      const fileId = await ctx.storage.store(blob);
-      await ctx.runMutation(internal.gdpr.markExportCompleted, { exportId: args.exportId, fileId });
-      return null;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Unknown error";
-      await ctx.runMutation(internal.gdpr.markExportFailed, { exportId: args.exportId, errorMessage: message });
-      return null;
-    }
   },
 });
