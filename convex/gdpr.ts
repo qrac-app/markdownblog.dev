@@ -114,6 +114,19 @@ export const requestExport = mutation({
       errorMessage: undefined,
     });
 
+    // Double-check uniqueness within the transaction: ensure single pending per user.
+    const pendings = await ctx.db
+      .query("userDataExports")
+      .withIndex("by_user_and_status", (q) => q.eq("userId", userId).eq("status", "pending"))
+      .take(2);
+    if (pendings.length > 1) {
+      await ctx.db.patch(exportId, {
+        status: "failed",
+        errorMessage: "Concurrent pending export detected; please retry later.",
+      });
+      throw new HttpError("Export already pending. Please wait for completion.", 429);
+    }
+
     // Return exportId; client will call a public action to start processing
     return { exportId };
   },
@@ -411,7 +424,6 @@ export const generateUserExport = internalAction({
         const arrayBuffer = await res.arrayBuffer();
         const base64 = Buffer.from(arrayBuffer).toString("base64");
         item.fileBase64 = base64;
-        item.fileUrl = url;
         const ct = res.headers.get("content-type");
         if (ct && !item.fileType) item.fileType = ct;
         if (!item.fileSize) item.fileSize = arrayBuffer.byteLength;
