@@ -13,12 +13,7 @@ const STORAGE_BACKED_COLLECTIONS = ["inputDocuments", "postAttachments"] as cons
 const maxEmbedBytes = 10 * 1024 * 1024; // 10MB threshold for base64 embedding
 
 type AnyCtx = QueryCtx | MutationCtx;
-const computeExportCapability = async (ctx: AnyCtx, userId: string) => {
-  const pendingExisting = await ctx.db
-    .query("userDataExports")
-    .withIndex("by_user_and_status", (q) => q.eq("userId", userId).eq("status", "pending"))
-    .take(1);
-
+const getCooldown = async (ctx: AnyCtx, userId: string) => {
   const latest = await ctx.db
     .query("userDataExports")
     .withIndex("by_user_and_created", (q) => q.eq("userId", userId))
@@ -28,17 +23,31 @@ const computeExportCapability = async (ctx: AnyCtx, userId: string) => {
   const last = latest[0];
   const lastExportAt = last && last.status !== "failed" ? last.createdAt : undefined;
   const nextAvailableAt = lastExportAt !== undefined ? lastExportAt + THREE_HOURS_MS : undefined;
+  return { lastExportAt, nextAvailableAt };
+};
+const computeExportCapability = async (ctx: AnyCtx, userId: string) => {
+  const pendingExisting = await ctx.db
+    .query("userDataExports")
+    .withIndex("by_user_and_status", (q) => q.eq("userId", userId).eq("status", "pending"))
+    .take(1);
+
+  const { lastExportAt, nextAvailableAt } = await getCooldown(ctx, userId);
 
   let latestExportUrl: string | undefined;
+  // Determine latest completed export to provide a convenience URL
+  const latest = await ctx.db
+    .query("userDataExports")
+    .withIndex("by_user_and_created", (q) => q.eq("userId", userId))
+    .order("desc")
+    .take(1);
+  const last = latest[0];
   const latestCompleted =
     last?.status === "completed"
       ? last
       : (
         await ctx.db
           .query("userDataExports")
-          .withIndex("by_user_and_status", (q) =>
-            q.eq("userId", userId).eq("status", "completed")
-          )
+          .withIndex("by_user_and_status", (q) => q.eq("userId", userId).eq("status", "completed"))
           .order("desc")
           .take(1)
       )[0];
@@ -87,15 +96,7 @@ export const requestExport = mutation({
       throw new HttpError("Export already pending. Please wait for completion.", 429);
     }
 
-    const latest = await ctx.db
-      .query("userDataExports")
-      .withIndex("by_user_and_created", (q) => q.eq("userId", userId))
-      .order("desc")
-      .take(1);
-
-    const last = latest[0];
-    const lastExportAt = last && last.status !== "failed" ? last.createdAt : undefined;
-    const nextAvailableAt = lastExportAt !== undefined ? lastExportAt + THREE_HOURS_MS : undefined;
+    const { nextAvailableAt } = await getCooldown(ctx, userId);
     const canExport = !nextAvailableAt || Date.now() >= nextAvailableAt;
     if (!canExport) {
       const waitMs = (nextAvailableAt ?? Date.now()) - Date.now();
@@ -121,10 +122,8 @@ export const requestExport = mutation({
       .withIndex("by_user_and_status", (q) => q.eq("userId", userId).eq("status", "pending"))
       .take(2);
     if (pendings.length > 1) {
-      await ctx.db.patch(exportId, {
-        status: "failed",
-        errorMessage: "Concurrent pending export detected; please retry later.",
-      });
+      // Avoid clutter: delete the newly created duplicate and return 429.
+      await ctx.db.delete(exportId);
       throw new HttpError("Export already pending. Please wait for completion.", 429);
     }
 
