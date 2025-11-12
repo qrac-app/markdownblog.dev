@@ -261,13 +261,16 @@ export const TreeNodeTrigger = ({
   const isSelected = selectedIds.includes(nodeId);
 
   return (
-    <div className="relative flex items-center">
+    <div className="relative flex items-center py-0.5">
       <TreeLines />
       <motion.div
         className={cn(
-          'group relative inline-flex cursor-pointer items-center px-2 py-2 transition-colors duration-150 h-10 w-full min-w-0 max-w-full overflow-hidden',
-          'hover:bg-accent/50 bg-muted-foreground/10',
-          isSelected && 'bg-accent text-accent-foreground',
+          'group relative inline-flex cursor-pointer items-center px-3 py-2 transition-all duration-300 h-10 w-full min-w-0 max-w-full overflow-hidden',
+          'bg-linear-to-r from-muted/40 via-muted/20 to-muted/40 backdrop-blur-sm',
+          'hover:from-accent/30 hover:via-accent/20 hover:to-accent/30 hover:shadow-lg hover:shadow-accent/20',
+          'border border-border/50 hover:border-accent/50 rounded-lg',
+
+          isSelected && 'bg-linear-to-r from-accent/80 via-accent/60 to-accent/80 text-accent-foreground shadow-lg shadow-accent/30 border-accent',
           className,
         )}
         onClick={(e) => {
@@ -297,7 +300,7 @@ export const TreeLines = () => {
   }
 
   return (
-    <div className="pointer-events-none absolute left-0 top-0 h-10 flex items-center">
+    <div className="pointer-events-none absolute left-0 top-0 h-11 flex items-center">
       {Array.from({ length: level }, (_, index) => {
         const indentVal = indent ?? 0;
         const left = index * indentVal + indentVal / 2;
@@ -306,8 +309,8 @@ export const TreeLines = () => {
           return (
             <div
               key={`v-${index}`}
-              className="absolute top-0 bottom-0 w-px bg-muted-foreground/25"
-              style={{ left }}
+              className="absolute top-0 w-px bg-muted-foreground/25"
+              style={{ left, height: 'calc(100% + 0.25rem)' }}
             />
           );
         }
