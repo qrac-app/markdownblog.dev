@@ -30,6 +30,10 @@ export function NavMain({
     items?: {
       title: string
       url: string
+      items?: {
+        title: string
+        url: string
+      }[]
     }[]
   }[]
 }) {
@@ -41,7 +45,7 @@ export function NavMain({
       <SidebarMenu>
         {items.map((item) => {
           const hasActiveChild = item.items?.some(
-            (sub) => location.pathname === sub.url
+            (sub) => location.pathname === sub.url || sub.items?.some((nested) => location.pathname === nested.url)
           )
           return (
             <Collapsible
@@ -56,30 +60,60 @@ export function NavMain({
                     tooltip={item.title}
                     className={item.isActive || hasActiveChild ? "bg-secondary" : ""}
                   >
-                    {item.icon && <span className="mr-2">{item.icon}</span>}
-                    <span>{item.title}</span>
+                    <>
+                      {item.icon && <span className="mr-2">{item.icon}</span>}
+                      <span>{item.title}</span>
+                    </>
                     <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <SidebarMenuSub>
-                    {item.items?.map((subItem) => (
-                      <SidebarMenuSubItem key={subItem.title}>
-                        <SidebarMenuSubButton asChild>
-                          <Link
-                            to={subItem.url}
-                            search={preserveDashboardSearch}
-                            className={
-                              location.pathname === subItem.url
-                                ? "bg-secondary"
-                                : ""
-                            }
-                          >
-                            <span>{subItem.title}</span>
-                          </Link>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    ))}
+                    {item.items?.map((subItem) =>
+                      subItem.items ? (
+                        <Collapsible key={subItem.title} asChild className="group/subcollapsible">
+                          <SidebarMenuSubItem>
+                            <CollapsibleTrigger asChild>
+                              <SidebarMenuSubButton
+                                className={location.pathname === subItem.url ? "bg-secondary" : ""}
+                              >
+                                <span>{subItem.title}</span>
+                                <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/subcollapsible:rotate-90" />
+                              </SidebarMenuSubButton>
+                            </CollapsibleTrigger>
+                            <CollapsibleContent>
+                              <SidebarMenuSub>
+                                {subItem.items.map((nestedItem) => (
+                                  <SidebarMenuSubItem key={nestedItem.title}>
+                                    <SidebarMenuSubButton asChild>
+                                      <Link
+                                        to={nestedItem.url}
+                                        search={preserveDashboardSearch}
+                                        className={location.pathname === nestedItem.url ? "bg-secondary pl-8" : "pl-8"}
+                                      >
+                                        <span>{nestedItem.title}</span>
+                                      </Link>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                ))}
+                              </SidebarMenuSub>
+                            </CollapsibleContent>
+                          </SidebarMenuSubItem>
+                        </Collapsible>
+                      ) : (
+                        <SidebarMenuSubItem key={subItem.title}>
+                          <SidebarMenuSubButton asChild>
+                            <Link
+                              to={subItem.url}
+                              search={preserveDashboardSearch}
+                              className={location.pathname === subItem.url ? "bg-secondary" : ""}
+                            >
+                              <span>{subItem.title}</span>
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      )
+                    )}
                   </SidebarMenuSub>
                 </CollapsibleContent>
               </SidebarMenuItem>
