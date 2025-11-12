@@ -10,6 +10,7 @@ import { Id } from "./_generated/dataModel";
 
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
 const STORAGE_BACKED_COLLECTIONS = ["inputDocuments", "postAttachments"] as const;
+const maxEmbedBytes = 10 * 1024 * 1024; // 10MB threshold for base64 embedding
 
 type AnyCtx = QueryCtx | MutationCtx;
 const computeExportCapability = async (ctx: AnyCtx, userId: string) => {
@@ -416,17 +417,47 @@ export const generateUserExport = internalAction({
           console.warn(`Failed to generate URL for storage item: ${item.storageId}`);
           return;
         }
-        const res = await fetch(url);
-        if (!res.ok) {
-          console.warn(`Failed to fetch storage item: ${item.storageId} status=${res.status}`);
-          return;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
+        try {
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (!res.ok) {
+            console.warn(`Failed to fetch storage item: ${item.storageId} status=${res.status}`);
+            return;
+          }
+
+          const ct = res.headers.get("content-type");
+          if (ct && !item.fileType) item.fileType = ct;
+
+          const contentLengthHeader = res.headers.get("content-length");
+          const sizeHint = contentLengthHeader ? parseInt(contentLengthHeader, 10) : null;
+
+          // Large file fallback: return signed URL instead of embedding base64
+          if (sizeHint !== null && Number.isFinite(sizeHint) && sizeHint > maxEmbedBytes) {
+            item.fileBase64 = null;
+            item.fileUrl = url;
+            item.fileSize = sizeHint;
+            try { await res.body?.cancel?.(); } catch {}
+            return;
+          }
+
+          const arrayBuffer = await res.arrayBuffer();
+          const byteLength = arrayBuffer.byteLength;
+          if (byteLength > maxEmbedBytes) {
+            item.fileBase64 = null;
+            item.fileUrl = url;
+            item.fileSize = byteLength;
+            return;
+          }
+
+          const base64 = Buffer.from(arrayBuffer).toString("base64");
+          item.fileBase64 = base64;
+          if (!item.fileSize) item.fileSize = byteLength;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          console.warn(`Timeout or error fetching storage item: ${item.storageId}`, err);
         }
-        const arrayBuffer = await res.arrayBuffer();
-        const base64 = Buffer.from(arrayBuffer).toString("base64");
-        item.fileBase64 = base64;
-        const ct = res.headers.get("content-type");
-        if (ct && !item.fileType) item.fileType = ct;
-        if (!item.fileSize) item.fileSize = arrayBuffer.byteLength;
       };
 
       await Promise.all(
