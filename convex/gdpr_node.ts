@@ -3,7 +3,7 @@
 import { internalAction } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { Id } from "./_generated/dataModel";
+import type { Id } from "./_generated/dataModel";
 
 const STORAGE_BACKED_COLLECTIONS = ["inputDocuments", "postAttachments"] as const;
 const maxEmbedBytes = 10 * 1024 * 1024; // 10MB threshold for base64 embedding
