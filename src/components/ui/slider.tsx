@@ -3,6 +3,11 @@ import * as SliderPrimitive from "@radix-ui/react-slider"
 
 import { cn } from "~/lib/utils"
 
+/**
+ * Uncontrolled behavior: if neither `value` nor `defaultValue` is provided,
+ * the slider renders a single thumb positioned at `min`.
+ * This avoids unintuitive two-thumb range rendering for uncontrolled usage.
+ */
 function Slider({
   className,
   defaultValue,
@@ -17,7 +22,7 @@ function Slider({
         ? value
         : Array.isArray(defaultValue)
           ? defaultValue
-          : [min, max],
+          : [min],
     [value, defaultValue, min, max]
   )
 
