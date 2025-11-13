@@ -92,6 +92,9 @@ export const create = mutation({
 
     const now = Date.now();
     const slug = await generateUniqueSlug(ctx, args.blogId, args.title);
+    if (args.creativity < 0 || args.creativity > 2) {
+      throw new HttpError("Invalid creativity: must be between 0.0 and 2.0", 400);
+    }
 
     const postId = await ctx.db.insert("blogPosts", {
       blogId: args.blogId,
@@ -166,6 +169,9 @@ export const createForUser = internalMutation({
 
     const now = Date.now();
     const slug = await generateUniqueSlug(ctx, args.blogId, args.title);
+    if (args.creativity < 0 || args.creativity > 2) {
+      throw new HttpError("Invalid creativity: must be between 0.0 and 2.0", 400);
+    }
 
     const postId = await ctx.db.insert("blogPosts", {
       blogId: args.blogId,
