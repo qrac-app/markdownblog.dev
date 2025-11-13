@@ -1,14 +1,15 @@
 import * as React from "react"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
+import { Textarea } from "~/components/ui/textarea"
+import { ScrollArea } from "~/components/ui/scroll-area"
 import { ModalScaffold } from "./modalScaffold"
 import { submitWithEditGuard, useModalFormSync } from "./modalForm"
-import { normalizeHttpUrl, normalizeDomain } from "~/lib/validators"
+import { normalizeHttpUrl, optionalUrlInputSchema } from "~/lib/validators"
 
 export type AddCompanyPayload = {
   name: string
   description?: string
-  domain?: string
   website?: string
 }
 
@@ -24,19 +25,16 @@ type AddCompanyModalProps = {
 export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanies = [], existingCompany, onUpdate }: AddCompanyModalProps) {
   const [name, setName] = React.useState("")
   const [description, setDescription] = React.useState("")
-  const [domain, setDomain] = React.useState("")
   const [website, setWebsite] = React.useState("")
   const isEdit = !!existingCompany
   const resetForm = () => {
     setName("")
     setDescription("")
-    setDomain("")
     setWebsite("")
   }
   useModalFormSync(open, existingCompany, (c) => {
     setName(c.name || "")
     setDescription(c.description || "")
-    setDomain(c.domain || "")
     setWebsite(c.website || "")
   }, resetForm)
   const duplicate = React.useMemo(() => {
@@ -49,15 +47,14 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
     e.preventDefault()
     const nameClean = name.trim()
     if (!nameClean || duplicate) return
-    const domainNorm = domain.trim() ? normalizeDomain(domain.trim()) : undefined
-    const websiteNorm = website.trim() ? normalizeHttpUrl(website.trim()) : undefined
-    const hasDomainError = !!domain.trim() && !domainNorm
-    const hasWebsiteError = !!website.trim() && !websiteNorm
-    if (hasDomainError || hasWebsiteError) return
+    const websiteInput = website.trim()
+    const websiteValid = websiteInput ? optionalUrlInputSchema.safeParse(websiteInput).success : true
+    if (!websiteValid) return
+    const websiteNorm = websiteInput ? normalizeHttpUrl(websiteInput) : undefined
+    if (websiteInput && !websiteNorm) return
     const payload: AddCompanyPayload = {
       name: nameClean,
       description: description.trim() || undefined,
-      domain: domainNorm || undefined,
       website: websiteNorm || undefined,
     }
     submitWithEditGuard({
@@ -82,8 +79,7 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
       submitDisabled={
         !name.trim() ||
         duplicate ||
-        (!!domain.trim() && !normalizeDomain(domain.trim())) ||
-        (!!website.trim() && !normalizeHttpUrl(website.trim()))
+        (!!website.trim() && (!optionalUrlInputSchema.safeParse(website.trim()).success || !normalizeHttpUrl(website.trim())))
       }
     >
       <div className="grid gap-2">
@@ -102,20 +98,21 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
       ) : null}
       <div className="grid gap-2">
         <Label htmlFor="company-description">Description</Label>
-        <Input id="company-description" placeholder="Brief description" value={description} onChange={(e) => setDescription(e.target.value)} />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="company-domain">Domain</Label>
-        <Input id="company-domain" placeholder="example.com" value={domain} onChange={(e) => setDomain(e.target.value)} />
-        {!!domain.trim() && !normalizeDomain(domain.trim()) ? (
-          <div className="text-destructive text-sm">Enter a valid domain like example.com</div>
-        ) : null}
+        <ScrollArea className="max-h-48 rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
+          <Textarea
+            id="company-description"
+            placeholder="Brief description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="border-none shadow-none focus-visible:ring-0 focus-visible:outline-0"
+          />
+        </ScrollArea>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="company-website">Website</Label>
         <Input id="company-website" placeholder="https://example.com" value={website} onChange={(e) => setWebsite(e.target.value)} />
-        {!!website.trim() && !normalizeHttpUrl(website.trim()) ? (
-          <div className="text-destructive text-sm">Enter a valid URL starting with http or https</div>
+        {!!website.trim() && !optionalUrlInputSchema.safeParse(website.trim()).success ? (
+          <div className="text-destructive text-sm">Invalid URL</div>
         ) : null}
       </div>
     </ModalScaffold>

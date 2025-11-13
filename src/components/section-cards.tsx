@@ -57,8 +57,8 @@ export function SectionCards({ stats }: StatsProps) {
   ): Promise<boolean> {
     try {
       if (type === "company") {
-        const { name, description, domain, website } = payload as AddCompanyPayload
-        const newCompanyId = await createCompany({ name, description, domain, website })
+        const { name, description, website } = payload as AddCompanyPayload
+        const newCompanyId = await createCompany({ name, description, website })
         navigate({
           to: location.pathname,
           replace: true,
@@ -219,13 +219,13 @@ export function SectionCards({ stats }: StatsProps) {
         <AddCompanyModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-          existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
-          onCreate={async ({ name, description, domain, website }) => {
-            if (await createNewItem("company", { name, description, domain, website })) {
-              setNewModalOpen(false)
-            }
-          }}
-        />
+        existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
+        onCreate={async ({ name, description, website }) => {
+          if (await createNewItem("company", { name, description, website })) {
+            setNewModalOpen(false)
+          }
+        }}
+      />
       )}
       {newType === "project" && (
         <AddProjectModal

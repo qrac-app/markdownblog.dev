@@ -8,13 +8,11 @@ export default defineSchema({
     userId: v.string(),
     name: v.string(),
     description: v.optional(v.string()),
-    domain: v.optional(v.string()), // Primary domain for brand consistency
-    website: v.optional(v.string()), // Canonical website URL
+    website: v.optional(v.string()), // Canonical website URL for Firecrawl scraping
     createdAt: v.number(),
     updatedAt: v.number(),
   })
-    .index("by_user", ["userId"])
-    .index("by_domain", ["domain"]),
+    .index("by_user", ["userId"]),
 
   // API Keys for REST API Access
   apiKeys: defineTable({
@@ -53,6 +51,7 @@ export default defineSchema({
     projectId: v.id("projects"),
     title: v.string(),
     description: v.optional(v.string()),
+    url: v.optional(v.string()), // Website URL for Firecrawl scraping
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_project", ["projectId"]),
@@ -139,6 +138,7 @@ export default defineSchema({
 
     // Post Identity
     title: v.string(),
+    url: v.optional(v.string()), // Website URL for visiting generated posts created via plugin
     slug: v.string(),
 
     // SEO Metadata
@@ -164,21 +164,22 @@ export default defineSchema({
     // Generation Settings
     lengthInWords: v.number(),
     toneOfVoice: v.union(
-      v.literal("professional"),
-      v.literal("casual"),
-      v.literal("technical")
+      v.literal("authoritative"),
+      v.literal("conversational"),
+      v.literal("educational"),
+      v.literal("technical"),
+      v.literal("analytical"),
+      v.literal("inspirational"),
+      v.literal("empathetic")
     ),
     pointOfView: v.union(
-      v.literal("first-person"),
+      v.literal("second-person"),
+      v.literal("first-person-plural"),
       v.literal("third-person")
     ),
     targetAudience: v.optional(v.string()),
     language: v.string(), // ISO 639-1 code (e.g., "en", "es", "de")
-    creativity: v.union(
-      v.literal("low"),
-      v.literal("medium"),
-      v.literal("high")
-    ),
+    creativity: v.number(),
 
     // Additional Settings
     importantNotes: v.optional(v.string()),
@@ -308,9 +309,9 @@ export default defineSchema({
     metadata: v.optional(v.string()), // JSON string for additional context
     createdAt: v.number(),
   })
-    .index("by_user", ["userId"]) 
-    .index("by_status", ["status"]) 
-    .index("by_external_id", ["externalId"]) 
+    .index("by_user", ["userId"])
+    .index("by_status", ["status"])
+    .index("by_external_id", ["externalId"])
     .index("by_user_and_created", ["userId", "createdAt"]),
 
   // GDPR User Data Exports (rate-limited every 3 hours)

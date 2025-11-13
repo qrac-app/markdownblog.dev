@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 export function normalizeHttpUrl(input: string): string | null {
   const raw = input.trim();
   if (!raw) return null;
@@ -29,3 +31,22 @@ export function formatLanguageCode(input: string): string {
   if (!raw) return "en";
   return raw.toLowerCase();
 }
+
+export const urlRegex = /^https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/;
+
+export const optionalUrlInputSchema = z
+  .string()
+  .optional()
+  .transform((v) => {
+    if (!v || v.trim() === "") return undefined;
+    return v;
+  })
+  .refine(
+    (v) => {
+      if (!v) return true;
+      return urlRegex.test(v);
+    },
+    {
+      message: "Invalid URL",
+    },
+  );

@@ -51,9 +51,20 @@ http.route({
         creativity,
       } = body || {};
 
-      const toneOptions = ["professional", "casual", "technical"] as const;
-      const povOptions = ["first-person", "third-person"] as const;
-      const creativityOptions = ["low", "medium", "high"] as const;
+      const toneOptions = [
+        "authoritative",
+        "conversational",
+        "educational",
+        "technical",
+        "analytical",
+        "inspirational",
+        "empathetic",
+      ] as const;
+      const povOptions = [
+        "second-person",
+        "first-person-plural",
+        "third-person",
+      ] as const;
 
       const isOneOf = <T extends readonly string[]>(val: string, options: T): val is T[number] =>
         (options as readonly string[]).includes(val);
@@ -65,7 +76,7 @@ http.route({
         !toneOfVoice || typeof toneOfVoice !== "string" || !isOneOf(toneOfVoice, toneOptions) ||
         !pointOfView || typeof pointOfView !== "string" || !isOneOf(pointOfView, povOptions) ||
         !language || typeof language !== "string" ||
-        !creativity || typeof creativity !== "string" || !isOneOf(creativity, creativityOptions)
+        typeof creativity !== "number" || creativity < 0 || creativity > 2
       ) {
         return new Response(
           JSON.stringify({ error: "Invalid body: required fields missing or wrong types" }),

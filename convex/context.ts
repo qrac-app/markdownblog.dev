@@ -7,7 +7,6 @@ export const getPostContext = query({
   returns: v.object({
     company: v.object({
       name: v.string(),
-      domain: v.optional(v.string()),
       website: v.optional(v.string()),
     }),
     project: v.object({
@@ -26,7 +25,7 @@ export const getPostContext = query({
       pointOfView: v.string(),
       targetAudience: v.optional(v.string()),
       language: v.string(),
-      creativity: v.string(),
+      creativity: v.number(),
       importantNotes: v.optional(v.string()),
       includeTables: v.boolean(),
       includeBulletPoints: v.boolean(),
@@ -135,7 +134,6 @@ export const getPostContext = query({
     return {
       company: {
         name: company.name,
-        domain: company.domain,
         website: company.website,
       },
       project: {
@@ -154,7 +152,7 @@ export const getPostContext = query({
         pointOfView: post.pointOfView,
         targetAudience: post.targetAudience,
         language: post.language,
-        creativity: post.creativity,
+        creativity: post.creativity as number,
         importantNotes: post.importantNotes,
         includeTables: post.includeTables,
         includeBulletPoints: post.includeBulletPoints,

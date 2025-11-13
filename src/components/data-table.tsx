@@ -120,7 +120,6 @@ type CompanyEdit = {
   id: Id<"companies">
   name: string
   description?: string
-  domain?: string
   website?: string
 }
 
@@ -136,6 +135,7 @@ type BlogEdit = {
   id: Id<"blogs">
   title: string
   description?: string
+  url?: string
   projectId: Id<"projects">
 }
 
@@ -145,10 +145,11 @@ type PostEdit = {
   blogId: Id<"blogs">
   topicDescription?: string
   lengthInWords: number
-  toneOfVoice: "professional" | "casual" | "technical"
-  pointOfView: "first-person" | "third-person"
+  toneOfVoice: "authoritative" | "conversational" | "educational" | "technical" | "analytical" | "inspirational" | "empathetic"
+  pointOfView: "second-person" | "first-person-plural" | "third-person"
   language: string
-  creativity: "low" | "medium" | "high"
+  creativity: number
+  tags?: string[]
 }
 
 type EditContext =
@@ -305,6 +306,7 @@ export function DataTable({
   const updateProject = useMutation(api.projects.update)
   const updateBlog = useMutation(api.blogs.update)
   const updatePost = useMutation(api.blogPosts.update)
+  const setPostKeywords = useMutation(api.blogPosts.setKeywords)
   const batchRemove = useMutation(api.batch.removeMany)
 
   // Edit modal state
@@ -340,7 +342,6 @@ export function DataTable({
             id: c._id,
             name: c.name,
             description: c.description,
-            domain: c.domain,
             website: c.website,
           },
         })
@@ -370,6 +371,7 @@ export function DataTable({
             id: b._id,
             title: b.title,
             description: b.description,
+            url: b.url,
             projectId: b.projectId,
           },
         })
@@ -472,7 +474,7 @@ export function DataTable({
 
   async function updateCompanySubmit(id: string, payload: AddCompanyPayload) {
     try {
-      await updateCompany({ id: getTypedIdFor("company", id), name: payload.name, description: payload.description, domain: payload.domain, website: payload.website })
+      await updateCompany({ id: getTypedIdFor("company", id), name: payload.name, description: payload.description, website: payload.website })
       setData((prev) => prev.map((r) => (r.id === `company:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Company updated")
     } catch (err: unknown) {
@@ -494,7 +496,7 @@ export function DataTable({
 
   async function updateBlogSubmit(id: string, payload: AddBlogPayload) {
     try {
-      await updateBlog({ id: getTypedIdFor("blog", id), title: payload.name, description: payload.description })
+      await updateBlog({ id: getTypedIdFor("blog", id), title: payload.name, description: payload.description, url: payload.url })
       setData((prev) => prev.map((r) => (r.id === `blog:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Blog updated")
     } catch (err: unknown) {
@@ -515,6 +517,10 @@ export function DataTable({
         language: payload.language,
         creativity: payload.creativity,
       })
+      if (payload.tags) {
+        const postId = getTypedIdFor("post", id)
+        await setPostKeywords({ postId, keywords: payload.tags })
+      }
       setData((prev) => prev.map((r) => (r.id === `post:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Post updated")
     } catch (err: unknown) {
@@ -734,8 +740,8 @@ export function DataTable({
   ): Promise<boolean> {
     try {
       if (type === "company") {
-        const { name, description, domain, website } = payload as AddCompanyPayload
-        const id = await createCompany({ name, description, domain, website })
+        const { name, description, website } = payload as AddCompanyPayload
+        const id = await createCompany({ name, description, website })
         navigate({
           to: location.pathname,
           replace: true,
@@ -762,8 +768,8 @@ export function DataTable({
         toast.success("Project created")
         return true
       } else if (type === "blog") {
-        const { name, parentProjectId, description } = payload as AddBlogPayload
-        await createBlog({ projectId: getTypedIdFor("project", parentProjectId), title: name, description })
+        const { name, parentProjectId, description, url } = payload as AddBlogPayload
+        await createBlog({ projectId: getTypedIdFor("project", parentProjectId), title: name, description, url })
         navigate({
           to: location.pathname,
           replace: true,
@@ -1120,8 +1126,8 @@ export function DataTable({
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
           existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
-          onCreate={async ({ name, description, domain, website }) => {
-            if (await createNewItem("company", { name, description, domain, website })) {
+          onCreate={async ({ name, description, website }) => {
+            if (await createNewItem("company", { name, description, website })) {
               setNewModalOpen(false)
             }
           }}
@@ -1177,8 +1183,8 @@ export function DataTable({
           onOpenChange={setNewModalOpen}
           projects={projectsQuery.map((p) => ({ id: p._id, name: p.title }))}
           existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title, projectId: b.projectId }))}
-          onCreate={async ({ name, parentProjectId, description }) => {
-            if (await createNewItem("blog", { name, parentProjectId, description })) {
+          onCreate={async ({ name, parentProjectId, description, url }) => {
+            if (await createNewItem("blog", { name, parentProjectId, description, url })) {
               setNewModalOpen(false)
             }
           }}

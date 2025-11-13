@@ -76,7 +76,6 @@ export function CompanyActions({ company }: { company: Doc<"companies"> }) {
           id: company._id,
           name: company.name,
           description: company.description,
-          domain: company.domain,
           website: company.website,
         }}
         onCreate={() => { /* not used in edit */ }}
@@ -85,7 +84,6 @@ export function CompanyActions({ company }: { company: Doc<"companies"> }) {
             id: company._id,
             name: payload.name,
             description: payload.description,
-            domain: payload.domain,
             website: payload.website,
           })
         }}
@@ -264,6 +262,7 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
           id: blog._id,
           title: blog.title,
           description: blog.description,
+          url: blog.url,
           projectId: blog.projectId,
         }}
         onCreate={() => { /* not used in edit */ }}
@@ -272,6 +271,7 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
             id: blog._id,
             title: payload.name,
             description: payload.description,
+            url: payload.url,
           })
         }}
       />
@@ -303,6 +303,7 @@ export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
 
   const existingPosts = posts.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))
   const blogTitle = blogs.find((b) => b._id === post.blogId)?.title || ""
+  const setPostKeywords = useMutation(api.blogPosts.setKeywords)
 
   return (
     <div
@@ -354,6 +355,9 @@ export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
             language: payload.language,
             creativity: payload.creativity,
           })
+          if (payload.tags) {
+            await setPostKeywords({ postId: post._id, keywords: payload.tags })
+          }
         }}
       />
 

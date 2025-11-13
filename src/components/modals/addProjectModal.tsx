@@ -2,10 +2,12 @@ import * as React from "react"
 import { useSearch } from "@tanstack/react-router"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
+import { Textarea } from "~/components/ui/textarea"
+import { ScrollArea } from "~/components/ui/scroll-area"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { ModalScaffold } from "./modalScaffold"
 import { submitWithEditGuard, useModalFormSync } from "./modalForm"
-import { normalizeHttpUrl } from "~/lib/validators"
+import { normalizeHttpUrl, optionalUrlInputSchema } from "~/lib/validators"
 
 export type CompanyOption = { id: string; name: string }
 export type AddProjectPayload = { name: string; parentCompanyId: string; description?: string; url?: string }
@@ -68,9 +70,11 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
     e.preventDefault()
     const nameClean = name.trim()
     if (!nameClean || !parentCompanyId || duplicate) return
-    const urlNorm = url.trim() ? normalizeHttpUrl(url.trim()) : undefined
-    const hasUrlError = !!url.trim() && !urlNorm
-    if (hasUrlError) return
+    const urlInput = url.trim()
+    const urlValid = urlInput ? optionalUrlInputSchema.safeParse(urlInput).success : true
+    if (!urlValid) return
+    const urlNorm = urlInput ? normalizeHttpUrl(urlInput) : undefined
+    if (urlInput && !urlNorm) return
     const payload: AddProjectPayload = {
       name: nameClean,
       parentCompanyId,
@@ -101,7 +105,7 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
         !parentCompanyId ||
         companies.length === 0 ||
         duplicate ||
-        (!!url.trim() && !normalizeHttpUrl(url.trim()))
+        (!!url.trim() && (!optionalUrlInputSchema.safeParse(url.trim()).success || !normalizeHttpUrl(url.trim())))
       }
     >
       <div className="grid gap-2">
@@ -134,13 +138,21 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
       </div>
       <div className="grid gap-2">
         <Label htmlFor="project-description">Description</Label>
-        <Input id="project-description" placeholder="Brief description" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <ScrollArea className="max-h-48 rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
+          <Textarea
+            id="project-description"
+            placeholder="Brief description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="border-none shadow-none focus-visible:ring-0 focus-visible:outline-0"
+          />
+        </ScrollArea>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="project-url">Website URL</Label>
         <Input id="project-url" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
-        {!!url.trim() && !normalizeHttpUrl(url.trim()) ? (
-          <div className="text-destructive text-sm">Enter a valid URL starting with http or https</div>
+        {!!url.trim() && !optionalUrlInputSchema.safeParse(url.trim()).success ? (
+          <div className="text-destructive text-sm">Invalid URL</div>
         ) : null}
       </div>
     </ModalScaffold>

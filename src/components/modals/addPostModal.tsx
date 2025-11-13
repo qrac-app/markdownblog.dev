@@ -2,12 +2,16 @@ import * as React from "react"
 import { useSearch } from "@tanstack/react-router"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
+import { Textarea } from "~/components/ui/textarea"
+import { ScrollArea } from "~/components/ui/scroll-area"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { ModalScaffold } from "./modalScaffold"
 import { formatLanguageCode } from "~/lib/validators"
 import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 import { Combobox, type ComboboxOption } from "~/components/ui/combobox"
 import languageCodes from "~/lib/data/language-codes.json"
+import MultipleSelector from "~/components/multiple-selector"
+import { Slider } from "~/components/ui/slider"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -15,10 +19,11 @@ export type AddPostPayload = {
   parentBlogId: string
   topicDescription?: string
   lengthInWords: number
-  toneOfVoice: "professional" | "casual" | "technical"
-  pointOfView: "first-person" | "third-person"
+  toneOfVoice: "authoritative" | "conversational" | "educational" | "technical" | "analytical" | "inspirational" | "empathetic"
+  pointOfView: "second-person" | "first-person-plural" | "third-person"
   language: string
-  creativity: "low" | "medium" | "high"
+  creativity: number
+  tags?: string[]
 }
 
 type AddPostModalProps = {
@@ -33,10 +38,11 @@ type AddPostModalProps = {
     blogId: string
     topicDescription?: string
     lengthInWords: number
-    toneOfVoice: "professional" | "casual" | "technical"
-    pointOfView: "first-person" | "third-person"
+    toneOfVoice: "authoritative" | "conversational" | "educational" | "technical" | "analytical" | "inspirational" | "empathetic"
+    pointOfView: "second-person" | "first-person-plural" | "third-person"
     language: string
-    creativity: "low" | "medium" | "high"
+    creativity: number
+    tags?: string[]
   }
   onUpdate?: (id: string, payload: AddPostPayload) => void
   defaultParentBlogId?: string
@@ -46,40 +52,51 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [name, setName] = React.useState("")
   const [parentBlogId, setParentBlogId] = React.useState<string>("")
   const [topicDescription, setTopicDescription] = React.useState("")
-  const [lengthInWords, setLengthInWords] = React.useState<number>(800)
-  const [toneOfVoice, setToneOfVoice] = React.useState<"professional" | "casual" | "technical">("professional")
-  const [pointOfView, setPointOfView] = React.useState<"first-person" | "third-person">("third-person")
+  const [lengthInWords, setLengthInWords] = React.useState<number>(1000)
+  const [toneOfVoice, setToneOfVoice] = React.useState<"authoritative" | "conversational" | "educational" | "technical" | "analytical" | "inspirational" | "empathetic">("educational")
+  const [pointOfView, setPointOfView] = React.useState<"second-person" | "first-person-plural" | "third-person">("second-person")
   const [language, setLanguage] = React.useState("en")
-  const [creativity, setCreativity] = React.useState<"low" | "medium" | "high">("medium")
+  const [creativity, setCreativity] = React.useState<number>(1.0)
+  const [tags, setTags] = React.useState<string[]>([])
   const dashboardSearch = useSearch({ from: "/dashboard" })
-  const toneOptions = ["professional", "casual", "technical"] as const
-  const povOptions = ["first-person", "third-person"] as const
-  const creativityOptions = ["low", "medium", "high"] as const
+  const toneOptions = ["authoritative", "conversational", "educational", "technical", "analytical", "inspirational", "empathetic"] as const
+  const povOptions = ["second-person", "first-person-plural", "third-person"] as const
   const isOneOf = <T extends readonly string[]>(val: string, options: T): val is T[number] =>
     (options as readonly string[]).includes(val)
   const isEdit = !!existingPost
   const languageOptions = React.useMemo<ComboboxOption[]>(() => {
     return Object.entries(languageCodes).map(([code, name]) => ({ value: code, label: name }))
   }, [])
+  const lengthOptions = React.useMemo(() => (
+    [
+      { label: "Quick-read (about 4 min)", value: 1000 },
+      { label: "Standard (about 8 min)", value: 2000 },
+      { label: "In-depth (about 12 min)", value: 3000 },
+      { label: "Comprehensive (about 16 min)", value: 4000 },
+      { label: "Deep-dive (about 20 min)", value: 5000 },
+    ]
+  ), [])
   const resetForm = () => {
     setName("")
     setParentBlogId("")
     setTopicDescription("")
-    setLengthInWords(800)
-    setToneOfVoice("professional")
-    setPointOfView("third-person")
+    setLengthInWords(1000)
+    setToneOfVoice("educational")
+    setPointOfView("second-person")
     setLanguage("en")
-    setCreativity("medium")
+    setCreativity(1.0)
+    setTags([])
   }
   useModalFormSync(open, existingPost, (p) => {
     setName(p.title || "")
     setParentBlogId(p.blogId || "")
     setTopicDescription(p.topicDescription || "")
-    setLengthInWords(p.lengthInWords || 800)
+    setLengthInWords(p.lengthInWords || 1000)
     setToneOfVoice(p.toneOfVoice)
     setPointOfView(p.pointOfView)
     setLanguage(p.language || "en")
     setCreativity(p.creativity)
+    setTags(p.tags || [])
   }, resetForm)
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
@@ -118,6 +135,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       pointOfView,
       language: formatLanguageCode(language),
       creativity,
+      tags,
     }
     submitWithEditGuard({
       isEdit,
@@ -170,12 +188,29 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       </div>
       <div className="grid gap-2">
         <Label htmlFor="post-topic">Topic Description</Label>
-        <Input id="post-topic" placeholder="Optional brief description" value={topicDescription} onChange={(e) => setTopicDescription(e.target.value)} />
+        <ScrollArea className="max-h-48 rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
+          <Textarea
+            id="post-topic"
+            placeholder="Optional brief description"
+            value={topicDescription}
+            onChange={(e) => setTopicDescription(e.target.value)}
+            className="border-none shadow-none focus-visible:ring-0 focus-visible:outline-0"
+          />
+        </ScrollArea>
       </div>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="grid gap-2">
-          <Label htmlFor="post-length">Length (words)</Label>
-          <Input id="post-length" type="number" min={200} max={5000} value={lengthInWords} onChange={(e) => setLengthInWords(Number(e.target.value))} />
+          <Label>Length</Label>
+          <Select value={`${lengthInWords}`} onValueChange={(v) => setLengthInWords(Number(v))}>
+            <SelectTrigger className="w-full max-w-full overflow-hidden">
+              <SelectValue placeholder="Select length" className="block truncate text-ellipsis overflow-hidden" />
+            </SelectTrigger>
+            <SelectContent>
+              {lengthOptions.map((opt) => (
+                <SelectItem key={opt.value} value={`${opt.value}`}>{opt.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="grid gap-2">
           <Label>Tone of Voice</Label>
@@ -184,9 +219,13 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
               <SelectValue placeholder="Select tone" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="professional">Professional</SelectItem>
-              <SelectItem value="casual">Casual</SelectItem>
+              <SelectItem value="authoritative">Authoritative</SelectItem>
+              <SelectItem value="conversational">Conversational</SelectItem>
+              <SelectItem value="educational">Educational</SelectItem>
               <SelectItem value="technical">Technical</SelectItem>
+              <SelectItem value="analytical">Analytical</SelectItem>
+              <SelectItem value="inspirational">Inspirational</SelectItem>
+              <SelectItem value="empathetic">Empathetic</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -197,23 +236,18 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
               <SelectValue placeholder="Select POV" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="first-person">First-person</SelectItem>
+              <SelectItem value="second-person">Second-person</SelectItem>
+              <SelectItem value="first-person-plural">First-person plural</SelectItem>
               <SelectItem value="third-person">Third-person</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="grid gap-2">
-          <Label>Creativity</Label>
-          <Select value={creativity} onValueChange={(v) => { if (isOneOf(v, creativityOptions)) setCreativity(v) } }>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select creativity" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="low">Low</SelectItem>
-              <SelectItem value="medium">Medium</SelectItem>
-              <SelectItem value="high">High</SelectItem>
-            </SelectContent>
-          </Select>
+          <Label>Creativity (0.0 to 2.0)</Label>
+          <div className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none items-center gap-2 focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
+            <Slider min={0} max={2} step={0.1} value={[creativity]} onValueChange={(v) => setCreativity(Number(v[0] ?? 0))} className="flex-1" />
+            <div className="text-muted-foreground text-sm w-12 text-right shrink-0">{creativity.toFixed(1)}</div>
+          </div>
         </div>
       </div>
       <div className="grid gap-2">
@@ -225,6 +259,15 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
           placeholder="Select language"
           searchPlaceholder="Search language..."
           emptyLabel="No language found."
+        />
+      </div>
+      <div className="grid gap-2">
+        <Label>Tags</Label>
+        <MultipleSelector
+          creatable
+          hidePlaceholderWhenSelected
+          placeholder="Add tags"
+          onChange={(opts) => setTags(opts.map((o) => o.value))}
         />
       </div>
     </ModalScaffold>

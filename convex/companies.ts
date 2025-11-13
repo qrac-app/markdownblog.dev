@@ -14,7 +14,6 @@ export const list = query({
       userId: v.string(),
       name: v.string(),
       description: v.optional(v.string()),
-      domain: v.optional(v.string()),
       website: v.optional(v.string()),
       createdAt: v.number(),
       updatedAt: v.number(),
@@ -52,7 +51,6 @@ export const create = mutation({
   args: {
     name: v.string(),
     description: v.optional(v.string()),
-    domain: v.optional(v.string()),
     website: v.optional(v.string()),
   },
   returns: v.id("companies"),
@@ -65,7 +63,6 @@ export const create = mutation({
       userId,
       name: args.name,
       description: args.description,
-      domain: args.domain,
       website: args.website,
       createdAt: now,
       updatedAt: now,
@@ -87,7 +84,6 @@ export const update = mutation({
     id: v.id("companies"),
     name: v.optional(v.string()),
     description: v.optional(v.string()),
-    domain: v.optional(v.string()),
     website: v.optional(v.string()),
   },
   returns: v.null(),
@@ -111,7 +107,6 @@ export const update = mutation({
     const patch: Partial<Doc<"companies">> = {};
     if (args.name !== undefined) patch.name = args.name;
     if (args.description !== undefined) patch.description = args.description;
-    if (args.domain !== undefined) patch.domain = args.domain;
     if (args.website !== undefined) patch.website = args.website;
     patch.updatedAt = Date.now();
     await ctx.db.patch(args.id, patch);

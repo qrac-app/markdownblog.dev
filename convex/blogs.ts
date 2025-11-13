@@ -37,6 +37,7 @@ export const create = mutation({
     projectId: v.id("projects"),
     title: v.string(),
     description: v.optional(v.string()),
+    url: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -63,6 +64,7 @@ export const create = mutation({
       projectId: args.projectId,
       title: args.title,
       description: args.description,
+      url: args.url,
       createdAt: now,
       updatedAt: now,
     });
@@ -76,6 +78,7 @@ export const update = mutation({
     id: v.id("blogs"),
     title: v.optional(v.string()),
     description: v.optional(v.string()),
+    url: v.optional(v.string()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -99,6 +102,7 @@ export const update = mutation({
     const patch: Partial<Doc<"blogs">> = {};
     if (args.title !== undefined) patch.title = args.title;
     if (args.description !== undefined) patch.description = args.description;
+    if (args.url !== undefined) patch.url = args.url;
     patch.updatedAt = Date.now();
     await ctx.db.patch(args.id, patch);
     return null;

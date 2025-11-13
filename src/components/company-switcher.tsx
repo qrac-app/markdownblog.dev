@@ -22,16 +22,7 @@ import {
   SidebarMenuItem,
 } from "~/components/ui/sidebar"
 import { useSidebar } from "~/components/ui/sidebar-context"
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "~/components/ui/dialog"
-import { Button } from "~/components/ui/button"
-import { Label } from "~/components/ui/label"
-import { Input } from "~/components/ui/input"
+import { AddCompanyModal, type AddCompanyPayload } from "~/components/modals/addCompanyModal"
 import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router"
 
 export function CompanySwitcher() {
@@ -50,12 +41,6 @@ export function CompanySwitcher() {
     null
 
   const [createOpen, setCreateOpen] = React.useState(false)
-  const [name, setName] = React.useState("")
-  const [description, setDescription] = React.useState("")
-  const [domain, setDomain] = React.useState("")
-  const [website, setWebsite] = React.useState("")
-  const [submitting, setSubmitting] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     // Prefer the companyId from URL if present & valid
@@ -81,54 +66,22 @@ export function CompanySwitcher() {
     }
   }, [companies, activeCompanyId, dashboardSearch.companyId, navigate, location.pathname])
 
-  async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setError(null)
-    const trimmedName = name.trim()
-    if (!trimmedName) {
-      setError("Name is required")
-      return
-    }
-    let normalizedWebsite: string | undefined = undefined
-    const websiteCandidate = website.trim()
-    if (websiteCandidate) {
-      try {
-        const parsed = new URL(websiteCandidate)
-        normalizedWebsite = parsed.toString()
-      } catch {
-        setError("Website must be a valid URL")
-        return
-      }
-    }
-    const domainCandidate = domain.trim() || undefined
-    setSubmitting(true)
-    try {
-      const id = await createCompany({
-        name: trimmedName,
-        description: description.trim() || undefined,
-        domain: domainCandidate,
-        website: normalizedWebsite,
+  async function createCompanyFromModal(payload: AddCompanyPayload) {
+    const id = await createCompany({
+      name: payload.name,
+      description: payload.description,
+      website: payload.website,
+    })
+    setActiveCompanyId(id)
+    navigate({
+      to: location.pathname,
+      replace: true,
+      search: (prev) => ({
+        ...prev,
+        companyId: id,
+        projectId: undefined,
       })
-      setName("")
-      setDescription("")
-      setDomain("")
-      setWebsite("")
-      setActiveCompanyId(id)
-      navigate({
-        to: location.pathname,
-        replace: true,
-        search: (prev) => ({
-          ...prev,
-          companyId: id,
-          projectId: undefined,
-        })
-      })
-      setCreateOpen(false)
-    } catch (err) {
-      setError((err as Error).message)
-    } finally {
-      setSubmitting(false)
-    }
+    })
   }
 
   return (
@@ -204,59 +157,14 @@ export function CompanySwitcher() {
         </SidebarMenuItem>
       </SidebarMenu>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create Company</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="mt-2 grid gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Acme Inc."
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="description">Description</Label>
-              <Input
-                id="description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Optional description"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="domain">Primary domain</Label>
-              <Input
-                id="domain"
-                value={domain}
-                onChange={(e) => setDomain(e.target.value)}
-                placeholder="example.com"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="website">Website URL</Label>
-              <Input
-                id="website"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                placeholder="https://example.com"
-                type="url"
-              />
-            </div>
-            <DialogFooter className="mt-2">
-              <Button type="submit" disabled={submitting}>
-                {submitting ? "Creating..." : "Create company"}
-              </Button>
-              {error && <p className="text-destructive text-sm">{error}</p>}
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <AddCompanyModal
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        existingCompanies={companies.map((c) => ({ id: c._id, name: c.name }))}
+        onCreate={async ({ name, description, website }) => {
+          await createCompanyFromModal({ name, description, website })
+        }}
+      />
     </>
   )
 }

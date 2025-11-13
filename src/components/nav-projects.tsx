@@ -49,6 +49,7 @@ export function NavProjects() {
   const removeBlog = useMutation(api.blogs.remove)
   const removePost = useMutation(api.blogPosts.remove)
   const createPost = useMutation(api.blogPosts.create)
+  const setPostKeywords = useMutation(api.blogPosts.setKeywords)
   const updatePost = useMutation(api.blogPosts.update)
   const createBlog = useMutation(api.blogs.create)
   const updateBlog = useMutation(api.blogs.update)
@@ -76,10 +77,11 @@ export function NavProjects() {
     blogId: string
     topicDescription?: string
     lengthInWords: number
-    toneOfVoice: "professional" | "casual" | "technical"
-    pointOfView: "first-person" | "third-person"
+    toneOfVoice: "authoritative" | "conversational" | "educational" | "technical" | "analytical" | "inspirational" | "empathetic"
+    pointOfView: "second-person" | "first-person-plural" | "third-person"
     language: string
-    creativity: "low" | "medium" | "high"
+    creativity: number
+    tags?: string[]
   } | undefined>(undefined)
   const [blogModalOpen, setBlogModalOpen] = React.useState(false)
   const [blogModalExistingBlog, setBlogModalExistingBlog] = React.useState<{ id: string; title: string; description?: string; projectId: string } | undefined>(undefined)
@@ -111,6 +113,9 @@ export function NavProjects() {
         language: payload.language,
         creativity: payload.creativity,
       })
+      if (payload.tags && payload.tags.length) {
+        await setPostKeywords({ postId: id, keywords: payload.tags })
+      }
       navigate({
         to: location.pathname,
         replace: true,
@@ -142,6 +147,9 @@ export function NavProjects() {
         language: payload.language,
         creativity: payload.creativity,
       })
+      if (payload.tags) {
+        await setPostKeywords({ postId: toConvexId(id, posts, "post"), keywords: payload.tags })
+      }
       toast.success("Post updated")
       setEditPostOpen(false)
       setEditPostExisting(undefined)
@@ -159,6 +167,7 @@ export function NavProjects() {
         projectId: toConvexId(payload.parentProjectId, projects, "project"),
         title: payload.name,
         description: payload.description,
+        url: payload.url,
       })
       navigate({
         to: location.pathname,
@@ -187,6 +196,7 @@ export function NavProjects() {
         id: toConvexId(id, blogs, "blog"),
         title: payload.name,
         description: payload.description,
+        url: payload.url,
       })
       toast.success("Blog updated")
       setBlogModalOpen(false)
