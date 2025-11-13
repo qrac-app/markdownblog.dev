@@ -6,6 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~
 import { ModalScaffold } from "./modalScaffold"
 import { formatLanguageCode } from "~/lib/validators"
 import { submitWithEditGuard, useModalFormSync } from "./modalForm"
+import { Combobox, type ComboboxOption } from "~/components/ui/combobox"
+import languageCodes from "~/lib/data/language-codes.json"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -56,6 +58,9 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const isOneOf = <T extends readonly string[]>(val: string, options: T): val is T[number] =>
     (options as readonly string[]).includes(val)
   const isEdit = !!existingPost
+  const languageOptions = React.useMemo<ComboboxOption[]>(() => {
+    return Object.entries(languageCodes).map(([code, name]) => ({ value: code, label: name }))
+  }, [])
   const resetForm = () => {
     setName("")
     setParentBlogId("")
@@ -213,7 +218,14 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       </div>
       <div className="grid gap-2">
         <Label htmlFor="post-language">Language</Label>
-        <Input id="post-language" placeholder="en" value={language} onChange={(e) => setLanguage(e.target.value)} />
+        <Combobox
+          options={languageOptions}
+          value={language}
+          onChange={setLanguage}
+          placeholder="Select language"
+          searchPlaceholder="Search language..."
+          emptyLabel="No language found."
+        />
       </div>
     </ModalScaffold>
   )
