@@ -152,7 +152,7 @@ export const getPostContext = query({
         pointOfView: post.pointOfView,
         targetAudience: post.targetAudience,
         language: post.language,
-        creativity: post.creativity as number,
+        creativity: post.creativity,
         importantNotes: post.importantNotes,
         includeTables: post.includeTables,
         includeBulletPoints: post.includeBulletPoints,
