@@ -308,6 +308,8 @@ export const setKeywords = mutation({
     if (!userId) throw new HttpError("Not authenticated", 401);
     const post = await ctx.db.get(args.postId);
     if (!post) throw new HttpError("Post not found", 404);
+    const authorized = await canWritePost(ctx, userId, post);
+    if (!authorized) throw new HttpError("Unauthorized", 403);
     const now = Date.now();
     const existing = await ctx.db
       .query("postKeywords")
