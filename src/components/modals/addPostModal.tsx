@@ -264,6 +264,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       <div className="grid gap-2">
         <Label>Tags</Label>
         <MultipleSelector
+          value={tags.map((t) => ({ value: t, label: t }))}
           creatable
           hidePlaceholderWhenSelected
           placeholder="Add tags"
