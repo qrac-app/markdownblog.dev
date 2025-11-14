@@ -19,6 +19,7 @@
     "ui:agent": "npx stagewise@latest"
   },
   "dependencies": {
+    "@ai-sdk/google-vertex": "^3.0.62",
     "@convex-dev/better-auth": "^0.9.6",
     "@convex-dev/react-query": "^0.0.0-alpha.11",
     "@dnd-kit/core": "^6.3.1",
