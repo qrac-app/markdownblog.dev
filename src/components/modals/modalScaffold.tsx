@@ -33,8 +33,8 @@ export function ModalScaffold({
 }: ModalScaffoldProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <DialogContent className="overflow-hidden">
+        <form onSubmit={onSubmit} className="flex flex-col gap-2">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description ? (

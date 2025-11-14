@@ -19,6 +19,7 @@ import type * as companies from "../companies.js";
 import type * as context from "../context.js";
 import type * as gdpr from "../gdpr.js";
 import type * as gdpr_node from "../gdpr_node.js";
+import type * as generation from "../generation.js";
 import type * as http from "../http.js";
 import type * as inputDocuments from "../inputDocuments.js";
 import type * as lib_cascade from "../lib/cascade.js";
@@ -31,6 +32,7 @@ import type * as sources from "../sources.js";
 import type * as usage from "../usage.js";
 import type * as users from "../users.js";
 import type * as validators from "../validators.js";
+import type * as vertexAiProvider from "../vertexAiProvider.js";
 
 import type {
   ApiFromModules,
@@ -58,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   context: typeof context;
   gdpr: typeof gdpr;
   gdpr_node: typeof gdpr_node;
+  generation: typeof generation;
   http: typeof http;
   inputDocuments: typeof inputDocuments;
   "lib/cascade": typeof lib_cascade;
@@ -70,6 +73,7 @@ declare const fullApi: ApiFromModules<{
   usage: typeof usage;
   users: typeof users;
   validators: typeof validators;
+  vertexAiProvider: typeof vertexAiProvider;
 }>;
 declare const fullApiWithMounts: typeof fullApi;
 

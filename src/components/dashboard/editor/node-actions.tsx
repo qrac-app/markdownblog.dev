@@ -250,6 +250,7 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
           } else {
             selectPost(id, blog._id)
           }
+          return String(id)
         }}
       />
 
@@ -265,7 +266,7 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
           url: blog.url,
           projectId: blog.projectId,
         }}
-        onCreate={() => { /* not used in edit */ }}
+        onCreate={async () => ""}
         onUpdate={async (_id, payload) => {
           await updateBlog({
             id: blog._id,
@@ -343,7 +344,7 @@ export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
           language: post.language,
           creativity: post.creativity,
         }}
-        onCreate={() => { /* not used in edit */ }}
+        onCreate={async () => ""}
         onUpdate={async (_id, payload) => {
           await updatePost({
             id: post._id,

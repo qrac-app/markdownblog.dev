@@ -7,11 +7,15 @@ import { ScrollArea } from "~/components/ui/scroll-area"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { ModalScaffold } from "./modalScaffold"
 import { formatLanguageCode } from "~/lib/validators"
-import { submitWithEditGuard, useModalFormSync } from "./modalForm"
+import { useModalFormSync } from "./modalForm"
 import { Combobox, type ComboboxOption } from "~/components/ui/combobox"
 import languageCodes from "~/lib/data/language-codes.json"
 import MultipleSelector from "~/components/multiple-selector"
 import { Slider } from "~/components/ui/slider"
+import Stepper, { Step } from "~/components/Stepper"
+import PostGenerationProgress from "~/components/posts/PostGenerationProgress"
+import { useQuery, useAction } from "convex/react"
+import { api } from "../../../convex/_generated/api"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -30,7 +34,7 @@ type AddPostModalProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   blogs: Array<BlogOption>
-  onCreate: (payload: AddPostPayload) => void
+  onCreate: (payload: AddPostPayload) => Promise<string | void>
   existingPosts?: Array<{ id: string; title: string; blogId?: string }>
   existingPost?: {
     id: string
@@ -58,6 +62,10 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [language, setLanguage] = React.useState("en")
   const [creativity, setCreativity] = React.useState<number>(1.0)
   const [tags, setTags] = React.useState<string[]>([])
+  const [currentStep, setCurrentStep] = React.useState<number>(1)
+  const [createdPostId, setCreatedPostId] = React.useState<string | null>(null)
+  const triggerGeneration = useAction((api as any).generation.generatePostDraft)
+  const postDoc = useQuery(api.blogPosts.get, createdPostId ? { id: createdPostId as any } : "skip")
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const toneOptions = ["authoritative", "conversational", "educational", "technical", "analytical", "inspirational", "empathetic"] as const
   const povOptions = ["second-person", "first-person-plural", "third-person"] as const
@@ -86,6 +94,8 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     setLanguage("en")
     setCreativity(1.0)
     setTags([])
+    setCurrentStep(1)
+    setCreatedPostId(null)
   }
   useModalFormSync(open, existingPost, (p) => {
     setName(p.title || "")
@@ -122,8 +132,12 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     }
   }, [open, isEdit, defaultParentBlogId, dashboardSearch?.blogId, blogs])
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (currentStep !== 1) {
+      onOpenChange(false)
+      return
+    }
     const nameClean = name.trim()
     if (!nameClean || !parentBlogId || duplicate) return
     const payload: AddPostPayload = {
@@ -137,16 +151,27 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       creativity,
       tags,
     }
-    submitWithEditGuard({
-      isEdit,
-      existingId: existingPost?.id,
-      onUpdate,
-      onCreate,
-      payload,
-      onOpenChange,
-      reset: resetForm,
-    })
+    if (isEdit && existingPost && onUpdate) {
+      await onUpdate(existingPost.id, payload)
+      onOpenChange(false)
+      return
+    }
+    const newId = await onCreate(payload)
+    if (!newId) return
+    setCreatedPostId(String(newId))
+    setCurrentStep(2)
+    try {
+      await triggerGeneration({ postId: newId as any })
+    } catch { }
   }
+
+  React.useEffect(() => {
+    if (!createdPostId || !postDoc) return
+    const status = (postDoc as any)?.generationStatus
+    if (status === "done") {
+      setCurrentStep(3)
+    }
+  }, [createdPostId, postDoc])
 
   return (
     <ModalScaffold
@@ -155,122 +180,143 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       title={isEdit ? "Edit Post" : "Add Post"}
       description={isEdit ? "Update post details." : "Create a new post under a blog."}
       onSubmit={handleSubmit}
-      submitLabel={isEdit ? "Update Post" : "Create Post"}
-      submitDisabled={!name.trim() || !parentBlogId || blogs.length === 0 || duplicate}
+      submitLabel={currentStep === 1 ? (isEdit ? "Update Post" : "Create Post") : "Close"}
+      submitDisabled={currentStep === 1 ? (!name.trim() || !parentBlogId || blogs.length === 0 || duplicate) : false}
     >
-      <div className="grid gap-2">
-        <Label htmlFor="post-name">Title</Label>
-        <Input
-          id="post-name"
-          placeholder="Getting Started"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
-      </div>
-      {duplicate ? (
-        <div className="text-destructive text-sm">A post with this title already exists.</div>
-      ) : null}
-      <div className="grid gap-2">
-        <Label>Blog</Label>
-        <Select value={parentBlogId} onValueChange={setParentBlogId} disabled={isEdit}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={blogs.length ? "Select blog" : "No elements found"} />
-          </SelectTrigger>
-          <SelectContent>
-            {blogs.map((b) => (
-              <SelectItem key={b.id} value={b.id}>
-                {b.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="post-topic">Topic Description</Label>
-        <ScrollArea className="max-h-48 rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
-          <Textarea
-            id="post-topic"
-            placeholder="Optional brief description"
-            value={topicDescription}
-            onChange={(e) => setTopicDescription(e.target.value)}
-            className="border-none shadow-none focus-visible:ring-0 focus-visible:outline-0"
-          />
-        </ScrollArea>
-      </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="grid gap-2">
-          <Label>Length</Label>
-          <Select value={`${lengthInWords}`} onValueChange={(v) => setLengthInWords(Number(v))}>
-            <SelectTrigger className="w-full max-w-full overflow-hidden">
-              <SelectValue placeholder="Select length" className="block truncate text-ellipsis overflow-hidden" />
-            </SelectTrigger>
-            <SelectContent>
-              {lengthOptions.map((opt) => (
-                <SelectItem key={opt.value} value={`${opt.value}`}>{opt.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="grid gap-2">
-          <Label>Tone of Voice</Label>
-          <Select value={toneOfVoice} onValueChange={(v) => { if (isOneOf(v, toneOptions)) setToneOfVoice(v) } }>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select tone" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="authoritative">Authoritative</SelectItem>
-              <SelectItem value="conversational">Conversational</SelectItem>
-              <SelectItem value="educational">Educational</SelectItem>
-              <SelectItem value="technical">Technical</SelectItem>
-              <SelectItem value="analytical">Analytical</SelectItem>
-              <SelectItem value="inspirational">Inspirational</SelectItem>
-              <SelectItem value="empathetic">Empathetic</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="grid gap-2">
-          <Label>Point of View</Label>
-          <Select value={pointOfView} onValueChange={(v) => { if (isOneOf(v, povOptions)) setPointOfView(v) } }>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select POV" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="second-person">Second-person</SelectItem>
-              <SelectItem value="first-person-plural">First-person plural</SelectItem>
-              <SelectItem value="third-person">Third-person</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="grid gap-2">
-          <Label>Creativity (0.0 to 2.0)</Label>
-          <div className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none items-center gap-2 focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
-            <Slider min={0} max={2} step={0.1} value={[creativity]} onValueChange={(v) => setCreativity(Number(v[0] ?? 0))} className="flex-1" />
-            <div className="text-muted-foreground text-sm w-12 text-right shrink-0">{creativity.toFixed(1)}</div>
+      <Stepper initialStep={currentStep} footerClassName="hidden" key={`step-${currentStep}`}>
+        <Step>
+          <div className="flex flex-col gap-3">
+            <div className="grid gap-2">
+              <Label htmlFor="post-name">Title</Label>
+              <Input
+                id="post-name"
+                placeholder="Getting Started"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </div>
+            {duplicate ? (
+              <div className="text-destructive text-sm">A post with this title already exists.</div>
+            ) : null}
+            <div className="grid gap-2">
+              <Label>Blog</Label>
+              <Select value={parentBlogId} onValueChange={setParentBlogId} disabled={isEdit}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={blogs.length ? "Select blog" : "No elements found"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {blogs.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="post-topic">Topic Description</Label>
+              <ScrollArea className="max-h-48 rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
+                <Textarea
+                  id="post-topic"
+                  placeholder="Optional brief description"
+                  value={topicDescription}
+                  onChange={(e) => setTopicDescription(e.target.value)}
+                  className="border-none shadow-none focus-visible:ring-0 focus-visible:outline-0"
+                />
+              </ScrollArea>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid gap-2">
+                <Label>Length</Label>
+                <Select value={`${lengthInWords}`} onValueChange={(v) => setLengthInWords(Number(v))}>
+                  <SelectTrigger className="w-full max-w-full overflow-hidden">
+                    <SelectValue placeholder="Select length" className="block truncate text-ellipsis overflow-hidden" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {lengthOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={`${opt.value}`}>{opt.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label>Tone of Voice</Label>
+                <Select value={toneOfVoice} onValueChange={(v) => { if (isOneOf(v, toneOptions)) setToneOfVoice(v) }}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select tone" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="authoritative">Authoritative</SelectItem>
+                    <SelectItem value="conversational">Conversational</SelectItem>
+                    <SelectItem value="educational">Educational</SelectItem>
+                    <SelectItem value="technical">Technical</SelectItem>
+                    <SelectItem value="analytical">Analytical</SelectItem>
+                    <SelectItem value="inspirational">Inspirational</SelectItem>
+                    <SelectItem value="empathetic">Empathetic</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label>Point of View</Label>
+                <Select value={pointOfView} onValueChange={(v) => { if (isOneOf(v, povOptions)) setPointOfView(v) }}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select POV" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="second-person">Second-person</SelectItem>
+                    <SelectItem value="first-person-plural">First-person plural</SelectItem>
+                    <SelectItem value="third-person">Third-person</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label>Creativity (0.0 to 2.0)</Label>
+                <div className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none items-center gap-2 focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
+                  <Slider min={0} max={2} step={0.1} value={[creativity]} onValueChange={(v) => setCreativity(Number(v[0] ?? 0))} className="flex-1" />
+                  <div className="text-muted-foreground text-sm w-12 text-right shrink-0">{creativity.toFixed(1)}</div>
+                </div>
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="post-language">Language</Label>
+              <Combobox
+                options={languageOptions}
+                value={language}
+                onChange={setLanguage}
+                placeholder="Select language"
+                searchPlaceholder="Search language..."
+                emptyLabel="No language found."
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label>Tags</Label>
+              <MultipleSelector
+                value={tags.map((t) => ({ value: t, label: t }))}
+                creatable
+                hidePlaceholderWhenSelected
+                placeholder="Add tags"
+                onChange={(opts) => setTags(opts.map((o) => o.value))}
+              />
+            </div>
           </div>
-        </div>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="post-language">Language</Label>
-        <Combobox
-          options={languageOptions}
-          value={language}
-          onChange={setLanguage}
-          placeholder="Select language"
-          searchPlaceholder="Search language..."
-          emptyLabel="No language found."
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label>Tags</Label>
-        <MultipleSelector
-          value={tags.map((t) => ({ value: t, label: t }))}
-          creatable
-          hidePlaceholderWhenSelected
-          placeholder="Add tags"
-          onChange={(opts) => setTags(opts.map((o) => o.value))}
-        />
-      </div>
+        </Step>
+        <Step>
+          <div className="grid gap-4">
+            <PostGenerationProgress status={(postDoc as any)?.generationStatus} />
+          </div>
+        </Step>
+        <Step>
+          <div className="grid gap-4">
+            <Label>Generated Output</Label>
+            <ScrollArea className="max-h-80 rounded-md border border-input bg-transparent shadow-xs">
+              <div className="p-3 text-sm whitespace-pre-wrap">
+                {(postDoc as any)?.aiOutputContent || ""}
+              </div>
+            </ScrollArea>
+          </div>
+        </Step>
+      </Stepper>
     </ModalScaffold>
   )
 }

@@ -96,7 +96,7 @@ export function NavProjects() {
   const existingProjectsOptions = projects.map((p) => ({ id: String(p._id), title: p.title, companyId: String(p.companyId) }))
   const companiesOptions = companies.map((c) => ({ id: String(c._id), name: c.name }))
 
-  async function handleCreatePost(payload: AddPostPayload) {
+  async function handleCreatePost(payload: AddPostPayload): Promise<string> {
     try {
       const selectedBlog = blogs.find((b) => String(b._id) === payload.parentBlogId)
       if (!selectedBlog) throw new Error("Blog not found")
@@ -128,10 +128,11 @@ export function NavProjects() {
         }),
       })
       toast.success("Post created")
-      setCreatePostOpen(false)
+      return String(id)
     } catch (err: unknown) {
       console.error(err)
       toast.error(getErrorMessage(err) || "Failed to create post")
+      return ""
     }
   }
 

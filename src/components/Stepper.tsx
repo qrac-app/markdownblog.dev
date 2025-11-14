@@ -75,15 +75,9 @@ export default function Stepper({
   };
 
   return (
-    <div
-      className="flex min-h-full flex-1 flex-col items-center justify-center p-4 sm:aspect-4/3 md:aspect-2/1"
-      {...rest}
-    >
-      <div
-        className={`mx-auto w-full max-w-md rounded-4xl shadow-xl ${stepCircleContainerClassName}`}
-        style={{ border: '1px solid #222' }}
-      >
-        <div className={`${stepContainerClassName} flex w-full items-center p-8`}>
+    <div className={`w-full space-y-6 ${rest.className ?? ''}`} {...rest}>
+      <div className={`w-full ${stepCircleContainerClassName}`}>
+        <div className={`${stepContainerClassName} flex w-full items-center gap-4 px-0 py-2`}>
           {stepsArray.map((_, index) => {
             const stepNumber = index + 1;
             const isNotLastStep = index < totalSteps - 1;
@@ -119,21 +113,21 @@ export default function Stepper({
           isCompleted={isCompleted}
           currentStep={currentStep}
           direction={direction}
-          className={`space-y-2 px-8 ${contentClassName}`}
+          className={`flex flex-col gap-3 pb-4 mt-3 ${contentClassName}`}
         >
           {stepsArray[currentStep - 1]}
         </StepContentWrapper>
 
         {!isCompleted && (
-          <div className={`px-8 pb-8 ${footerClassName}`}>
-            <div className={`mt-10 flex ${currentStep !== 1 ? 'justify-between' : 'justify-end'}`}>
+          <div className={`${footerClassName}`}>
+            <div className={`mt-2 mb-4 flex ${currentStep !== 1 ? 'justify-between' : 'justify-end'}`}>
               {currentStep !== 1 && (
                 <button
                   onClick={handleBack}
-                  className={`duration-350 rounded px-2 py-1 transition ${
+                  className={`duration-350 rounded px-4 py-2 transition ${
                     currentStep === 1
                       ? 'pointer-events-none opacity-50 text-neutral-400'
-                      : 'text-neutral-400 hover:text-neutral-700'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                   {...backButtonProps}
                 >
@@ -142,7 +136,7 @@ export default function Stepper({
               )}
               <button
                 onClick={isLastStep ? handleComplete : handleNext}
-                className="duration-350 flex items-center justify-center rounded-full bg-green-500 py-1.5 px-3.5 font-medium tracking-tight text-white transition hover:bg-green-600 active:bg-green-700"
+                className="duration-350 flex items-center justify-center rounded-md bg-primary py-2 px-4 font-medium tracking-tight text-primary-foreground transition hover:brightness-110 active:brightness-90"
                 {...nextButtonProps}
               >
                 {isLastStep ? 'Complete' : nextButtonText}
@@ -174,7 +168,7 @@ function StepContentWrapper({
 
   return (
     <motion.div
-      style={{ position: 'relative', overflow: 'hidden' }}
+      style={{ position: 'relative', overflow: 'visible' }}
       animate={{ height: isCompleted ? 0 : parentHeight }}
       transition={{ type: 'spring', duration: 0.4 }}
       className={className}
@@ -216,7 +210,7 @@ function SlideTransition({ children, direction, onHeightReady }: SlideTransition
       transition={{ duration: 0.4 }}
       style={{ position: 'absolute', left: 0, right: 0, top: 0 }}
     >
-      {children}
+      <div className="flex flex-col gap-3 pb-4">{children}</div>
     </motion.div>
   );
 }
@@ -241,7 +235,7 @@ interface StepProps {
 }
 
 export function Step({ children }: StepProps) {
-  return <div className="px-8">{children}</div>;
+  return <div>{children}</div>;
 }
 
 interface StepIndicatorProps {
@@ -253,6 +247,12 @@ interface StepIndicatorProps {
 
 function StepIndicator({ step, currentStep, onClickStep, disableStepIndicators = false }: StepIndicatorProps) {
   const status = currentStep === step ? 'active' : currentStep < step ? 'inactive' : 'complete';
+  const statusClass =
+    status === 'active'
+      ? 'bg-primary text-primary'
+      : status === 'complete'
+      ? 'bg-primary text-primary'
+      : 'bg-muted text-muted-foreground';
 
   const handleClick = () => {
     if (step !== currentStep && !disableStepIndicators) {
@@ -264,22 +264,13 @@ function StepIndicator({ step, currentStep, onClickStep, disableStepIndicators =
     <motion.div
       onClick={handleClick}
       className="relative cursor-pointer outline-none focus:outline-none"
-      animate={status}
       initial={false}
     >
-      <motion.div
-        variants={{
-          inactive: { scale: 1, backgroundColor: '#222', color: '#a3a3a3' },
-          active: { scale: 1, backgroundColor: '#5227FF', color: '#5227FF' },
-          complete: { scale: 1, backgroundColor: '#5227FF', color: '#3b82f6' }
-        }}
-        transition={{ duration: 0.3 }}
-        className="flex h-8 w-8 items-center justify-center rounded-full font-semibold"
-      >
+      <motion.div transition={{ duration: 0.3 }} className={`flex h-8 w-8 items-center justify-center rounded-full font-semibold ${statusClass}`}>
         {status === 'complete' ? (
-          <CheckIcon className="h-4 w-4 text-black" />
+          <CheckIcon className="h-4 w-4 text-background" />
         ) : status === 'active' ? (
-          <div className="h-3 w-3 rounded-full bg-[#060010]" />
+          <div className="h-3 w-3 rounded-full bg-background" />
         ) : (
           <span className="text-sm">{step}</span>
         )}
@@ -294,14 +285,14 @@ interface StepConnectorProps {
 
 function StepConnector({ isComplete }: StepConnectorProps) {
   const lineVariants: Variants = {
-    incomplete: { width: 0, backgroundColor: 'transparent' },
-    complete: { width: '100%', backgroundColor: '#5227FF' }
+    incomplete: { width: 0 },
+    complete: { width: '100%' }
   };
 
   return (
-    <div className="relative mx-2 h-0.5 flex-1 overflow-hidden rounded bg-neutral-600">
+    <div className="relative mx-0 h-0.5 flex-1 overflow-hidden rounded bg-muted">
       <motion.div
-        className="absolute left-0 top-0 h-full"
+        className={`absolute left-0 top-0 h-full ${isComplete ? 'bg-primary' : ''}`}
         variants={lineVariants}
         initial={false}
         animate={isComplete ? 'complete' : 'incomplete'}

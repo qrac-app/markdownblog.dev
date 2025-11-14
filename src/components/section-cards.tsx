@@ -260,9 +260,24 @@ export function SectionCards({ stats }: StatsProps) {
           blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
           existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
           onCreate={async (payload) => {
-            if (await createNewItem("post", payload)) {
-              setNewModalOpen(false)
+            const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as AddPostPayload
+            const blogDoc = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
+            if (!blogDoc) throw new Error("Blog not found")
+            const newPostId = await createPost({ blogId: blogDoc._id, title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
+            const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
+            const parentProjectId = blog?.projectId
+            if (parentProjectId) {
+              navigate({
+                to: location.pathname,
+                replace: true,
+                search: (prev) => ({
+                  ...prev,
+                  projectId: parentProjectId,
+                }),
+              })
             }
+            toast.success("Post created")
+            return String(newPostId)
           }}
         />
       )}
