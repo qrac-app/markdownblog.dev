@@ -44,7 +44,9 @@ export function BlogPostViewer() {
     
     // Only initialize once when the post loads, not on every render
     if (!isInitialized) {
-      setDraft(activePost.htmlContent ?? '')
+      const initialHtml = (activePost.htmlContent ?? '').trim()
+      const aiMarkdown = (activePost.aiOutputContent ?? '').trim()
+      setDraft(initialHtml || aiMarkdown || '')
       setMarkdownDraft(activePost.markdownContent ?? '')
       draftOwnerRef.current = activePostId
       setIsInitialized(true)
@@ -89,7 +91,9 @@ export function BlogPostViewer() {
         if (newPostId) {
           const newPost = allPosts.find((p) => p._id === newPostId)
           if (newPost) {
-            setDraft(newPost.htmlContent ?? '')
+            const initialHtml = (newPost.htmlContent ?? '').trim()
+            const aiMarkdown = (newPost.aiOutputContent ?? '').trim()
+            setDraft(initialHtml || aiMarkdown || '')
             setMarkdownDraft(newPost.markdownContent ?? '')
           }
         } else {
