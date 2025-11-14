@@ -263,7 +263,7 @@ function StepIndicator({ step, currentStep, onClickStep, disableStepIndicators =
   return (
     <motion.div
       onClick={handleClick}
-      className="relative cursor-pointer outline-none focus:outline-none"
+      className={`relative ${step === currentStep ? 'cursor-default' : disableStepIndicators ? 'cursor-not-allowed' : 'cursor-pointer'} outline-none focus:outline-none`}
       initial={false}
     >
       <motion.div transition={{ duration: 0.3 }} className={`flex h-8 w-8 items-center justify-center rounded-full font-semibold ${statusClass}`}>
