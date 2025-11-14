@@ -307,7 +307,6 @@ export function DataTable({
   const updateProject = useMutation(api.projects.update)
   const updateBlog = useMutation(api.blogs.update)
   const updatePost = useMutation(api.blogPosts.update)
-  const setPostKeywords = useMutation(api.blogPosts.setKeywords)
   const batchRemove = useMutation(api.batch.removeMany)
 
   // Edit modal state
@@ -722,6 +721,7 @@ export function DataTable({
   const createProject = useMutation(api.projects.create)
   const createBlog = useMutation(api.blogs.create)
   const createPost = useMutation(api.blogPosts.create)
+  const setPostKeywords = useMutation(api.blogPosts.setKeywords)
   const setFavoriteMutation = useMutation(api.preferences.setFavorite)
   const reorderMutation = useMutation(api.preferences.reorder)
   const navigate = useNavigate({ from: "/dashboard" })
@@ -807,8 +807,11 @@ export function DataTable({
         toast.success("Blog created")
         return true
       } else if (type === "post") {
-        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as AddPostPayload
-        await createPost({ blogId: getTypedIdFor("blog", parentBlogId), title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
+        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity, tags } = payload as AddPostPayload
+        const newPostId = await createPost({ blogId: getTypedIdFor("blog", parentBlogId), title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
+        if (tags && tags.length) {
+          await setPostKeywords({ postId: newPostId, keywords: tags })
+        }
         const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
         const parentProjectId = blog?.projectId
         if (parentProjectId) {
@@ -1239,10 +1242,13 @@ export function DataTable({
           blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
           existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
           onCreate={async (payload) => {
-            const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as AddPostPayload
+            const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity, tags } = payload as AddPostPayload
             const blogDoc = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
             if (!blogDoc) throw new Error("Blog not found")
             const newPostId = await createPost({ blogId: blogDoc._id, title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
+            if (tags && tags.length) {
+              await setPostKeywords({ postId: newPostId, keywords: tags })
+            }
             const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
             const parentProjectId = blog?.projectId
             if (parentProjectId) {

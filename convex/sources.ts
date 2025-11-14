@@ -1,6 +1,6 @@
-import { mutation, query } from "./_generated/server";
-import { HttpError } from "./lib/error";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { HttpError } from "./lib/error";
 
 const entityTypeValidator = v.union(
   v.literal("company"),
@@ -63,15 +63,14 @@ export const create = mutation({
 
     let order = args.order;
     if (order === undefined) {
-      // Determine next order for this entity
-      const last = await ctx.db
+      const lastRows = await ctx.db
         .query("sources")
         .withIndex("by_entityType_and_entityId_and_order", (q) =>
           q.eq("entityType", args.entityType).eq("entityId", args.entityId)
         )
         .order("desc")
-        .first();
-      order = last ? last.order + 1 : 1;
+        .take(1);
+      order = lastRows.length ? lastRows[0].order + 1 : 1;
     }
 
     const id = await ctx.db.insert("sources", {
@@ -129,6 +128,46 @@ export const remove = mutation({
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new HttpError("Source not found", 404);
     await ctx.db.delete(args.id);
+    return null;
+  },
+});
+
+export const setPostSources = internalMutation({
+  args: {
+    postId: v.id("blogPosts"),
+    urls: v.array(
+      v.object({
+        url: v.string(),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+      })
+    ),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("sources")
+      .withIndex("by_entityType_and_entityId", (q) =>
+        q.eq("entityType", "post").eq("entityId", args.postId)
+      )
+      .collect();
+    for (const s of existing) {
+      await ctx.db.delete(s._id);
+    }
+    let order = 0;
+    const now = Date.now();
+    for (const src of args.urls) {
+      await ctx.db.insert("sources", {
+        entityType: "post",
+        entityId: args.postId,
+        url: src.url,
+        title: src.title,
+        description: src.description,
+        order,
+        createdAt: now,
+      });
+      order++;
+    }
     return null;
   },
 });

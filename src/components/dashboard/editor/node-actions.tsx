@@ -198,6 +198,7 @@ export function ProjectActions({ project }: { project: Doc<"projects"> }) {
 export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
   const removeBlog = useMutation(api.blogs.remove)
   const createPost = useMutation(api.blogPosts.create)
+  const setPostKeywords = useMutation(api.blogPosts.setKeywords)
   const updateBlog = useMutation(api.blogs.update)
   const { selectPost, selectBlog, clearSelection, search } = useEditorSelection()
   const { blogs, posts, projects } = useEditorData()
@@ -245,6 +246,9 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
             language: payload.language,
             creativity: payload.creativity,
           })
+          if (payload.tags && payload.tags.length) {
+            await setPostKeywords({ postId: id, keywords: payload.tags })
+          }
           if (parentProject) {
             selectPost(id, blog._id, parentProject._id, parentProject.companyId)
           } else {
