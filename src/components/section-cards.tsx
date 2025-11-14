@@ -43,6 +43,7 @@ export function SectionCards({ stats }: StatsProps) {
   const createProject = useMutation(api.projects.create)
   const createBlog = useMutation(api.blogs.create)
   const createPost = useMutation(api.blogPosts.create)
+  const setPostKeywords = useMutation(api.blogPosts.setKeywords)
   const navigate = useNavigate({ from: "/dashboard" })
   const { location } = useRouterState()
 
@@ -102,10 +103,13 @@ export function SectionCards({ stats }: StatsProps) {
         toast.success("Blog created")
         return true
       } else if (type === "post") {
-        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as AddPostPayload
+        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity, tags } = payload as AddPostPayload
         const blogDoc = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
         if (!blogDoc) throw new Error("Blog not found")
-        await createPost({ blogId: blogDoc._id, title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
+        const newPostId = await createPost({ blogId: blogDoc._id, title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
+        if (tags && tags.length) {
+          await setPostKeywords({ postId: newPostId, keywords: tags })
+        }
         const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
         const parentProjectId = blog?.projectId
         if (parentProjectId) {

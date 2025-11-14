@@ -25,6 +25,7 @@ export function BlogPostViewer() {
   
   // Track the post ID that this draft belongs to
   const draftOwnerRef = useRef<Id<'blogPosts'> | undefined>(activePostId)
+  const lastAiRef = useRef<string>('')
   const [isInitialized, setIsInitialized] = useState(false)
   
   const debounced = useDebouncedValue(draft, 500)
@@ -154,6 +155,20 @@ export function BlogPostViewer() {
       cancelled = true
     }
   }, [debounced, debouncedMarkdown, isSwitching, allPosts, updateContent])
+
+  useEffect(() => {
+    if (!activePostId || !activePost) return
+    const ai = (activePost.aiOutputContent ?? '').trim()
+    if (!ai) return
+    const prevAi = lastAiRef.current
+    if (activePost.generationStatus === 'done') {
+      if (ai !== prevAi && (draft.trim() === '' || draft === prevAi)) {
+        setDraft(ai)
+        setMarkdownDraft(ai)
+      }
+      lastAiRef.current = ai
+    }
+  }, [activePostId, activePost, activePost?.aiOutputContent, activePost?.generationStatus, draft])
 
   if (!selectedPostId) {
     return (
