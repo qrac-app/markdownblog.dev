@@ -5,13 +5,15 @@ import { api, internal } from "./_generated/api";
 import { generateText } from "ai";
 import type { Id } from "./_generated/dataModel";
 import { createVertexProvider } from "./vertexAiProvider";
+import { getErrorMessage } from "./lib/error";
 
 export const generatePostDraft = action({
   args: { postId: v.id("blogPosts") },
   returns: v.null(),
   handler: async (ctx, args) => {
     const vertex = createVertexProvider();
-    const model = vertex('gemini-2.5-flash-lite'); // Alternatives: gemini-2.5-flash, gemini-2.5-pro
+    const modelName = 'gemini-2.5-flash-lite'; // Alternatives: gemini-2.5-flash, gemini-2.5-pro
+    const model = vertex(modelName);
 
     const postId: Id<"blogPosts"> = args.postId;
 
@@ -27,6 +29,7 @@ export const generatePostDraft = action({
 
     const context = await ctx.runQuery(api.context.getPostContext, { postId });
     const prompt = await import("../src/lib/ai/prompts/post").then(m => m.buildPostPrompt(context));
+    await ctx.runMutation(internal.generationJobs.logPrompt, { postId, jobType: "draft", prompt, modelName });
 
     try {
       const result = await generateText({
@@ -38,14 +41,53 @@ export const generatePostDraft = action({
       const text = result.text;
       await ctx.runMutation(api.blogPosts.setAiOutputContent, { postId, content: text });
 
+      const usageInfo = result.usage;
+      const totalTokens =
+        typeof usageInfo?.totalTokens === "number"
+          ? usageInfo.totalTokens
+          : typeof usageInfo?.inputTokens === "number" || typeof usageInfo?.outputTokens === "number"
+          ? (Number(usageInfo?.inputTokens || 0) + Number(usageInfo?.outputTokens || 0))
+          : undefined;
+      const tokensUsed = typeof totalTokens === "number" && totalTokens > 0 ? totalTokens : undefined;
+      const creditsUsed = 0; // TODO: fix once I figure out pricing
+      const headers = result.response?.headers;
+      let externalId: string | undefined;
+      if (headers && typeof headers === "object") {
+        const h = headers as { get?: (name: string) => string | null } & Record<string, unknown>;
+        if (typeof h.get === "function") {
+          externalId = h.get("x-request-id") ?? h.get("x-google-request-id") ?? undefined;
+        } else {
+          const a = h["x-request-id"];
+          const b = h["x-google-request-id"];
+          externalId = (typeof a === "string" ? a : undefined) ?? (typeof b === "string" ? b : undefined);
+        }
+      }
+      const metadata = JSON.stringify({ promptLength: prompt.length, outputLength: text.length, usage: usageInfo ?? null });
+      await ctx.runMutation(internal.usage.record, {
+        userId: post.userId,
+        operationType: "content_generation",
+        status: "completed",
+        creditsUsed,
+        tokensUsed,
+        modelName,
+        metadata,
+        ...(externalId !== undefined ? { externalId } : {}), // TODO: replace with pricing id for usage based pricing
+      });
+
       const urls: Array<{ url: string; title?: string; description?: string }> = [];
-      const invocations = (result as unknown as { toolInvocations?: Array<{ toolName: string; result?: unknown }> }).toolInvocations || [];
-      for (const inv of invocations) {
-        if (inv.toolName === "google_search" && inv.result && Array.isArray(inv.result)) {
-          for (const r of inv.result as Array<any>) {
-            const url = typeof r?.url === "string" ? r.url : undefined;
-            const title = typeof r?.title === "string" ? r.title : undefined;
-            const description = typeof r?.description === "string" ? r.description : undefined;
+      const toolResults = result.toolResults || [];
+      for (const tr of toolResults) {
+        if (tr.toolName === "google_search" && tr.output && Array.isArray(tr.output)) {
+          for (const item of tr.output) {
+            let url: string | undefined;
+            let title: string | undefined;
+            let description: string | undefined;
+            if (item && typeof item === "object") {
+              const obj = item as Record<string, unknown>;
+              url = typeof obj.url === "string" ? obj.url : undefined;
+              title = typeof obj.title === "string" ? obj.title : undefined;
+              description = typeof obj.description === "string" ? obj.description : undefined;
+            }
             if (url) urls.push({ url, title, description });
           }
         }
@@ -62,6 +104,16 @@ export const generatePostDraft = action({
       return null;
     } catch (err) {
       await ctx.runMutation(api.blogPosts.updateStatus, { postId, status: "failed" });
+      const metadata = JSON.stringify({ error: getErrorMessage(err) });
+      await ctx.runMutation(internal.usage.record, {
+        userId: post.userId,
+        operationType: "content_generation",
+        status: "failed",
+        creditsUsed: 0,
+        tokensUsed: undefined,
+        modelName,
+        metadata,
+      });
       return null;
     }
   },

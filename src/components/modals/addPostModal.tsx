@@ -16,6 +16,7 @@ import Stepper, { Step } from "~/components/Stepper"
 import PostGenerationProgress from "~/components/posts/PostGenerationProgress"
 import { useQuery, useAction } from "convex/react"
 import { api } from "../../../convex/_generated/api"
+import type { Id } from "convex/_generated/dataModel"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -64,8 +65,8 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [tags, setTags] = React.useState<string[]>([])
   const [currentStep, setCurrentStep] = React.useState<number>(1)
   const [createdPostId, setCreatedPostId] = React.useState<string | null>(null)
-  const triggerGeneration = useAction((api as any).generation.generatePostDraft)
-  const postDoc = useQuery(api.blogPosts.get, createdPostId ? { id: createdPostId as any } : "skip")
+  const triggerGeneration = useAction(api.generation.generatePostDraft)
+  const postDoc = useQuery(api.blogPosts.get, createdPostId ? { id: createdPostId as Id<"blogPosts"> } : "skip")
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const toneOptions = ["authoritative", "conversational", "educational", "technical", "analytical", "inspirational", "empathetic"] as const
   const povOptions = ["second-person", "first-person-plural", "third-person"] as const
@@ -161,13 +162,13 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     setCreatedPostId(String(newId))
     setCurrentStep(2)
     try {
-      await triggerGeneration({ postId: newId as any })
+      await triggerGeneration({ postId: newId as Id<"blogPosts"> })
     } catch { }
   }
 
   React.useEffect(() => {
     if (!createdPostId || !postDoc) return
-    const status = (postDoc as any)?.generationStatus
+    const status = postDoc?.generationStatus
     if (status === "done") {
       setCurrentStep(3)
     }
@@ -303,7 +304,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         </Step>
         <Step>
           <div className="grid gap-4">
-            <PostGenerationProgress status={(postDoc as any)?.generationStatus} />
+            <PostGenerationProgress status={postDoc?.generationStatus} />
           </div>
         </Step>
         <Step>
@@ -311,7 +312,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
             <Label>Generated Output</Label>
             <ScrollArea className="max-h-80 rounded-md border border-input bg-transparent shadow-xs">
               <div className="p-3 text-sm whitespace-pre-wrap">
-                {(postDoc as any)?.aiOutputContent || ""}
+                {postDoc?.aiOutputContent || ""}
               </div>
             </ScrollArea>
           </div>
