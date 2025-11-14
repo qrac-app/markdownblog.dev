@@ -399,7 +399,7 @@ export function TiptapEditor({
           light: 'github-light',
           dark: 'github-dark',
         },
-        defaultLanguage: 'typescript',
+        defaultLanguage: null,
       }),
       TextStyleKit,
       Underline,
@@ -849,7 +849,8 @@ export function TiptapEditor({
 
       state.doc.descendants((node: any, pos: number) => {
         if (node.type.name === 'codeBlock') {
-          const language = node.attrs.language || 'text';
+          const rawLang = node.attrs.language;
+          const language = typeof rawLang === 'string' && rawLang ? rawLang : 'plaintext';
 
           const decoration = Decoration.widget(pos + 1, () => {
             const container = document.createElement('div');
@@ -879,8 +880,7 @@ export function TiptapEditor({
       state: {
         init: (_, state) => createDecorations(state),
         apply: (tr, set/* , oldState */, state) => {
-          // Update decorations if document changed or if any steps were applied (including attribute changes)
-          if (tr.docChanged) {
+          if (tr.docChanged || tr.steps.length > 0) {
             return createDecorations(state);
           }
           return set.map(tr.mapping, tr.doc);
