@@ -25,11 +25,31 @@ export function BlogPostViewer() {
   
   // Track the post ID that this draft belongs to
   const draftOwnerRef = useRef<Id<'blogPosts'> | undefined>(activePostId)
+  const [isInitialized, setIsInitialized] = useState(false)
   
   const debounced = useDebouncedValue(draft, 500)
   const debouncedMarkdown = useDebouncedValue(markdownDraft, 500)
   const updateContent = useMutation(api.blogPosts.updateContent)
   const [isSwitching, setIsSwitching] = useState(false)
+
+  // Initialize draft from active post on mount or when activePost loads
+  useEffect(() => {
+    if (!activePostId || !activePost) {
+      setDraft('')
+      setMarkdownDraft('')
+      draftOwnerRef.current = undefined
+      setIsInitialized(false)
+      return
+    }
+    
+    // Only initialize once when the post loads, not on every render
+    if (!isInitialized) {
+      setDraft(activePost.htmlContent ?? '')
+      setMarkdownDraft(activePost.markdownContent ?? '')
+      draftOwnerRef.current = activePostId
+      setIsInitialized(true)
+    }
+  }, [activePostId, activePost, isInitialized])
 
   // Handle switching posts
   useEffect(() => {
@@ -39,6 +59,7 @@ export function BlogPostViewer() {
     
     ;(async () => {
       setIsSwitching(true)
+      setIsInitialized(false)
       
       try {
         // Step 1: Save current draft to its owner BEFORE switching
