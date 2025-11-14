@@ -110,7 +110,7 @@ import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import { toast } from "sonner"
 import type { Id } from "convex/_generated/dataModel"
-import { useNavigate, useRouterState } from "@tanstack/react-router"
+import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router"
 import { getErrorMessage, formatCountNoun } from "~/lib/utils"
 import { useDebouncedValue } from "~/hooks/use-debounced-value"
 
@@ -260,6 +260,7 @@ export function DataTable({
 
   const debouncedSearchQuery = useDebouncedValue(searchQuery, 300)
   const { location } = useRouterState()
+  const dashboardSearch = useSearch({ from: "/dashboard" })
 
   // Load per-user preferences for favorites and ordering
   const preferences = useQuery(api.preferences.listAll, {}) ?? []
@@ -433,6 +434,7 @@ export function DataTable({
       if (successes.length) {
         setData((prev) => prev.filter((r) => !successes.some((s) => r.id === `${s.type}:${s.id}`)))
         toast.success(`Deleted ${formatCountNoun(successes.length, { one: "item", other: "items" })}`) // summary toast
+        clearSelectionIfDeleted(successes)
       }
       if (failures.length) {
         toast.error(`Failed to delete ${formatCountNoun(failures.length, { one: "item", other: "items" })}`) // summary error
@@ -459,6 +461,7 @@ export function DataTable({
       if (successes.length) {
         setData((prev) => prev.filter((r) => !successes.some((s) => r.id === `${s.type}:${s.id}`)))
         toast.success(`Deleted ${formatCountNoun(successes.length, { one: "item", other: "items" })}`) // summary toast
+        clearSelectionIfDeleted(successes)
       }
       if (failures.length) toast.error(`Failed to delete ${formatCountNoun(failures.length, { one: "item", other: "items" })}`) // summary error
       // Clear selection
@@ -469,6 +472,29 @@ export function DataTable({
     } finally {
       setBatchDeleteOpen(false)
       setBatchDeleteTargets([])
+    }
+  }
+
+  function clearSelectionIfDeleted(successes: Array<{ type: string; id: string }>) {
+    if (!successes.length) return
+    const has = (t: coreEntityType, id?: string) => !!id && successes.some((s) => s.type === t && String(s.id) === String(id))
+    const clearAll = has("company", dashboardSearch.companyId)
+    const clearProject = has("project", dashboardSearch.projectId) || clearAll
+    const clearBlog = has("blog", dashboardSearch.blogId) || clearProject
+    const clearPost = has("post", dashboardSearch.postId) || clearBlog
+
+    if (clearAll || clearProject || clearBlog || clearPost) {
+      navigate({
+        to: location.pathname,
+        replace: true,
+        search: (prev) => ({
+          ...prev,
+          companyId: clearAll ? undefined : prev.companyId,
+          projectId: clearProject ? undefined : prev.projectId,
+          blogId: clearBlog ? undefined : prev.blogId,
+          postId: clearPost ? undefined : prev.postId,
+        }),
+      })
     }
   }
 
@@ -1213,9 +1239,24 @@ export function DataTable({
           blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
           existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
           onCreate={async (payload) => {
-            if (await createNewItem("post", payload)) {
-              setNewModalOpen(false)
+            const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as AddPostPayload
+            const blogDoc = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
+            if (!blogDoc) throw new Error("Blog not found")
+            const newPostId = await createPost({ blogId: blogDoc._id, title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
+            const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
+            const parentProjectId = blog?.projectId
+            if (parentProjectId) {
+              navigate({
+                to: location.pathname,
+                replace: true,
+                search: (prev) => ({
+                  ...prev,
+                  projectId: parentProjectId,
+                }),
+              })
             }
+            toast.success("Post created")
+            return String(newPostId)
           }}
         />
       )}
@@ -1232,7 +1273,7 @@ export function DataTable({
             setEditContext(null)
             setEditType(null)
           }}
-          onCreate={() => { }}
+          onCreate={async () => ""}
         />
       )}
       <TabsContent value="all">

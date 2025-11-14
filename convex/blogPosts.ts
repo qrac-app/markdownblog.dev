@@ -44,6 +44,68 @@ export const list = query({
   },
 });
 
+export const get = query({
+  args: { id: v.id("blogPosts") },
+  returns: v.union(
+    v.null(),
+    v.object({
+      _id: v.id("blogPosts"),
+      _creationTime: v.number(),
+      blogId: v.id("blogs"),
+      userId: v.string(),
+      title: v.string(),
+      slug: v.string(),
+      topicDescription: v.optional(v.string()),
+      htmlContent: v.string(),
+      markdownContent: v.string(),
+      aiOutputContent: v.optional(v.string()),
+      generationStatus: v.union(
+        v.literal("initialized"),
+        v.literal("gathering_information"),
+        v.literal("outlining"),
+        v.literal("generating_content"),
+        v.literal("done"),
+        v.literal("failed")
+      ),
+      lengthInWords: v.number(),
+      toneOfVoice: v.union(
+        v.literal("authoritative"),
+        v.literal("conversational"),
+        v.literal("educational"),
+        v.literal("technical"),
+        v.literal("analytical"),
+        v.literal("inspirational"),
+        v.literal("empathetic")
+      ),
+      pointOfView: v.union(
+        v.literal("second-person"),
+        v.literal("first-person-plural"),
+        v.literal("third-person")
+      ),
+      targetAudience: v.optional(v.string()),
+      language: v.string(),
+      creativity: v.number(),
+      includeTables: v.boolean(),
+      includeBulletPoints: v.boolean(),
+      includeQuotes: v.boolean(),
+      dontUseEmDashes: v.boolean(),
+      inlineSources: v.boolean(),
+      publicationStatus: v.union(
+        v.literal("draft"),
+        v.literal("scheduled"),
+        v.literal("published"),
+        v.literal("archived")
+      ),
+      createdAt: v.number(),
+      updatedAt: v.number(),
+    })
+  ),
+  handler: async (ctx, args) => {
+    const post = await ctx.db.get(args.id)
+    return post ?? null
+  },
+})
+
 export const create = mutation({
   args: {
     blogId: v.id("blogs"),
@@ -391,6 +453,24 @@ export const updateContent = mutation({
       updatedAt: Date.now(),
     });
 
+    return null;
+  },
+});
+
+export const setAiOutputContent = mutation({
+  args: { postId: v.id("blogPosts"), content: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+    const post = await ctx.db.get(args.postId);
+    if (!post) throw new HttpError("Post not found", 404);
+    const authorized = await canWritePost(ctx, userId, post);
+    if (!authorized) throw new HttpError("Unauthorized", 403);
+    await ctx.db.patch(args.postId, {
+      aiOutputContent: args.content,
+      updatedAt: Date.now(),
+    });
     return null;
   },
 });

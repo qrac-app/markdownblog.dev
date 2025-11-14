@@ -29,9 +29,9 @@ export function DashboardPageWrapper({ children }: { children: React.ReactNode }
             <SidebarInset className="min-h-0 overflow-hidden">
                 <DashboardHeader companies={companies} projects={projects} blogs={blogs} posts={posts} />
 
-                <div className="px-4 pb-4 flex flex-1 min-h-0 overflow-hidden">
+                <div className="px-4 pb-4 flex flex-col flex-1 min-h-0 overflow-hidden gap-2">
                     {selectedProjectId && !selectedProject && (
-                        <Alert variant="destructive" className="mb-2">
+                        <Alert variant="destructive" className="mb-2 w-full h-fit">
                             <AlertCircle />
                             <AlertTitle>Project not found</AlertTitle>
                             <AlertDescription>
