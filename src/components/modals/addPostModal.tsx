@@ -183,7 +183,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       submitLabel={currentStep === 1 ? (isEdit ? "Update Post" : "Create Post") : "Close"}
       submitDisabled={currentStep === 1 ? (!name.trim() || !parentBlogId || blogs.length === 0 || duplicate) : false}
     >
-      <Stepper initialStep={currentStep} footerClassName="hidden" key={`step-${currentStep}`}>
+      <Stepper initialStep={currentStep} footerClassName="hidden" disableStepIndicators key={`step-${currentStep}`}>
         <Step>
           <div className="flex flex-col gap-3">
             <div className="grid gap-2">
