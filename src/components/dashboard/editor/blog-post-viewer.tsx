@@ -3,7 +3,7 @@ import { useQuery, useMutation } from 'convex/react'
 import { api } from '../../../../convex/_generated/api'
 import type { Id } from '../../../../convex/_generated/dataModel'
 import { useDebouncedValue } from '~/hooks/use-debounced-value'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { getErrorMessage } from '~/lib/utils'
 import { TiptapEditor } from './tiptap-blog-post-editor'
@@ -12,42 +12,108 @@ export function BlogPostViewer() {
   const { search, clearPostSelection } = useEditorSelection()
   const selectedPostId = search.postId
   const allPosts = useQuery(api.blogPosts.list, {}) ?? []
-  const [activePostId, setActivePostId] = useState<Id<'blogPosts'> | undefined>(selectedPostId as Id<'blogPosts'> | undefined)
+  
+  // Track which post we're EDITING (not just selected)
+  const [activePostId, setActivePostId] = useState<Id<'blogPosts'> | undefined>(
+    selectedPostId as Id<'blogPosts'> | undefined
+  )
   const activePost = activePostId ? allPosts.find((p) => p._id === activePostId) : undefined
-  const [draft, setDraft] = useState<string>(activePost?.htmlContent ?? '')
-  const [markdownDraft, setMarkdownDraft] = useState<string>(activePost?.markdownContent ?? '')
+  
+  // Editor content state
+  const [draft, setDraft] = useState<string>('')
+  const [markdownDraft, setMarkdownDraft] = useState<string>('')
+  
+  // Track the post ID that this draft belongs to
+  const draftOwnerRef = useRef<Id<'blogPosts'> | undefined>(activePostId)
+  
   const debounced = useDebouncedValue(draft, 500)
   const debouncedMarkdown = useDebouncedValue(markdownDraft, 500)
   const updateContent = useMutation(api.blogPosts.updateContent)
   const [isSwitching, setIsSwitching] = useState(false)
 
+  // Handle switching posts
   useEffect(() => {
-    if (!activePostId) {
-      setDraft('')
-      setMarkdownDraft('')
+    if (selectedPostId === activePostId) return
+    
+    let cancelled = false
+    
+    ;(async () => {
+      setIsSwitching(true)
+      
+      try {
+        // Step 1: Save current draft to its owner BEFORE switching
+        if (draftOwnerRef.current && activePost) {
+          const currentHtml = draft
+          const currentMd = markdownDraft ?? ''
+          const serverHtml = activePost.htmlContent ?? ''
+          const serverMd = activePost.markdownContent ?? ''
+          
+          if (currentHtml !== serverHtml || currentMd !== serverMd) {
+            await updateContent({
+              id: draftOwnerRef.current,
+              htmlContent: currentHtml,
+              markdownContent: currentMd
+            })
+          }
+        }
+        
+        if (cancelled) return
+        
+        // Step 2: Switch active post
+        const newPostId = selectedPostId as Id<'blogPosts'> | undefined
+        setActivePostId(newPostId)
+        draftOwnerRef.current = newPostId
+        
+        // Step 3: Load new post's content
+        if (newPostId) {
+          const newPost = allPosts.find((p) => p._id === newPostId)
+          if (newPost) {
+            setDraft(newPost.htmlContent ?? '')
+            setMarkdownDraft(newPost.markdownContent ?? '')
+          }
+        } else {
+          setDraft('')
+          setMarkdownDraft('')
+        }
+      } catch (err) {
+        if (cancelled) return
+        console.error('Failed to save post during switch:', err)
+        const message = getErrorMessage(err)
+        toast.error('Failed to save post', { description: message })
+      } finally {
+        if (!cancelled) setIsSwitching(false)
+      }
+    })()
+    
+    return () => {
+      cancelled = true
+    }
+  }, [selectedPostId, activePostId]) // ONLY depend on IDs, not draft content
+
+  // Auto-save debounced changes to the OWNER of the current draft
+  useEffect(() => {
+    if (!draftOwnerRef.current || isSwitching) return
+    
+    const ownerPost = allPosts.find((p) => p._id === draftOwnerRef.current)
+    if (!ownerPost) return
+    
+    // Check if debounced values have caught up with current draft
+    if (debounced !== draft || debouncedMarkdown !== markdownDraft) return
+    
+    // Check if there are actually changes to save
+    if (
+      debounced === (ownerPost.htmlContent ?? '') &&
+      debouncedMarkdown === (ownerPost.markdownContent ?? '')
+    ) {
       return
     }
-    if (!activePost) return
-    const incoming = activePost.htmlContent ?? ''
-    if (incoming !== draft) {
-      setDraft(incoming)
-    }
-    const incomingMd = activePost.markdownContent ?? ''
-    if (incomingMd !== markdownDraft) {
-      setMarkdownDraft(incomingMd)
-    }
-  }, [activePostId, activePost?.htmlContent, activePost?.markdownContent])
-
-  useEffect(() => {
-    if (!activePostId || !activePost) return
-    if (isSwitching) return
-    if (debounced !== draft || debouncedMarkdown !== markdownDraft) return
-    if (debounced === (activePost.htmlContent ?? '') && debouncedMarkdown === (activePost.markdownContent ?? '')) return
+    
     let cancelled = false
+    
     ;(async () => {
       try {
         await updateContent({
-          id: activePostId,
+          id: draftOwnerRef.current!,
           htmlContent: debounced,
           markdownContent: debouncedMarkdown ?? '',
         })
@@ -62,37 +128,7 @@ export function BlogPostViewer() {
     return () => {
       cancelled = true
     }
-  }, [debounced, debouncedMarkdown, draft, markdownDraft, activePostId, activePost, updateContent, isSwitching])
-
-  useEffect(() => {
-    if (selectedPostId === activePostId) return
-    let cancelled = false
-    ;(async () => {
-      if (activePostId && activePost) {
-        const currentHtml = draft
-        const currentMd = markdownDraft ?? ''
-        const serverHtml = activePost.htmlContent ?? ''
-        const serverMd = activePost.markdownContent ?? ''
-        if (currentHtml !== serverHtml || currentMd !== serverMd) {
-          setIsSwitching(true)
-          try {
-            await updateContent({ id: activePostId, htmlContent: currentHtml, markdownContent: currentMd })
-          } catch (err) {
-            if (cancelled) return
-            console.error('Failed to save post:', err)
-            const message = getErrorMessage(err)
-            toast.error('Failed to save post', { description: message })
-          } finally {
-            if (!cancelled) setIsSwitching(false)
-          }
-        }
-      }
-      if (!cancelled) setActivePostId(selectedPostId as Id<'blogPosts'> | undefined)
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [selectedPostId, activePostId, activePost, draft, markdownDraft, updateContent])
+  }, [debounced, debouncedMarkdown, isSwitching, allPosts, updateContent])
 
   if (!selectedPostId) {
     return (
