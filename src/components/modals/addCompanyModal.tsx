@@ -10,6 +10,7 @@ import LanguageSelect from "~/components/forms/languageSelect"
 import ToneSelect from "~/components/forms/toneSelect"
 import PovSelect from "~/components/forms/povSelect"
 import ScrollTextarea from "~/components/forms/scrollTextarea"
+import IncludeOptionsEditor from "~/components/forms/includeOptionsEditor"
 
 export type AddCompanyPayload = {
   name: string
@@ -149,12 +150,16 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
               <LanguageSelect value={language} onChange={setLanguage} />
               <ToneSelect value={(toneOfVoice || "educational") as any} onChange={(v) => setToneOfVoice(v)} />
               <PovSelect value={(pointOfView || "second-person") as any} onChange={(v) => setPointOfView(v)} />
-            <div className="flex flex-wrap gap-y-3 gap-x-3">
-              <label className="flex items-center gap-2 text-sm w-full sm:w-auto"><Checkbox checked={includeTables} onCheckedChange={(v) => setIncludeTables(Boolean(v))} />Tables</label>
-              <label className="flex items-center gap-2 text-sm w-full sm:w-auto"><Checkbox checked={includeBulletPoints} onCheckedChange={(v) => setIncludeBulletPoints(Boolean(v))} />Bullet points</label>
-              <label className="flex items-center gap-2 text-sm w-full sm:w-auto"><Checkbox checked={includeQuotes} onCheckedChange={(v) => setIncludeQuotes(Boolean(v))} />Quotes</label>
-              <label className="flex items-center gap-2 text-sm w-full sm:w-auto"><Checkbox checked={dontUseEmDashes} onCheckedChange={(v) => setDontUseEmDashes(Boolean(v))} />Avoid em dashes</label>
-            </div>
+            <IncludeOptionsEditor
+              entityType="company"
+              value={{ includeTables, includeBulletPoints, includeQuotes, dontUseEmDashes }}
+              onChange={(next) => {
+                setIncludeTables(next.includeTables)
+                setIncludeBulletPoints(next.includeBulletPoints)
+                setIncludeQuotes(next.includeQuotes)
+                setDontUseEmDashes(next.dontUseEmDashes)
+              }}
+            />
             </div>
             <div className="grid gap-2 w-full min-w-0">
               <Label>Sources</Label>
