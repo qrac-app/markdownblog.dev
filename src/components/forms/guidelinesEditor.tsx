@@ -86,7 +86,7 @@ export default function GuidelinesEditor({ value, onChange }: Props) {
     <fieldset className="grid gap-3 border border-input rounded-md p-3">
       <legend className="text-sm font-medium px-1">Guidelines</legend>
       {value.map((g, idx) => (
-        <div key={idx} className="grid gap-3 rounded-md bg-muted/20 p-3">
+        <div key={idx} className="grid gap-3 rounded-md bg-muted/20">
           <div className="grid gap-2">
             <Label id={`guideline-type-label-${idx}`}>Guideline Type</Label>
             <Select value={g.guidelineType} onValueChange={(t) => {
