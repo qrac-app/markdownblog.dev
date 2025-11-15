@@ -2,7 +2,6 @@ import * as React from "react"
 import { useSearch } from "@tanstack/react-router"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
-import { Textarea } from "~/components/ui/textarea"
 import { ScrollArea } from "~/components/ui/scroll-area"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { ModalScaffold } from "./modalScaffold"
@@ -19,6 +18,7 @@ import { api } from "../../../convex/_generated/api"
 import type { Id } from "convex/_generated/dataModel"
 import SourcesEditor from "~/components/forms/sourcesEditor"
 import ScrollTextarea from "~/components/forms/scrollTextarea"
+import IncludeOptionsEditor from "~/components/forms/includeOptionsEditor"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -262,16 +262,8 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="post-topic">Topic Description</Label>
-              <ScrollArea className="max-h-48 rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
-                <Textarea
-                  id="post-topic"
-                  placeholder="Optional brief description"
-                  value={topicDescription}
-                  onChange={(e) => setTopicDescription(e.target.value)}
-                  className="border-none shadow-none focus-visible:ring-0 focus-visible:outline-0"
-                />
-              </ScrollArea>
+              <Label htmlFor="post-topic">Description</Label>
+              <ScrollTextarea id="post-topic" placeholder="Brief description" value={topicDescription} onChange={(e) => setTopicDescription(e.target.value)} />
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="grid gap-2">
@@ -332,13 +324,17 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
               </div>
               <div className="grid gap-2">
                 <Label>Include Options</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeTables} onChange={(e) => setIncludeTables(e.target.checked)} />Tables</label>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeBulletPoints} onChange={(e) => setIncludeBulletPoints(e.target.checked)} />Bullet points</label>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeQuotes} onChange={(e) => setIncludeQuotes(e.target.checked)} />Quotes</label>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dontUseEmDashes} onChange={(e) => setDontUseEmDashes(e.target.checked)} />Avoid em dashes</label>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={inlineSources} onChange={(e) => setInlineSources(e.target.checked)} />Cite sources inline</label>
-                </div>
+                <IncludeOptionsEditor
+                  entityType="post"
+                  value={{ includeTables, includeBulletPoints, includeQuotes, dontUseEmDashes, inlineSources }}
+                  onChange={(next) => {
+                    setIncludeTables(next.includeTables)
+                    setIncludeBulletPoints(next.includeBulletPoints)
+                    setIncludeQuotes(next.includeQuotes)
+                    setDontUseEmDashes(next.dontUseEmDashes)
+                    setInlineSources(Boolean(next.inlineSources))
+                  }}
+                />
               </div>
             </div>
             <div className="grid gap-2">
