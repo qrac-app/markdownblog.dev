@@ -9,6 +9,7 @@ import {
   DialogClose,
 } from "~/components/ui/dialog"
 import { Button } from "~/components/ui/button"
+import { ScrollArea } from "~/components/ui/scroll-area"
 
 type ModalScaffoldProps = {
   open: boolean
@@ -19,6 +20,8 @@ type ModalScaffoldProps = {
   children: React.ReactNode
   submitLabel?: string
   submitDisabled?: boolean
+  contentClassName?: string
+  footerStart?: React.ReactNode
 }
 
 export function ModalScaffold({
@@ -30,10 +33,12 @@ export function ModalScaffold({
   children,
   submitLabel = "Create",
   submitDisabled = false,
+  contentClassName,
+  footerStart,
 }: ModalScaffoldProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden">
+      <DialogContent className={contentClassName ? contentClassName : "overflow-hidden"}>
         <form onSubmit={onSubmit} className="flex flex-col gap-2">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -41,14 +46,17 @@ export function ModalScaffold({
               <DialogDescription>{description}</DialogDescription>
             ) : null}
           </DialogHeader>
-          {children}
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline" type="button">
-                Cancel
-              </Button>
-            </DialogClose>
-            <Button type="submit" disabled={submitDisabled}>{submitLabel}</Button>
+          <ScrollArea className="pt-3 sm:pt-4 max-h-[70vh]" viewportClassName="px-2">
+            <div className="min-h-0">{children}</div>
+          </ScrollArea>
+          <DialogFooter className="flex w-full items-center justify-between gap-4 px-4 py-3">
+            <div className="flex items-center gap-3 mr-auto">{footerStart}</div>
+            <div className="flex items-center gap-3">
+              <DialogClose asChild>
+                <Button variant="outline" type="button">Cancel</Button>
+              </DialogClose>
+              <Button type="submit" disabled={submitDisabled}>{submitLabel}</Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -226,4 +226,34 @@
   section:has([data-slot="navigation-menu"]) [data-slot="button"] :is(svg, img) {
     translate: 0 calc(-1 * var(--text-baseline-offset));
   }
+
+  /* Align checkbox label text slightly downward relative to the checkbox */
+  label:has([data-slot="checkbox"]) {
+    translate: 0 var(--text-baseline-offset);
+  }
+  label:has([data-slot="checkbox"]) [data-slot="checkbox"] {
+    translate: 0 calc(-1 * var(--text-baseline-offset));
+  }
+
+  [data-slot="label"]:has(+ :is(input, textarea, select):is([required], [aria-required="true"])) ,
+  [data-slot="label"]:has(+ * :is(input, textarea, select):is([required], [aria-required="true"])) {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+    min-width: max-content;
+    width: fit-content;
+  }
+
+  [data-slot="label"]:has(+ :is(input, textarea, select):is([required], [aria-required="true"]))::after,
+  [data-slot="label"]:has(+ * :is(input, textarea, select):is([required], [aria-required="true"]))::after {
+    content: "*";
+    position: absolute;
+    left: 100%;
+    margin-left: 0.25rem;
+    top: 0.05ex;
+    color: var(--destructive);
+    font-size: 1.5em;
+    line-height: 1;
+    pointer-events: none;
+  }
 }

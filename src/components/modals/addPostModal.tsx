@@ -17,7 +17,8 @@ import PostGenerationProgress from "~/components/posts/PostGenerationProgress"
 import { useQuery, useAction, useMutation } from "convex/react"
 import { api } from "../../../convex/_generated/api"
 import type { Id } from "convex/_generated/dataModel"
-import { Button } from "~/components/ui/button"
+import SourcesEditor from "~/components/forms/sourcesEditor"
+import ScrollTextarea from "~/components/forms/scrollTextarea"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -342,27 +343,11 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
             </div>
             <div className="grid gap-2">
               <Label htmlFor="post-notes">Important Notes</Label>
-              <ScrollArea className="max-h-48 rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
-                <Textarea id="post-notes" placeholder="Constraints, must-include points" value={importantNotes} onChange={(e) => setImportantNotes(e.target.value)} className="border-none shadow-none focus-visible:ring-0 focus-visible:outline-0" />
-              </ScrollArea>
+              <ScrollTextarea id="post-notes" value={importantNotes} onChange={(e) => setImportantNotes(e.target.value)} placeholder="Constraints, must-include points" />
             </div>
             <div className="grid gap-3">
               <Label>Sources</Label>
-              {sources.map((s, idx) => (
-                <div key={idx} className="grid gap-2">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <Input placeholder="https://example.com" value={s.url} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, url: e.target.value } : x))} />
-                    <Input placeholder="Title (optional)" value={s.title || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))} />
-                  </div>
-                  <div className="flex gap-2">
-                    <Input className="flex-1" placeholder="Description (optional)" value={s.description || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} />
-                    <Button type="button" variant="outline" onClick={() => setSources((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
-                  </div>
-                </div>
-              ))}
-              <div>
-                <Button type="button" variant="outline" onClick={() => setSources((prev) => [...prev, { url: "" }])}>Add Source</Button>
-              </div>
+              <SourcesEditor entityType="post" value={sources} onChange={setSources} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="post-language">Language</Label>

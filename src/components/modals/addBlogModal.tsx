@@ -2,14 +2,14 @@ import * as React from "react"
 import { useSearch } from "@tanstack/react-router"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
-import { Textarea } from "~/components/ui/textarea"
-import { ScrollArea } from "~/components/ui/scroll-area"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { ModalScaffold } from "./modalScaffold"
 import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 import { normalizeHttpUrl, optionalUrlInputSchema } from "~/lib/validators"
 import MultipleSelector from "~/components/multiple-selector"
 import { Button } from "~/components/ui/button"
+import ScrollTextarea from "~/components/forms/scrollTextarea"
+import SourcesEditor from "~/components/forms/sourcesEditor"
 
 export type ProjectOption = { id: string; name: string }
 export type AddBlogPayload = {
@@ -157,15 +157,7 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
       </div>
       <div className="grid gap-2">
         <Label htmlFor="blog-description">Description</Label>
-        <ScrollArea className="max-h-48 rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
-          <Textarea
-            id="blog-description"
-            placeholder="Brief description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="border-none shadow-none focus-visible:ring-0 focus-visible:outline-0"
-          />
-        </ScrollArea>
+        <ScrollTextarea id="blog-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description" />
       </div>
       <div className="grid gap-2">
         <Label>Keywords</Label>
@@ -201,21 +193,7 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
       </div>
       <div className="grid gap-3">
         <Label>Sources</Label>
-        {sources.map((s, idx) => (
-          <div key={idx} className="grid gap-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              <Input placeholder="https://example.com" value={s.url} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, url: e.target.value } : x))} />
-              <Input placeholder="Title (optional)" value={s.title || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))} />
-            </div>
-            <div className="flex gap-2">
-              <Input className="flex-1" placeholder="Description (optional)" value={s.description || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} />
-              <Button type="button" variant="outline" onClick={() => setSources((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
-            </div>
-          </div>
-        ))}
-        <div>
-          <Button type="button" variant="outline" onClick={() => setSources((prev) => [...prev, { url: "" }])}>Add Source</Button>
-        </div>
+        <SourcesEditor entityType="blog" value={sources} onChange={setSources} />
       </div>
     </ModalScaffold>
   )
