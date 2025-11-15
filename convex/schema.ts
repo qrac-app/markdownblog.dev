@@ -52,9 +52,13 @@ export default defineSchema({
     title: v.string(),
     description: v.optional(v.string()),
     url: v.optional(v.string()), // Website URL for Firecrawl scraping
+    slug: v.optional(v.string()),
+    metaDescription: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
-  }).index("by_project", ["projectId"]),
+  })
+    .index("by_project", ["projectId"]) 
+    .index("by_slug", ["slug"]),
 
   // Blog Keywords (Many-to-Many normalized)
   blogKeywords: defineTable({
@@ -102,7 +106,7 @@ export default defineSchema({
   companyPreferences: defineTable({
     companyId: v.id("companies"),
     language: v.optional(v.string()),
-    length: v.optional(v.number()),
+    length: v.optional(v.number()), // 1-5k in frontend
     toneOfVoice: v.optional(
       v.union(
         v.literal("authoritative"),
@@ -121,7 +125,7 @@ export default defineSchema({
         v.literal("third-person")
       )
     ),
-    creativity: v.optional(v.number()),
+    creativity: v.optional(v.number()), // 0.0-2.0 (validate in mutations)
     includeTables: v.optional(v.boolean()),
     includeBulletPoints: v.optional(v.boolean()),
     includeQuotes: v.optional(v.boolean()),
@@ -169,6 +173,7 @@ export default defineSchema({
     // SEO Metadata
     metaTitle: v.optional(v.string()),
     metaDescription: v.optional(v.string()),
+    featuredImageId: v.optional(v.id("postAttachments")),
 
     // Content
     topicDescription: v.optional(v.string()),
@@ -187,7 +192,7 @@ export default defineSchema({
     ),
 
     // Generation Settings
-    lengthInWords: v.number(),
+    lengthInWords: v.number(), // 1-5k in frontend
     toneOfVoice: v.union(
       v.literal("authoritative"),
       v.literal("conversational"),
@@ -204,7 +209,7 @@ export default defineSchema({
     ),
     targetAudience: v.optional(v.string()),
     language: v.string(), // ISO 639-1 code (e.g., "en", "es", "de")
-    creativity: v.number(),
+    creativity: v.number(), // 0.0-2.0 (validate in mutations)
 
     // Additional Settings
     importantNotes: v.optional(v.string()),
@@ -231,6 +236,7 @@ export default defineSchema({
   })
     .index("by_blog", ["blogId"])
     .index("by_user", ["userId"])
+    .index("by_user_and_status", ["userId", "generationStatus"]) 
     .index("by_generation_status", ["generationStatus"])
     .index("by_slug", ["slug"])
     .index("by_blog_and_slug", ["blogId", "slug"])
