@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -38,8 +38,6 @@ export const create = mutation({
     title: v.string(),
     description: v.optional(v.string()),
     url: v.optional(v.string()),
-    slug: v.optional(v.string()),
-    metaDescription: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -62,13 +60,13 @@ export const create = mutation({
     }
 
     const now = Date.now();
+    const slug = await generateUniqueBlogSlug(ctx, args.title);
     const blogId = await ctx.db.insert("blogs", {
       projectId: args.projectId,
       title: args.title,
       description: args.description,
       url: args.url,
-      slug: args.slug,
-      metaDescription: args.metaDescription,
+      slug,
       createdAt: now,
       updatedAt: now,
     });
@@ -83,8 +81,6 @@ export const update = mutation({
     title: v.optional(v.string()),
     description: v.optional(v.string()),
     url: v.optional(v.string()),
-    slug: v.optional(v.string()),
-    metaDescription: v.optional(v.string()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -109,9 +105,6 @@ export const update = mutation({
     if (args.title !== undefined) patch.title = args.title;
     if (args.description !== undefined) patch.description = args.description;
     if (args.url !== undefined) patch.url = args.url;
-    if (args.slug !== undefined) patch.slug = args.slug;
-    if (args.metaDescription !== undefined)
-      patch.metaDescription = args.metaDescription;
     patch.updatedAt = Date.now();
     await ctx.db.patch(args.id, patch);
     return null;
@@ -143,6 +136,34 @@ export const remove = mutation({
     }
 
     await deleteBlogCascade(ctx, args.id);
+    return null;
+  },
+});
+
+async function generateUniqueBlogSlug(ctx: any, baseTitle: string) {
+  const base = baseTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  let candidate = base || "blog";
+  let n = 1;
+  while (await ctx.db
+    .query("blogs")
+    .withIndex("by_slug", (q: any) => q.eq("slug", candidate))
+    .unique()) {
+    candidate = `${base}-${n++}`;
+  }
+  return candidate;
+}
+
+export const backfillSlugs = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    for await (const b of ctx.db.query("blogs")) {
+      const s = (b as Doc<"blogs">).slug as string | undefined;
+      if (!s || !s.trim()) {
+        const slug = await generateUniqueBlogSlug(ctx, (b as Doc<"blogs">).title);
+        await ctx.db.patch((b as Doc<"blogs">)._id, { slug });
+      }
+    }
     return null;
   },
 });
