@@ -69,10 +69,11 @@ export const setAll = mutation({
     const now = Date.now()
     let order = 1
     for (const item of args.items) {
+      const level = item.level >= 2 ? item.level : 2
       await ctx.db.insert("postOutlineItems", {
         postId: args.postId,
         heading: item.heading,
-        level: item.level,
+        level,
         order,
         createdAt: now,
       })
@@ -97,7 +98,6 @@ export const reorder = mutation({
     if (!post) throw new Error("Post not found")
     const authorized = await isAuthorizedToWritePost(ctx, userId, post)
     if (!authorized) throw new Error("Unauthorized")
-    const ids = new Set(args.items.map((i) => i.id))
     const rows = await ctx.db
       .query("postOutlineItems")
       .withIndex("by_post", (q) => q.eq("postId", args.postId))

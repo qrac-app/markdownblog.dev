@@ -71,7 +71,7 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
 
   function updateLevel(index: number, level: number) {
     const next = value.slice()
-    next[index] = { ...next[index], level }
+    next[index] = { ...next[index], level: Math.max(2, level) }
     onChange(next)
   }
 
@@ -105,12 +105,12 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
                 <div className="flex items-center gap-3 rounded-md border border-input bg-muted/20 py-3 px-3">
                   <DragHandle id={`${index}`} />
                   <Input className="h-9 flex-1 min-w-0" value={item.heading} onChange={(e) => updateHeading(index, e.target.value)} placeholder="Heading" />
-                  <Select value={String(item.level)} onValueChange={(v) => updateLevel(index, Number(v))}>
+                  <Select value={String(Math.max(2, item.level))} onValueChange={(v) => updateLevel(index, Number(v))}>
                     <SelectTrigger className="w-28 shrink-0 h-9">
                       <SelectValue placeholder="Level" />
                     </SelectTrigger>
                     <SelectContent>
-                      {[1, 2, 3, 4, 5, 6].map((lvl) => (
+                      {[2, 3, 4, 5, 6].map((lvl) => (
                         <SelectItem key={lvl} value={String(lvl)}>
                           H{lvl}
                         </SelectItem>
