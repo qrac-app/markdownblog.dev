@@ -19,6 +19,7 @@ import type { Id } from "convex/_generated/dataModel"
 import SourcesEditor from "~/components/forms/sourcesEditor"
 import ScrollTextarea from "~/components/forms/scrollTextarea"
 import IncludeOptionsEditor from "~/components/forms/includeOptionsEditor"
+import { Checkbox } from "~/components/ui/checkbox"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -75,6 +76,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
   const [currentStep, setCurrentStep] = React.useState<number>(1)
   const [createdPostId, setCreatedPostId] = React.useState<string | null>(null)
+  const [showAdvanced, setShowAdvanced] = React.useState(false)
   const triggerGeneration = useAction(api.generation.generatePostDraft)
   const updateSettings = useMutation(api.blogPosts.updateSettings)
   const createSource = useMutation(api.sources.create)
@@ -198,14 +200,14 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         dontUseEmDashes,
         inlineSources,
       })
-    } catch {}
+    } catch { }
     try {
       for (const s of sources) {
         const url = s.url.trim()
         if (!url) continue
         await createSource({ entityType: "post", entityId: newId as Id<"blogPosts">, url, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
       }
-    } catch {}
+    } catch { }
     setCurrentStep(2)
     try {
       await triggerGeneration({ postId: newId as Id<"blogPosts"> })
@@ -228,144 +230,142 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       description={isEdit ? "Update post details." : "Create a new post under a blog."}
       onSubmit={handleSubmit}
       submitLabel={currentStep === 1 ? (isEdit ? "Update Post" : "Create Post") : "Close"}
+      contentClassName={`w-full max-w-full ${showAdvanced ? 'sm:max-w-[700px] lg:max-w-[980px]' : 'sm:max-w-[350px] lg:max-w-[490px]'} overflow-hidden`}
+      footerStart={<label className="flex items-center gap-2 text-sm"><Checkbox checked={showAdvanced} onCheckedChange={(v) => setShowAdvanced(Boolean(v))} />Advanced Settings</label>}
       submitDisabled={currentStep === 1 ? (!name.trim() || !parentBlogId || blogs.length === 0 || duplicate) : false}
     >
       <Stepper initialStep={currentStep} footerClassName="hidden" disableStepIndicators key={`step-${currentStep}`}>
         <Step>
-          <div className="flex flex-col gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="post-name">Title</Label>
-              <Input
-                id="post-name"
-                placeholder="Getting Started"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </div>
-            {duplicate ? (
-              <div className="text-destructive text-sm">A post with this title already exists.</div>
-            ) : null}
-            <div className="grid gap-2">
-              <Label>Blog</Label>
-              <Select value={parentBlogId} onValueChange={setParentBlogId} disabled={isEdit}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={blogs.length ? "Select blog" : "No elements found"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {blogs.map((b) => (
-                    <SelectItem key={b.id} value={b.id}>
-                      {b.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="post-topic">Description</Label>
-              <ScrollTextarea id="post-topic" placeholder="Brief description" value={topicDescription} onChange={(e) => setTopicDescription(e.target.value)} />
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label>Length</Label>
-                <Select value={`${lengthInWords}`} onValueChange={(v) => setLengthInWords(Number(v))}>
-                  <SelectTrigger className="w-full max-w-full overflow-hidden">
-                    <SelectValue placeholder="Select length" className="block truncate text-ellipsis overflow-hidden" />
+          <div className={showAdvanced ? "grid grid-cols-1 lg:grid-cols-2 items-start gap-4 w-full" : "grid grid-cols-1 items-start gap-4 w-full"}>
+            <div className="flex flex-col items-start justify-start gap-3 w-full min-w-0">
+              <div className="grid gap-2 w-full min-w-0">
+                <Label htmlFor="post-name">Title</Label>
+                <Input id="post-name" placeholder="Getting Started" value={name} onChange={(e) => setName(e.target.value)} required />
+                {duplicate ? (<div className="text-destructive text-sm">A post with this title already exists.</div>) : null}
+              </div>
+              <div className="grid gap-2 w-full min-w-0">
+                <Label>Blog</Label>
+                <Select value={parentBlogId} onValueChange={setParentBlogId} disabled={isEdit}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={blogs.length ? "Select blog" : "No elements found"} />
                   </SelectTrigger>
                   <SelectContent>
-                    {lengthOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={`${opt.value}`}>{opt.label}</SelectItem>
+                    {blogs.map((b) => (
+                      <SelectItem key={b.id} value={b.id}>
+                        {b.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid gap-2">
-                <Label>Tone of Voice</Label>
-                <Select value={toneOfVoice} onValueChange={(v) => { if (isOneOf(v, toneOptions)) setToneOfVoice(v) }}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select tone" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="authoritative">Authoritative</SelectItem>
-                    <SelectItem value="conversational">Conversational</SelectItem>
-                    <SelectItem value="educational">Educational</SelectItem>
-                    <SelectItem value="technical">Technical</SelectItem>
-                    <SelectItem value="analytical">Analytical</SelectItem>
-                    <SelectItem value="inspirational">Inspirational</SelectItem>
-                    <SelectItem value="empathetic">Empathetic</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="grid gap-2 w-full min-w-0">
+                <Label htmlFor="post-topic">Description</Label>
+                <ScrollTextarea id="post-topic" placeholder="Brief description" value={topicDescription} onChange={(e) => setTopicDescription(e.target.value)} />
               </div>
-              <div className="grid gap-2">
-                <Label>Point of View</Label>
-                <Select value={pointOfView} onValueChange={(v) => { if (isOneOf(v, povOptions)) setPointOfView(v) }}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select POV" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="second-person">Second-person</SelectItem>
-                    <SelectItem value="first-person-plural">First-person plural</SelectItem>
-                    <SelectItem value="third-person">Third-person</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label>Creativity (0.0 to 2.0)</Label>
-                <div className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none items-center gap-2 focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
-                  <Slider min={0} max={2} step={0.1} value={[creativity]} onValueChange={(v) => setCreativity(Number(v[0] ?? 0))} className="flex-1" />
-                  <div className="text-muted-foreground text-sm w-12 text-right shrink-0">{creativity.toFixed(1)}</div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 w-full min-w-0">
+                <div className="grid gap-2">
+                  <Label>Length</Label>
+                  <Select value={`${lengthInWords}`} onValueChange={(v) => setLengthInWords(Number(v))}>
+                    <SelectTrigger className="w-full max-w-full overflow-hidden">
+                      <SelectValue placeholder="Select length" className="block truncate text-ellipsis overflow-hidden" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {lengthOptions.map((opt) => (
+                        <SelectItem key={opt.value} value={`${opt.value}`}>{opt.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label>Tone of Voice</Label>
+                  <Select value={toneOfVoice} onValueChange={(v) => { if (isOneOf(v, toneOptions)) setToneOfVoice(v) }}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select tone" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="authoritative">Authoritative</SelectItem>
+                      <SelectItem value="conversational">Conversational</SelectItem>
+                      <SelectItem value="educational">Educational</SelectItem>
+                      <SelectItem value="technical">Technical</SelectItem>
+                      <SelectItem value="analytical">Analytical</SelectItem>
+                      <SelectItem value="inspirational">Inspirational</SelectItem>
+                      <SelectItem value="empathetic">Empathetic</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label>Point of View</Label>
+                  <Select value={pointOfView} onValueChange={(v) => { if (isOneOf(v, povOptions)) setPointOfView(v) }}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select POV" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="second-person">Second-person</SelectItem>
+                      <SelectItem value="first-person-plural">First-person plural</SelectItem>
+                      <SelectItem value="third-person">Third-person</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label>Creativity (0.0 to 2.0)</Label>
+                  <div className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none items-center gap-2 focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
+                    <Slider min={0} max={2} step={0.1} value={[creativity]} onValueChange={(v) => setCreativity(Number(v[0] ?? 0))} className="flex-1" />
+                    <div className="text-muted-foreground text-sm w-12 text-right shrink-0">{creativity.toFixed(1)}</div>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="post-target">Target Audience</Label>
-                <Input id="post-target" placeholder="e.g., New hires, SMB marketers" value={targetAudience} onChange={(e) => setTargetAudience(e.target.value)} />
+              <div className="grid gap-2 w-full min-w-0">
+                <Label htmlFor="post-language">Language</Label>
+                <Combobox
+                  options={languageOptions}
+                  value={language}
+                  onChange={setLanguage}
+                  placeholder="Select language"
+                  searchPlaceholder="Search language..."
+                  emptyLabel="No language found."
+                />
               </div>
-              <div className="grid gap-2">
-                <Label>Include Options</Label>
-                <IncludeOptionsEditor
-                  entityType="post"
-                  value={{ includeTables, includeBulletPoints, includeQuotes, dontUseEmDashes, inlineSources }}
-                  onChange={(next) => {
-                    setIncludeTables(next.includeTables)
-                    setIncludeBulletPoints(next.includeBulletPoints)
-                    setIncludeQuotes(next.includeQuotes)
-                    setDontUseEmDashes(next.dontUseEmDashes)
-                    setInlineSources(Boolean(next.inlineSources))
-                  }}
+              <div className="grid gap-2 w-full min-w-0">
+                <Label>Tags</Label>
+                <MultipleSelector
+                  value={tags.map((t) => ({ value: t, label: t }))}
+                  creatable
+                  hidePlaceholderWhenSelected
+                  placeholder="Add tags"
+                  onChange={(opts) => setTags(opts.map((o) => o.value))}
                 />
               </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="post-notes">Important Notes</Label>
-              <ScrollTextarea id="post-notes" value={importantNotes} onChange={(e) => setImportantNotes(e.target.value)} placeholder="Constraints, must-include points" />
-            </div>
-            <div className="grid gap-3">
-              <Label>Sources</Label>
-              <SourcesEditor entityType="post" value={sources} onChange={setSources} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="post-language">Language</Label>
-              <Combobox
-                options={languageOptions}
-                value={language}
-                onChange={setLanguage}
-                placeholder="Select language"
-                searchPlaceholder="Search language..."
-                emptyLabel="No language found."
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label>Tags</Label>
-              <MultipleSelector
-                value={tags.map((t) => ({ value: t, label: t }))}
-                creatable
-                hidePlaceholderWhenSelected
-                placeholder="Add tags"
-                onChange={(opts) => setTags(opts.map((o) => o.value))}
-              />
-            </div>
+            {showAdvanced ? (
+              <div className="grid gap-4 w-full min-w-0 self-start">
+                <div className="grid gap-2 w-full min-w-0">
+                  <Label htmlFor="post-target">Target Audience</Label>
+                  <Input id="post-target" placeholder="e.g., New hires, SMB marketers" value={targetAudience} onChange={(e) => setTargetAudience(e.target.value)} />
+                </div>
+                <div className="grid gap-2 w-full min-w-0">
+                  <Label>Include Options</Label>
+                  <IncludeOptionsEditor
+                    entityType="post"
+                    value={{ includeTables, includeBulletPoints, includeQuotes, dontUseEmDashes, inlineSources }}
+                    onChange={(next) => {
+                      setIncludeTables(next.includeTables)
+                      setIncludeBulletPoints(next.includeBulletPoints)
+                      setIncludeQuotes(next.includeQuotes)
+                      setDontUseEmDashes(next.dontUseEmDashes)
+                      setInlineSources(Boolean(next.inlineSources))
+                    }}
+                  />
+                </div>
+                <div className="grid gap-2 w-full min-w-0">
+                  <Label htmlFor="post-notes">Important Notes</Label>
+                  <ScrollTextarea id="post-notes" value={importantNotes} onChange={(e) => setImportantNotes(e.target.value)} placeholder="Constraints, must-include points" />
+                </div>
+                <div className="grid gap-3 w-full min-w-0">
+                  <Label>Sources</Label>
+                  <SourcesEditor entityType="post" value={sources} onChange={setSources} />
+                </div>
+              </div>
+            ) : null}
           </div>
         </Step>
         <Step>
