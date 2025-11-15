@@ -7,10 +7,10 @@ import { ModalScaffold } from "./modalScaffold"
 import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 import { normalizeHttpUrl, optionalUrlInputSchema } from "~/lib/validators"
 import MultipleSelector from "~/components/multiple-selector"
-import { Button } from "~/components/ui/button"
 import ScrollTextarea from "~/components/forms/scrollTextarea"
 import SourcesEditor from "~/components/forms/sourcesEditor"
 import { Checkbox } from "~/components/ui/checkbox"
+import GuidelinesEditor, { type GuidelineItem } from "~/components/forms/guidelinesEditor"
 
 export type ProjectOption = { id: string; name: string }
 export type AddBlogPayload = {
@@ -19,7 +19,7 @@ export type AddBlogPayload = {
   description?: string
   url?: string
   keywords?: string[]
-  guidelines?: Array<{ guidelineType: string; content: string }>
+  guidelines?: GuidelineItem[]
   sources?: Array<{ url: string; title?: string; description?: string }>
 }
 
@@ -40,7 +40,7 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
   const [description, setDescription] = React.useState("")
   const [url, setUrl] = React.useState("")
   const [keywords, setKeywords] = React.useState<string[]>([])
-  const [guidelines, setGuidelines] = React.useState<Array<{ guidelineType: string; content: string }>>([])
+  const [guidelines, setGuidelines] = React.useState<GuidelineItem[]>([])
   const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
   const [showAdvanced, setShowAdvanced] = React.useState(false)
   const dashboardSearch = useSearch({ from: "/dashboard" })
@@ -176,19 +176,7 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
               {!!url.trim() && !optionalUrlInputSchema.safeParse(url.trim()).success ? (<div className="text-destructive text-sm">Invalid URL</div>) : null}
             </div>
             <div className="grid gap-3 w-full min-w-0">
-              <Label>Guidelines</Label>
-              {guidelines.map((g, idx) => (
-                <div key={idx} className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  <Input placeholder="Type (e.g., tone, formatting)" value={g.guidelineType} onChange={(e) => setGuidelines((prev) => prev.map((x, i) => i === idx ? { ...x, guidelineType: e.target.value } : x))} />
-                  <div className="flex gap-2">
-                    <Input className="flex-1" placeholder="Content" value={g.content} onChange={(e) => setGuidelines((prev) => prev.map((x, i) => i === idx ? { ...x, content: e.target.value } : x))} />
-                    <Button type="button" variant="outline" onClick={() => setGuidelines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
-                  </div>
-                </div>
-              ))}
-              <div>
-                <Button type="button" variant="outline" onClick={() => setGuidelines((prev) => [...prev, { guidelineType: "", content: "" }])}>Add Guideline</Button>
-              </div>
+              <GuidelinesEditor value={guidelines} onChange={setGuidelines} />
             </div>
             <div className="grid gap-3 w-full min-w-0">
               <Label>Sources</Label>
