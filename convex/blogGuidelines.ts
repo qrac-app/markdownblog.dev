@@ -7,7 +7,16 @@ export const set = mutation({
   args: {
     blogId: v.id("blogs"),
     items: v.array(
-      v.object({ guidelineType: v.string(), content: v.string(), order: v.number() })
+      v.object({
+        guidelineType: v.union(
+          v.literal("important"),
+          v.literal("formatting"),
+          v.literal("style"),
+          v.literal("tone")
+        ),
+        content: v.optional(v.string()),
+        order: v.number(),
+      })
     ),
   },
   returns: v.null(),

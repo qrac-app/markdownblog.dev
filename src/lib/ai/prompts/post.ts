@@ -19,7 +19,7 @@ type PostContext = {
     inlineSources: boolean;
   };
   keywords: string[];
-  guidelines: Array<{ guidelineType: string; content: string; order: number }>;
+  guidelines: Array<{ guidelineType: string; content?: string; order: number }>;
   sources: Array<{ scope: "company" | "project" | "blog" | "post"; url: string; title?: string; description?: string; order: number }>;
   preferences: {
     language?: string;

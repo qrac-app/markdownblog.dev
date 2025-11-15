@@ -21,8 +21,20 @@ export const getPostContext = query({
       title: v.string(),
       topicDescription: v.optional(v.string()),
       lengthInWords: v.number(),
-      toneOfVoice: v.string(),
-      pointOfView: v.string(),
+      toneOfVoice: v.union(
+        v.literal("authoritative"),
+        v.literal("conversational"),
+        v.literal("educational"),
+        v.literal("technical"),
+        v.literal("analytical"),
+        v.literal("inspirational"),
+        v.literal("empathetic")
+      ),
+      pointOfView: v.union(
+        v.literal("second-person"),
+        v.literal("first-person-plural"),
+        v.literal("third-person")
+      ),
       targetAudience: v.optional(v.string()),
       language: v.string(),
       creativity: v.number(),
@@ -35,7 +47,16 @@ export const getPostContext = query({
     }),
     keywords: v.array(v.string()),
     guidelines: v.array(
-      v.object({ guidelineType: v.string(), content: v.string(), order: v.number() })
+      v.object({
+        guidelineType: v.union(
+          v.literal("important"),
+          v.literal("formatting"),
+          v.literal("style"),
+          v.literal("tone")
+        ),
+        content: v.optional(v.string()),
+        order: v.number(),
+      })
     ),
     sources: v.array(
       v.object({
@@ -53,8 +74,24 @@ export const getPostContext = query({
     ),
     preferences: v.object({
       language: v.optional(v.string()),
-      toneOfVoice: v.optional(v.string()),
-      pointOfView: v.optional(v.string()),
+      toneOfVoice: v.optional(
+        v.union(
+          v.literal("authoritative"),
+          v.literal("conversational"),
+          v.literal("educational"),
+          v.literal("technical"),
+          v.literal("analytical"),
+          v.literal("inspirational"),
+          v.literal("empathetic")
+        )
+      ),
+      pointOfView: v.optional(
+        v.union(
+          v.literal("second-person"),
+          v.literal("first-person-plural"),
+          v.literal("third-person")
+        )
+      ),
       includeTables: v.optional(v.boolean()),
       includeBulletPoints: v.optional(v.boolean()),
       includeQuotes: v.optional(v.boolean()),
