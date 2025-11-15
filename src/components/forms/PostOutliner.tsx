@@ -25,8 +25,8 @@ export type OutlineItem = { heading: string; level: number }
 function DragHandle({ id }: { id: string }) {
   const { attributes, listeners } = useSortable({ id })
   return (
-    <Button {...attributes} {...listeners} variant="ghost" size="icon" className="text-muted-foreground size-7 hover:bg-transparent">
-      <IconGripVertical className="text-muted-foreground size-3" />
+    <Button {...attributes} {...listeners} variant="ghost" size="icon" className="text-muted-foreground size-9 hover:bg-transparent shrink-0">
+      <IconGripVertical className="text-muted-foreground size-5" />
       <span className="sr-only">Drag to reorder</span>
     </Button>
   )
