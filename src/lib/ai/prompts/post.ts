@@ -30,6 +30,7 @@ type PostContext = {
     includeQuotes?: boolean;
     dontUseEmDashes?: boolean;
   };
+  outline: Array<{ heading: string; level: number; order: number }>;
 };
 
 export function buildPostPrompt(ctx: PostContext): string {
@@ -98,6 +99,12 @@ export function buildPostPrompt(ctx: PostContext): string {
     const order = Number(s.order);
     const cells = [scope, url, title || q(""), description || q(""), String(order)];
     lines.push("  " + cells.join(","));
+  }
+
+  const outline = ctx.outline.slice().sort((a, b) => a.order - b.order);
+  lines.push("outline[" + outline.length + "]{level,heading,order}:");
+  for (const o of outline) {
+    lines.push("  " + [String(Number(o.level)), q(o.heading), String(Number(o.order))].join(","));
   }
 
   lines.push("preferences:");

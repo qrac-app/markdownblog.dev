@@ -21,6 +21,7 @@ import ScrollTextarea from "~/components/forms/scrollTextarea"
 import IncludeOptionsEditor from "~/components/forms/includeOptionsEditor"
 import { Checkbox } from "~/components/ui/checkbox"
 import LengthSelect from "~/components/forms/lengthSelect"
+import PostOutliner, { type OutlineItem } from "~/components/forms/PostOutliner"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -75,12 +76,14 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [dontUseEmDashes, setDontUseEmDashes] = React.useState<boolean>(true)
   const [inlineSources, setInlineSources] = React.useState<boolean>(false)
   const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
+  const [outlineItems, setOutlineItems] = React.useState<OutlineItem[]>([])
   const [currentStep, setCurrentStep] = React.useState<number>(1)
   const [createdPostId, setCreatedPostId] = React.useState<string | null>(null)
   const [showAdvanced, setShowAdvanced] = React.useState(false)
   const triggerGeneration = useAction(api.generation.generatePostDraft)
   const updateSettings = useMutation(api.blogPosts.updateSettings)
   const createSource = useMutation(api.sources.create)
+  const setOutline = useMutation(api.postOutlineItems.setAll)
   const postDoc = useQuery(api.blogPosts.get, createdPostId ? { id: createdPostId as Id<"blogPosts"> } : "skip")
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const toneOptions = ["authoritative", "conversational", "educational", "technical", "analytical", "inspirational", "empathetic"] as const
@@ -109,6 +112,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     setDontUseEmDashes(true)
     setInlineSources(false)
     setSources([])
+    setOutlineItems([])
     setCurrentStep(1)
     setCreatedPostId(null)
   }
@@ -130,6 +134,12 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     setDontUseEmDashes((p as any).dontUseEmDashes ?? true)
     setInlineSources((p as any).inlineSources ?? false)
   }, resetForm)
+  const outlineQuery = useQuery(api.postOutlineItems.list, existingPost ? { postId: existingPost.id as Id<"blogPosts"> } : "skip")
+  React.useEffect(() => {
+    if (!outlineQuery) return
+    const next = outlineQuery.map((o) => ({ heading: o.heading, level: o.level }))
+    setOutlineItems(next)
+  }, [outlineQuery])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n || !parentBlogId) return false
@@ -175,6 +185,9 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     }
     if (isEdit && existingPost && onUpdate) {
       await onUpdate(existingPost.id, payload)
+      try {
+        await setOutline({ postId: existingPost.id as Id<"blogPosts">, items: outlineItems })
+      } catch {}
       onOpenChange(false)
       return
     }
@@ -192,6 +205,11 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         dontUseEmDashes,
         inlineSources,
       })
+    } catch { }
+    try {
+      if (outlineItems.length) {
+        await setOutline({ postId: newId as Id<"blogPosts">, items: outlineItems })
+      }
     } catch { }
     try {
       for (const s of sources) {
@@ -339,6 +357,9 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
                 <div className="grid gap-2 w-full min-w-0">
                   <Label htmlFor="post-notes">Important Notes</Label>
                   <ScrollTextarea id="post-notes" value={importantNotes} onChange={(e) => setImportantNotes(e.target.value)} placeholder="Constraints, must-include points" />
+                </div>
+                <div className="grid gap-3 w-full min-w-0">
+                  <PostOutliner value={outlineItems} onChange={setOutlineItems} />
                 </div>
                 <div className="grid gap-3 w-full min-w-0">
                   <Label>Sources</Label>

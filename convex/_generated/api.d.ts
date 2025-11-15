@@ -29,6 +29,7 @@ import type * as inputDocuments from "../inputDocuments.js";
 import type * as lib_cascade from "../lib/cascade.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_error from "../lib/error.js";
+import type * as postOutlineItems from "../postOutlineItems.js";
 import type * as preferences from "../preferences.js";
 import type * as projectKeywords from "../projectKeywords.js";
 import type * as projects from "../projects.js";
@@ -75,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   "lib/cascade": typeof lib_cascade;
   "lib/crypto": typeof lib_crypto;
   "lib/error": typeof lib_error;
+  postOutlineItems: typeof postOutlineItems;
   preferences: typeof preferences;
   projectKeywords: typeof projectKeywords;
   projects: typeof projects;
