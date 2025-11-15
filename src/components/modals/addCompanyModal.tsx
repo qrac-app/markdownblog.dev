@@ -21,8 +21,8 @@ export type AddCompanyPayload = {
   preferences?: {
     language?: string
     length?: number
-    toneOfVoice?: string
-    pointOfView?: string
+    toneOfVoice?: "authoritative" | "conversational" | "educational" | "technical" | "analytical" | "inspirational" | "empathetic"
+    pointOfView?: "second-person" | "first-person-plural" | "third-person"
     creativity?: number
     includeTables?: boolean
     includeBulletPoints?: boolean
@@ -48,8 +48,12 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
   const [website, setWebsite] = React.useState("")
   const [showAdvanced, setShowAdvanced] = React.useState(false)
   const [language, setLanguage] = React.useState("")
-  const [toneOfVoice, setToneOfVoice] = React.useState("")
-  const [pointOfView, setPointOfView] = React.useState("")
+  const [toneOfVoice, setToneOfVoice] = React.useState<
+    "authoritative" | "conversational" | "educational" | "technical" | "analytical" | "inspirational" | "empathetic" | ""
+  >("")
+  const [pointOfView, setPointOfView] = React.useState<
+    "second-person" | "first-person-plural" | "third-person" | ""
+  >("")
   const [includeTables, setIncludeTables] = React.useState<boolean>(false)
   const [includeBulletPoints, setIncludeBulletPoints] = React.useState<boolean>(true)
   const [includeQuotes, setIncludeQuotes] = React.useState<boolean>(false)
@@ -99,8 +103,8 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
       preferences: {
         language: language.trim() || undefined,
         length: defaultLength || undefined,
-        toneOfVoice: toneOfVoice.trim() || undefined,
-        pointOfView: pointOfView.trim() || undefined,
+        toneOfVoice: toneOfVoice ? toneOfVoice : undefined,
+        pointOfView: pointOfView ? pointOfView : undefined,
         creativity,
         includeTables,
         includeBulletPoints,
