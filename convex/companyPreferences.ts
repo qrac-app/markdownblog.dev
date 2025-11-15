@@ -8,6 +8,7 @@ export const set = mutation({
   args: {
     companyId: v.id("companies"),
     language: v.optional(v.string()),
+    length: v.optional(v.number()),
     toneOfVoice: v.optional(
       v.union(
         v.literal("authoritative"),
@@ -26,10 +27,12 @@ export const set = mutation({
         v.literal("third-person")
       )
     ),
+    creativity: v.optional(v.number()),
     includeTables: v.optional(v.boolean()),
     includeBulletPoints: v.optional(v.boolean()),
     includeQuotes: v.optional(v.boolean()),
     dontUseEmDashes: v.optional(v.boolean()),
+    inlineSources: v.optional(v.boolean()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -53,14 +56,21 @@ export const set = mutation({
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
       .unique();
 
+    if (args.creativity !== undefined && (args.creativity < 0 || args.creativity > 2)) {
+      throw new HttpError("Invalid creativity: must be between 0.0 and 2.0", 400);
+    }
+
     const payload: Partial<Doc<"companyPreferences">> = {
       language: args.language,
+      length: args.length,
       toneOfVoice: args.toneOfVoice,
       pointOfView: args.pointOfView,
+      creativity: args.creativity,
       includeTables: args.includeTables,
       includeBulletPoints: args.includeBulletPoints,
       includeQuotes: args.includeQuotes,
       dontUseEmDashes: args.dontUseEmDashes,
+      inlineSources: args.inlineSources,
       updatedAt: now,
     };
 
@@ -70,12 +80,15 @@ export const set = mutation({
       await ctx.db.insert("companyPreferences", {
         companyId: args.companyId,
         language: args.language,
+        length: args.length,
         toneOfVoice: args.toneOfVoice,
         pointOfView: args.pointOfView,
+        creativity: args.creativity,
         includeTables: args.includeTables,
         includeBulletPoints: args.includeBulletPoints,
         includeQuotes: args.includeQuotes,
         dontUseEmDashes: args.dontUseEmDashes,
+        inlineSources: args.inlineSources,
         createdAt: now,
         updatedAt: now,
       });
