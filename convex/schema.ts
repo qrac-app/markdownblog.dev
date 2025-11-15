@@ -102,12 +102,31 @@ export default defineSchema({
   companyPreferences: defineTable({
     companyId: v.id("companies"),
     language: v.optional(v.string()),
-    toneOfVoice: v.optional(v.string()),
-    pointOfView: v.optional(v.string()),
+    length: v.optional(v.number()),
+    toneOfVoice: v.optional(
+      v.union(
+        v.literal("authoritative"),
+        v.literal("conversational"),
+        v.literal("educational"),
+        v.literal("technical"),
+        v.literal("analytical"),
+        v.literal("inspirational"),
+        v.literal("empathetic")
+      )
+    ),
+    pointOfView: v.optional(
+      v.union(
+        v.literal("second-person"),
+        v.literal("first-person-plural"),
+        v.literal("third-person")
+      )
+    ),
+    creativity: v.optional(v.number()),
     includeTables: v.optional(v.boolean()),
     includeBulletPoints: v.optional(v.boolean()),
     includeQuotes: v.optional(v.boolean()),
     dontUseEmDashes: v.optional(v.boolean()),
+    inlineSources: v.optional(v.boolean()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_company", ["companyId"]),

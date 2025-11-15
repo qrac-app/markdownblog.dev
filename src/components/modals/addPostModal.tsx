@@ -20,6 +20,7 @@ import SourcesEditor from "~/components/forms/sourcesEditor"
 import ScrollTextarea from "~/components/forms/scrollTextarea"
 import IncludeOptionsEditor from "~/components/forms/includeOptionsEditor"
 import { Checkbox } from "~/components/ui/checkbox"
+import LengthSelect from "~/components/forms/lengthSelect"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -90,15 +91,6 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const languageOptions = React.useMemo<ComboboxOption[]>(() => {
     return Object.entries(languageCodes).map(([code, name]) => ({ value: code, label: name }))
   }, [])
-  const lengthOptions = React.useMemo(() => (
-    [
-      { label: "Quick-read (about 4 min)", value: 1000 },
-      { label: "Standard (about 8 min)", value: 2000 },
-      { label: "In-depth (about 12 min)", value: 3000 },
-      { label: "Comprehensive (about 16 min)", value: 4000 },
-      { label: "Deep-dive (about 20 min)", value: 5000 },
-    ]
-  ), [])
   const resetForm = () => {
     setName("")
     setParentBlogId("")
@@ -263,19 +255,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
                 <ScrollTextarea id="post-topic" placeholder="Brief description" value={topicDescription} onChange={(e) => setTopicDescription(e.target.value)} />
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 w-full min-w-0">
-                <div className="grid gap-2">
-                  <Label>Length</Label>
-                  <Select value={`${lengthInWords}`} onValueChange={(v) => setLengthInWords(Number(v))}>
-                    <SelectTrigger className="w-full max-w-full overflow-hidden">
-                      <SelectValue placeholder="Select length" className="block truncate text-ellipsis overflow-hidden" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {lengthOptions.map((opt) => (
-                        <SelectItem key={opt.value} value={`${opt.value}`}>{opt.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <LengthSelect value={lengthInWords} onChange={setLengthInWords} />
                 <div className="grid gap-2">
                   <Label>Tone of Voice</Label>
                   <Select value={toneOfVoice} onValueChange={(v) => { if (isOneOf(v, toneOptions)) setToneOfVoice(v) }}>
