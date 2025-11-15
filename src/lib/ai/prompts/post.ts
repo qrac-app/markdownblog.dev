@@ -85,7 +85,7 @@ export function buildPostPrompt(ctx: PostContext): string {
   const guidelines = ctx.guidelines.slice().sort((a, b) => a.order - b.order);
   lines.push("guidelines[" + guidelines.length + "]{guidelineType,content,order}:");
   for (const g of guidelines) {
-    lines.push(`  ${q(g.guidelineType)},${q(g.content)},${Number(g.order)}`);
+    lines.push(`  ${q(g.guidelineType)},${q(g.content ?? "")},${Number(g.order)}`);
   }
 
   const sources = ctx.sources.slice().sort((a, b) => a.order - b.order);
