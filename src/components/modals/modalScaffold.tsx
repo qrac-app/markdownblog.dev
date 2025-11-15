@@ -46,7 +46,7 @@ export function ModalScaffold({
               <DialogDescription>{description}</DialogDescription>
             ) : null}
           </DialogHeader>
-          <ScrollArea className="pt-3 sm:pt-4 max-h-[70vh]" viewportClassName="px-2">
+          <ScrollArea className="pt-3 sm:pt-4 max-h-[70vh]" viewportClassName="pl-2 pr-4">
             <div className="min-h-0">{children}</div>
           </ScrollArea>
           <DialogFooter className="flex w-full items-center justify-between gap-4 px-4 py-3">
