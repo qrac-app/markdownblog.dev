@@ -102,7 +102,7 @@ export default defineSchema({
     .index("by_user", ["userId"]) // by_user
     .index("by_company_and_user", ["companyId", "userId"]), // by_company_and_user
 
-  // Company-level default generation preferences
+  // Company-level default generation preferences for the prompt itself, not in the frontend!
   companyPreferences: defineTable({
     companyId: v.id("companies"),
     language: v.optional(v.string()),
