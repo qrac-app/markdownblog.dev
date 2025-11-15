@@ -17,35 +17,35 @@ type Props = {
 }
 
 const formattingOptions: Array<string> = [
-  "use-oxford-comma",
-  "short-paragraphs",
-  "subheadings-every-300-words",
-  "bullet-lists-for-steps",
-  "bold-key-terms",
-  "include-tldr",
-  "include-key-takeaways",
-  "use-callout-boxes",
+  "listicle-preferred",
+  "how-to-structure",
+  "problem-solution-flow",
+  "data-heavy",
+  "visual-first",
+  "comparison-focused",
+  "case-study-driven",
 ]
 
 const styleOptions: Array<string> = [
-  "active-voice-preferred",
-  "avoid-jargon",
-  "use-contractions",
-  "avoid-contractions",
-  "use-examples",
-  "include-statistics",
-  "story-driven",
-  "scannable-content",
+  "avoid-first-person-singular",
+  "require-data-citations",
+  "minimize-adverbs",
+  "active-voice-only",
+  "short-sentences",
+  "no-jargon",
+  "include-examples",
+  "scannable-format",
 ]
 
 const toneOptions: Array<string> = [
-  "avoid-hype",
-  "be-direct",
-  "show-personality",
-  "remain-neutral",
+  "challenge-assumptions",
+  "acknowledge-complexity",
+  "show-vulnerability",
+  "inject-personality",
+  "stay-neutral",
   "be-opinionated",
-  "acknowledge-limitations",
-  "encouraging-optimistic",
+  "use-humor",
+  "remain-serious",
 ]
 
 function initialForType(t: GuidelineItem["guidelineType"]): GuidelineItem {
