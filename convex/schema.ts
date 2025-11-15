@@ -67,8 +67,14 @@ export default defineSchema({
 
   blogGuidelines: defineTable({
     blogId: v.id("blogs"),
-    guidelineType: v.string(), // e.g., "tone", "style", "formatting", "content"
-    content: v.string(),
+    guidelineType: v.union(
+      v.literal("important"),
+      v.literal("formatting"),
+      v.literal("style"),
+      v.literal("tone")
+    ),
+    content: v.optional(v.string()),
+    selectedOptions: v.optional(v.array(v.string())),
     order: v.number(),
     createdAt: v.number(),
     updatedAt: v.number(),
