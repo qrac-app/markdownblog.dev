@@ -9,6 +9,7 @@ import { normalizeHttpUrl, optionalUrlInputSchema } from "~/lib/validators"
 import MultipleSelector from "~/components/multiple-selector"
 import ScrollTextarea from "~/components/forms/scrollTextarea"
 import SourcesEditor from "~/components/forms/sourcesEditor"
+import { Checkbox } from "~/components/ui/checkbox"
 
 export type CompanyOption = { id: string; name: string }
 export type AddProjectPayload = {
@@ -38,6 +39,7 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
   const [url, setUrl] = React.useState("")
   const [keywords, setKeywords] = React.useState<string[]>([])
   const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
+  const [showAdvanced, setShowAdvanced] = React.useState(false)
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const isEdit = !!existingProject
   const resetForm = () => {
@@ -114,6 +116,8 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
       description={isEdit ? "Update project details." : "Create a new project under a company."}
       onSubmit={handleSubmit}
       submitLabel={isEdit ? "Update Project" : "Create Project"}
+      contentClassName={`w-full max-w-full ${showAdvanced ? 'sm:max-w-[700px] lg:max-w-[980px]' : 'sm:max-w-[350px] lg:max-w-[490px]'} overflow-hidden`}
+      footerStart={<label className="flex items-center gap-2 text-sm"><Checkbox checked={showAdvanced} onCheckedChange={(v) => setShowAdvanced(Boolean(v))} />Advanced Settings</label>}
       submitDisabled={
         !name.trim() ||
         !parentCompanyId ||
@@ -122,58 +126,56 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
         (!!url.trim() && (!optionalUrlInputSchema.safeParse(url.trim()).success || !normalizeHttpUrl(url.trim())))
       }
     >
-      <div className="grid gap-2">
-        <Label htmlFor="project-name">Name</Label>
-        <Input
-          id="project-name"
-          placeholder="Website Redesign"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
-      </div>
-      {duplicate ? (
-        <div className="text-destructive text-sm">A project with this name already exists.</div>
-      ) : null}
-      <div className="grid gap-2">
-        <Label>Company</Label>
-        <Select value={parentCompanyId} onValueChange={setParentCompanyId} disabled={isEdit}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={companies.length ? "Select company" : "No elements found"} />
-          </SelectTrigger>
-          <SelectContent>
-            {companies.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="project-description">Description</Label>
-        <ScrollTextarea id="project-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description" />
-      </div>
-      <div className="grid gap-2">
-        <Label>Keywords</Label>
-        <MultipleSelector
-          value={keywords.map((t) => ({ value: t, label: t }))}
-          creatable
-          hidePlaceholderWhenSelected
-          placeholder="Add keywords"
-          onChange={(opts) => setKeywords(opts.map((o) => o.value))}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="project-url">Website URL</Label>
-        <Input id="project-url" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
-        {!!url.trim() && !optionalUrlInputSchema.safeParse(url.trim()).success ? (
-          <div className="text-destructive text-sm">Invalid URL</div>
+      <div className={showAdvanced ? "grid grid-cols-1 lg:grid-cols-2 items-start gap-4 w-full" : "grid grid-cols-1 items-start gap-4 w-full"}>
+        <div className="flex flex-col items-start justify-start gap-3 w-full min-w-0">
+          <div className="grid gap-2 w-full min-w-0">
+            <Label htmlFor="project-name">Name</Label>
+            <Input id="project-name" placeholder="Website Redesign" value={name} onChange={(e) => setName(e.target.value)} required />
+            {duplicate ? (<div className="text-destructive text-sm">A project with this name already exists.</div>) : null}
+          </div>
+          <div className="grid gap-2 w-full min-w-0">
+            <Label>Company</Label>
+            <Select value={parentCompanyId} onValueChange={setParentCompanyId} disabled={isEdit}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={companies.length ? "Select company" : "No elements found"} />
+              </SelectTrigger>
+              <SelectContent>
+                {companies.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2 w-full min-w-0">
+            <Label htmlFor="project-description">Description</Label>
+            <ScrollTextarea id="project-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description" />
+          </div>
+        </div>
+        {showAdvanced ? (
+          <div className="grid gap-4 w-full min-w-0 self-start">
+            <div className="grid gap-2">
+              <Label>Keywords</Label>
+              <MultipleSelector
+                value={keywords.map((t) => ({ value: t, label: t }))}
+                creatable
+                hidePlaceholderWhenSelected
+                placeholder="Add keywords"
+                onChange={(opts) => setKeywords(opts.map((o) => o.value))}
+              />
+            </div>
+            <div className="grid gap-2 w-full min-w-0">
+              <Label htmlFor="project-url">Website URL</Label>
+              <Input id="project-url" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
+              {!!url.trim() && !optionalUrlInputSchema.safeParse(url.trim()).success ? (<div className="text-destructive text-sm">Invalid URL</div>) : null}
+            </div>
+            <div className="grid gap-3 w-full min-w-0">
+              <Label>Sources</Label>
+              <SourcesEditor entityType="project" value={sources} onChange={setSources} />
+            </div>
+          </div>
         ) : null}
-      </div>
-      <div className="grid gap-3">
-        <Label>Sources</Label>
-        <SourcesEditor entityType="project" value={sources} onChange={setSources} />
       </div>
     </ModalScaffold>
   )
