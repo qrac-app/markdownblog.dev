@@ -44,6 +44,11 @@ export function SectionCards({ stats }: StatsProps) {
   const createBlog = useMutation(api.blogs.create)
   const createPost = useMutation(api.blogPosts.create)
   const setPostKeywords = useMutation(api.blogPosts.setKeywords)
+  const setCompanyPreferences = useMutation(api.companyPreferences.set)
+  const setProjectKeywords = useMutation(api.projectKeywords.set)
+  const setBlogKeywords = useMutation(api.blogKeywords.set)
+  const setBlogGuidelines = useMutation(api.blogGuidelines.set)
+  const createSource = useMutation(api.sources.create)
   const navigate = useNavigate({ from: "/dashboard" })
   const { location } = useRouterState()
 
@@ -58,8 +63,18 @@ export function SectionCards({ stats }: StatsProps) {
   ): Promise<boolean> {
     try {
       if (type === "company") {
-        const { name, description, website } = payload as AddCompanyPayload
+        const { name, description, website, preferences, sources } = payload as AddCompanyPayload
         const newCompanyId = await createCompany({ name, description, website })
+        if (preferences) {
+          await setCompanyPreferences({ companyId: newCompanyId, ...preferences })
+        }
+        if (sources && sources.length) {
+          for (const s of sources) {
+            const urlStr = s.url?.trim()
+            if (!urlStr) continue
+            await createSource({ entityType: "company", entityId: newCompanyId, url: urlStr, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
+          }
+        }
         navigate({
           to: location.pathname,
           replace: true,
@@ -72,10 +87,20 @@ export function SectionCards({ stats }: StatsProps) {
         toast.success("Company created")
         return true
       } else if (type === "project") {
-        const { name, parentCompanyId, description, url } = payload as AddProjectPayload
+        const { name, parentCompanyId, description, url, keywords, sources } = payload as AddProjectPayload
         const companyDoc = companiesQuery.find((c) => String(c._id) === String(parentCompanyId))
         if (!companyDoc) throw new Error("Company not found")
         const newProjectId = await createProject({ companyId: companyDoc._id, title: name, description, url })
+        if (keywords && keywords.length) {
+          await setProjectKeywords({ projectId: newProjectId, keywords })
+        }
+        if (sources && sources.length) {
+          for (const s of sources) {
+            const urlStr = s.url?.trim()
+            if (!urlStr) continue
+            await createSource({ entityType: "project", entityId: newProjectId, url: urlStr, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
+          }
+        }
         navigate({
           to: location.pathname,
           replace: true,
@@ -88,10 +113,24 @@ export function SectionCards({ stats }: StatsProps) {
         toast.success("Project created")
         return true
       } else if (type === "blog") {
-        const { name, parentProjectId, description } = payload as AddBlogPayload
+        const { name, parentProjectId, description, keywords, guidelines, sources } = payload as AddBlogPayload
         const projectDoc = projectsQuery.find((p) => String(p._id) === String(parentProjectId))
         if (!projectDoc) throw new Error("Project not found")
-        await createBlog({ projectId: projectDoc._id, title: name, description })
+        const blogId = await createBlog({ projectId: projectDoc._id, title: name, description })
+        if (keywords && keywords.length) {
+          await setBlogKeywords({ blogId, keywords })
+        }
+        if (guidelines && guidelines.length) {
+          const items = guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, order: idx + 1 }))
+          await setBlogGuidelines({ blogId, items })
+        }
+        if (sources && sources.length) {
+          for (const s of sources) {
+            const urlStr = s.url?.trim()
+            if (!urlStr) continue
+            await createSource({ entityType: "blog", entityId: blogId, url: urlStr, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
+          }
+        }
         navigate({
           to: location.pathname,
           replace: true,

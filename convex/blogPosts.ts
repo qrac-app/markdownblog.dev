@@ -365,6 +365,42 @@ export const update = mutation({
   },
 });
 
+export const updateSettings = mutation({
+  args: {
+    id: v.id("blogPosts"),
+    targetAudience: v.optional(v.string()),
+    importantNotes: v.optional(v.string()),
+    includeTables: v.optional(v.boolean()),
+    includeBulletPoints: v.optional(v.boolean()),
+    includeQuotes: v.optional(v.boolean()),
+    dontUseEmDashes: v.optional(v.boolean()),
+    inlineSources: v.optional(v.boolean()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+
+    const post = await ctx.db.get(args.id);
+    if (!post) throw new HttpError("Post not found", 404);
+
+    const authorized = await canWritePost(ctx, userId, post);
+    if (!authorized) throw new HttpError("Unauthorized", 403);
+
+    const patch: Partial<Doc<"blogPosts">> = {};
+    if (args.targetAudience !== undefined) patch.targetAudience = args.targetAudience;
+    if (args.importantNotes !== undefined) patch.importantNotes = args.importantNotes;
+    if (args.includeTables !== undefined) patch.includeTables = args.includeTables;
+    if (args.includeBulletPoints !== undefined) patch.includeBulletPoints = args.includeBulletPoints;
+    if (args.includeQuotes !== undefined) patch.includeQuotes = args.includeQuotes;
+    if (args.dontUseEmDashes !== undefined) patch.dontUseEmDashes = args.dontUseEmDashes;
+    if (args.inlineSources !== undefined) patch.inlineSources = args.inlineSources;
+    patch.updatedAt = Date.now();
+    await ctx.db.patch(args.id, patch);
+    return null;
+  },
+});
+
 export const setKeywords = mutation({
   args: {
     postId: v.id("blogPosts"),

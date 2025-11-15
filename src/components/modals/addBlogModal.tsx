@@ -8,9 +8,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~
 import { ModalScaffold } from "./modalScaffold"
 import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 import { normalizeHttpUrl, optionalUrlInputSchema } from "~/lib/validators"
+import MultipleSelector from "~/components/multiple-selector"
+import { Button } from "~/components/ui/button"
 
 export type ProjectOption = { id: string; name: string }
-export type AddBlogPayload = { name: string; parentProjectId: string; description?: string; url?: string }
+export type AddBlogPayload = {
+  name: string
+  parentProjectId: string
+  description?: string
+  url?: string
+  keywords?: string[]
+  guidelines?: Array<{ guidelineType: string; content: string }>
+  sources?: Array<{ url: string; title?: string; description?: string }>
+}
 
 type AddBlogModalProps = {
   open: boolean
@@ -28,6 +38,9 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
   const [parentProjectId, setParentProjectId] = React.useState<string>("")
   const [description, setDescription] = React.useState("")
   const [url, setUrl] = React.useState("")
+  const [keywords, setKeywords] = React.useState<string[]>([])
+  const [guidelines, setGuidelines] = React.useState<Array<{ guidelineType: string; content: string }>>([])
+  const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const isEdit = !!existingBlog
   const resetForm = () => {
@@ -35,6 +48,9 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
     setParentProjectId("")
     setDescription("")
     setUrl("")
+    setKeywords([])
+    setGuidelines([])
+    setSources([])
   }
   useModalFormSync(open, existingBlog, (b) => {
     setName(b.title || "")
@@ -75,7 +91,15 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
     if (!urlValid) return
     const urlNorm = urlInput ? normalizeHttpUrl(urlInput) : undefined
     if (urlInput && !urlNorm) return
-    const payload: AddBlogPayload = { name: nameClean, parentProjectId, description: description.trim() || undefined, url: urlNorm || undefined }
+    const payload: AddBlogPayload = {
+      name: nameClean,
+      parentProjectId,
+      description: description.trim() || undefined,
+      url: urlNorm || undefined,
+      keywords,
+      guidelines,
+      sources,
+    }
     submitWithEditGuard({
       isEdit,
       existingId: existingBlog?.id,
@@ -144,11 +168,54 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
         </ScrollArea>
       </div>
       <div className="grid gap-2">
+        <Label>Keywords</Label>
+        <MultipleSelector
+          value={keywords.map((t) => ({ value: t, label: t }))}
+          creatable
+          hidePlaceholderWhenSelected
+          placeholder="Add keywords"
+          onChange={(opts) => setKeywords(opts.map((o) => o.value))}
+        />
+      </div>
+      <div className="grid gap-2">
         <Label htmlFor="blog-url">Website URL</Label>
         <Input id="blog-url" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
         {!!url.trim() && !optionalUrlInputSchema.safeParse(url.trim()).success ? (
           <div className="text-destructive text-sm">Invalid URL</div>
         ) : null}
+      </div>
+      <div className="grid gap-3">
+        <Label>Guidelines</Label>
+        {guidelines.map((g, idx) => (
+          <div key={idx} className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <Input placeholder="Type (e.g., tone, formatting)" value={g.guidelineType} onChange={(e) => setGuidelines((prev) => prev.map((x, i) => i === idx ? { ...x, guidelineType: e.target.value } : x))} />
+            <div className="flex gap-2">
+              <Input className="flex-1" placeholder="Content" value={g.content} onChange={(e) => setGuidelines((prev) => prev.map((x, i) => i === idx ? { ...x, content: e.target.value } : x))} />
+              <Button type="button" variant="outline" onClick={() => setGuidelines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+            </div>
+          </div>
+        ))}
+        <div>
+          <Button type="button" variant="outline" onClick={() => setGuidelines((prev) => [...prev, { guidelineType: "", content: "" }])}>Add Guideline</Button>
+        </div>
+      </div>
+      <div className="grid gap-3">
+        <Label>Sources</Label>
+        {sources.map((s, idx) => (
+          <div key={idx} className="grid gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <Input placeholder="https://example.com" value={s.url} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, url: e.target.value } : x))} />
+              <Input placeholder="Title (optional)" value={s.title || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))} />
+            </div>
+            <div className="flex gap-2">
+              <Input className="flex-1" placeholder="Description (optional)" value={s.description || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} />
+              <Button type="button" variant="outline" onClick={() => setSources((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+            </div>
+          </div>
+        ))}
+        <div>
+          <Button type="button" variant="outline" onClick={() => setSources((prev) => [...prev, { url: "" }])}>Add Source</Button>
+        </div>
       </div>
     </ModalScaffold>
   )

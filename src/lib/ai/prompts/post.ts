@@ -33,35 +33,85 @@ type PostContext = {
 };
 
 export function buildPostPrompt(ctx: PostContext): string {
+  const q = (s: string) => {
+    const needsQuote =
+      s === "" ||
+      /^\s|\s$/.test(s) ||
+      /^(true|false|null)$/i.test(s) ||
+      /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(s) ||
+      /^0\d+$/.test(s) ||
+      /[\\\"\n\r\t:\[\]\{\}]/.test(s) ||
+      s.startsWith("-");
+    return needsQuote ? `"${s.replace(/\\/g, "\\\\").replace(/\"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t")}"` : s;
+  };
+
   const lines: string[] = [];
-  lines.push(`Write a blog post in ${ctx.post.language}.`);
-  lines.push(`Length: about ${ctx.post.lengthInWords} words.`);
-  lines.push(`Tone: ${ctx.post.toneOfVoice}.`);
-  lines.push(`Point of view: ${ctx.post.pointOfView}.`);
-  if (ctx.post.targetAudience) lines.push(`Target audience: ${ctx.post.targetAudience}.`);
-  if (ctx.post.topicDescription) lines.push(`Topic: ${ctx.post.topicDescription}`);
-  if (ctx.keywords.length) lines.push(`Keywords: ${ctx.keywords.join(", ")}.`);
-  if (ctx.post.importantNotes) lines.push(`Important notes: ${ctx.post.importantNotes}`);
-  lines.push(`Title: ${ctx.post.title}.`);
-  if (ctx.guidelines.length) {
-    lines.push(`Follow these blog guidelines:`);
-    for (const g of ctx.guidelines) lines.push(`- ${g.guidelineType}: ${g.content}`);
-  }
+
+  lines.push("meta:");
+  lines.push("  company:");
+  lines.push(`    name: ${q(ctx.company.name)}`);
+  if (ctx.company.website) lines.push(`    website: ${q(ctx.company.website)}`);
+  lines.push("  project:");
+  lines.push(`    title: ${q(ctx.project.title)}`);
+  if (ctx.project.url) lines.push(`    url: ${q(ctx.project.url)}`);
+  lines.push("  blog:");
+  lines.push(`    title: ${q(ctx.blog.title)}`);
+  if (ctx.blog.description) lines.push(`    description: ${q(ctx.blog.description)}`);
+
+  lines.push("post:");
+  lines.push(`  title: ${q(ctx.post.title)}`);
+  if (ctx.post.topicDescription) lines.push(`  topicDescription: ${q(ctx.post.topicDescription)}`);
+  lines.push(`  lengthInWords: ${Number(ctx.post.lengthInWords)}`);
+  lines.push(`  toneOfVoice: ${q(ctx.post.toneOfVoice)}`);
+  lines.push(`  pointOfView: ${q(ctx.post.pointOfView)}`);
+  if (ctx.post.targetAudience) lines.push(`  targetAudience: ${q(ctx.post.targetAudience)}`);
+  lines.push(`  language: ${q(ctx.post.language)}`);
+  lines.push(`  creativity: ${Number(ctx.post.creativity)}`);
+  if (ctx.post.importantNotes) lines.push(`  importantNotes: ${q(ctx.post.importantNotes)}`);
   const includeTables = ctx.post.includeTables || ctx.preferences.includeTables === true;
   const includeBulletPoints = ctx.post.includeBulletPoints || ctx.preferences.includeBulletPoints === true;
   const includeQuotes = ctx.post.includeQuotes || ctx.preferences.includeQuotes === true;
   const dontUseEmDashes = ctx.post.dontUseEmDashes || ctx.preferences.dontUseEmDashes === true;
-  if (includeTables) lines.push(`Include tables where appropriate.`);
-  if (includeBulletPoints) lines.push(`Use bullet points for lists where helpful.`);
-  if (includeQuotes) lines.push(`Include relevant quotes with attribution.`);
-  if (dontUseEmDashes) lines.push(`Avoid using em dashes.`);
-  lines.push(`Use Google Search to gather up-to-date facts and cite sources inline when appropriate.`);
-  if (ctx.sources.length) {
-    lines.push(`Consider these reference sources if relevant:`);
-    for (const s of ctx.sources) lines.push(`- ${s.url}${s.title ? ` (${s.title})` : ""}`);
+  const inlineSources = ctx.post.inlineSources === true;
+  lines.push(`  includeTables: ${includeTables ? "true" : "false"}`);
+  lines.push(`  includeBulletPoints: ${includeBulletPoints ? "true" : "false"}`);
+  lines.push(`  includeQuotes: ${includeQuotes ? "true" : "false"}`);
+  lines.push(`  dontUseEmDashes: ${dontUseEmDashes ? "true" : "false"}`);
+  lines.push(`  inlineSources: ${inlineSources ? "true" : "false"}`);
+
+  const keywords = ctx.keywords.map((k) => q(k));
+  lines.push(`keywords[${keywords.length}]: ${keywords.join(",")}`);
+
+  const guidelines = ctx.guidelines.slice().sort((a, b) => a.order - b.order);
+  lines.push("guidelines[" + guidelines.length + "]{guidelineType,content,order}:");
+  for (const g of guidelines) {
+    lines.push(`  ${q(g.guidelineType)},${q(g.content)},${Number(g.order)}`);
   }
-  if (ctx.post.creativity > 1.0) lines.push(`Be creative but remain accurate and grounded.`);
-  if (ctx.post.inlineSources) lines.push(`Cite sources inline with links.`);
-  lines.push(`Return clean Markdown only.`);
+
+  const sources = ctx.sources.slice().sort((a, b) => a.order - b.order);
+  lines.push("sources[" + sources.length + "]{scope,url,title,description,order}:");
+  for (const s of sources) {
+    const scope = q(s.scope);
+    const url = q(s.url);
+    const title = s.title ? q(s.title) : "";
+    const description = s.description ? q(s.description) : "";
+    const order = Number(s.order);
+    const cells = [scope, url, title || q(""), description || q(""), String(order)];
+    lines.push("  " + cells.join(","));
+  }
+
+  lines.push("preferences:");
+  if (ctx.preferences.language) lines.push(`  language: ${q(ctx.preferences.language)}`);
+  if (ctx.preferences.toneOfVoice) lines.push(`  toneOfVoice: ${q(ctx.preferences.toneOfVoice)}`);
+  if (ctx.preferences.pointOfView) lines.push(`  pointOfView: ${q(ctx.preferences.pointOfView)}`);
+  if (ctx.preferences.includeTables !== undefined) lines.push(`  includeTables: ${ctx.preferences.includeTables ? "true" : "false"}`);
+  if (ctx.preferences.includeBulletPoints !== undefined) lines.push(`  includeBulletPoints: ${ctx.preferences.includeBulletPoints ? "true" : "false"}`);
+  if (ctx.preferences.includeQuotes !== undefined) lines.push(`  includeQuotes: ${ctx.preferences.includeQuotes ? "true" : "false"}`);
+  if (ctx.preferences.dontUseEmDashes !== undefined) lines.push(`  dontUseEmDashes: ${ctx.preferences.dontUseEmDashes ? "true" : "false"}`);
+
+  lines.push("instruction: Generate a well-structured blog post.");
+  lines.push("output:");
+  lines.push("  format: markdown");
+
   return lines.join("\n");
 }

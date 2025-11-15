@@ -14,9 +14,10 @@ import MultipleSelector from "~/components/multiple-selector"
 import { Slider } from "~/components/ui/slider"
 import Stepper, { Step } from "~/components/Stepper"
 import PostGenerationProgress from "~/components/posts/PostGenerationProgress"
-import { useQuery, useAction } from "convex/react"
+import { useQuery, useAction, useMutation } from "convex/react"
 import { api } from "../../../convex/_generated/api"
 import type { Id } from "convex/_generated/dataModel"
+import { Button } from "~/components/ui/button"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -63,9 +64,19 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [language, setLanguage] = React.useState("en")
   const [creativity, setCreativity] = React.useState<number>(1.0)
   const [tags, setTags] = React.useState<string[]>([])
+  const [targetAudience, setTargetAudience] = React.useState("")
+  const [importantNotes, setImportantNotes] = React.useState("")
+  const [includeTables, setIncludeTables] = React.useState<boolean>(false)
+  const [includeBulletPoints, setIncludeBulletPoints] = React.useState<boolean>(true)
+  const [includeQuotes, setIncludeQuotes] = React.useState<boolean>(false)
+  const [dontUseEmDashes, setDontUseEmDashes] = React.useState<boolean>(true)
+  const [inlineSources, setInlineSources] = React.useState<boolean>(false)
+  const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
   const [currentStep, setCurrentStep] = React.useState<number>(1)
   const [createdPostId, setCreatedPostId] = React.useState<string | null>(null)
   const triggerGeneration = useAction(api.generation.generatePostDraft)
+  const updateSettings = useMutation(api.blogPosts.updateSettings)
+  const createSource = useMutation(api.sources.create)
   const postDoc = useQuery(api.blogPosts.get, createdPostId ? { id: createdPostId as Id<"blogPosts"> } : "skip")
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const toneOptions = ["authoritative", "conversational", "educational", "technical", "analytical", "inspirational", "empathetic"] as const
@@ -95,6 +106,14 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     setLanguage("en")
     setCreativity(1.0)
     setTags([])
+    setTargetAudience("")
+    setImportantNotes("")
+    setIncludeTables(false)
+    setIncludeBulletPoints(true)
+    setIncludeQuotes(false)
+    setDontUseEmDashes(true)
+    setInlineSources(false)
+    setSources([])
     setCurrentStep(1)
     setCreatedPostId(null)
   }
@@ -108,6 +127,13 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     setLanguage(p.language || "en")
     setCreativity(p.creativity)
     setTags(p.tags || [])
+    setTargetAudience((p as any).targetAudience || "")
+    setImportantNotes((p as any).importantNotes || "")
+    setIncludeTables((p as any).includeTables ?? false)
+    setIncludeBulletPoints((p as any).includeBulletPoints ?? true)
+    setIncludeQuotes((p as any).includeQuotes ?? false)
+    setDontUseEmDashes((p as any).dontUseEmDashes ?? true)
+    setInlineSources((p as any).inlineSources ?? false)
   }, resetForm)
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
@@ -160,6 +186,25 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     const newId = await onCreate(payload)
     if (!newId) return
     setCreatedPostId(String(newId))
+    try {
+      await updateSettings({
+        id: newId as Id<"blogPosts">,
+        targetAudience: targetAudience.trim() || undefined,
+        importantNotes: importantNotes.trim() || undefined,
+        includeTables,
+        includeBulletPoints,
+        includeQuotes,
+        dontUseEmDashes,
+        inlineSources,
+      })
+    } catch {}
+    try {
+      for (const s of sources) {
+        const url = s.url.trim()
+        if (!url) continue
+        await createSource({ entityType: "post", entityId: newId as Id<"blogPosts">, url, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
+      }
+    } catch {}
     setCurrentStep(2)
     try {
       await triggerGeneration({ postId: newId as Id<"blogPosts"> })
@@ -277,6 +322,46 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
                   <Slider min={0} max={2} step={0.1} value={[creativity]} onValueChange={(v) => setCreativity(Number(v[0] ?? 0))} className="flex-1" />
                   <div className="text-muted-foreground text-sm w-12 text-right shrink-0">{creativity.toFixed(1)}</div>
                 </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="post-target">Target Audience</Label>
+                <Input id="post-target" placeholder="e.g., New hires, SMB marketers" value={targetAudience} onChange={(e) => setTargetAudience(e.target.value)} />
+              </div>
+              <div className="grid gap-2">
+                <Label>Include Options</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeTables} onChange={(e) => setIncludeTables(e.target.checked)} />Tables</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeBulletPoints} onChange={(e) => setIncludeBulletPoints(e.target.checked)} />Bullet points</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeQuotes} onChange={(e) => setIncludeQuotes(e.target.checked)} />Quotes</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dontUseEmDashes} onChange={(e) => setDontUseEmDashes(e.target.checked)} />Avoid em dashes</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={inlineSources} onChange={(e) => setInlineSources(e.target.checked)} />Cite sources inline</label>
+                </div>
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="post-notes">Important Notes</Label>
+              <ScrollArea className="max-h-48 rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
+                <Textarea id="post-notes" placeholder="Constraints, must-include points" value={importantNotes} onChange={(e) => setImportantNotes(e.target.value)} className="border-none shadow-none focus-visible:ring-0 focus-visible:outline-0" />
+              </ScrollArea>
+            </div>
+            <div className="grid gap-3">
+              <Label>Sources</Label>
+              {sources.map((s, idx) => (
+                <div key={idx} className="grid gap-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <Input placeholder="https://example.com" value={s.url} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, url: e.target.value } : x))} />
+                    <Input placeholder="Title (optional)" value={s.title || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))} />
+                  </div>
+                  <div className="flex gap-2">
+                    <Input className="flex-1" placeholder="Description (optional)" value={s.description || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} />
+                    <Button type="button" variant="outline" onClick={() => setSources((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+                  </div>
+                </div>
+              ))}
+              <div>
+                <Button type="button" variant="outline" onClick={() => setSources((prev) => [...prev, { url: "" }])}>Add Source</Button>
               </div>
             </div>
             <div className="grid gap-2">

@@ -8,9 +8,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~
 import { ModalScaffold } from "./modalScaffold"
 import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 import { normalizeHttpUrl, optionalUrlInputSchema } from "~/lib/validators"
+import MultipleSelector from "~/components/multiple-selector"
+import { Button } from "~/components/ui/button"
 
 export type CompanyOption = { id: string; name: string }
-export type AddProjectPayload = { name: string; parentCompanyId: string; description?: string; url?: string }
+export type AddProjectPayload = {
+  name: string
+  parentCompanyId: string
+  description?: string
+  url?: string
+  keywords?: string[]
+  sources?: Array<{ url: string; title?: string; description?: string }>
+}
 
 type AddProjectModalProps = {
   open: boolean
@@ -28,6 +37,8 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
   const [parentCompanyId, setParentCompanyId] = React.useState<string>("")
   const [description, setDescription] = React.useState("")
   const [url, setUrl] = React.useState("")
+  const [keywords, setKeywords] = React.useState<string[]>([])
+  const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const isEdit = !!existingProject
   const resetForm = () => {
@@ -35,6 +46,8 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
     setParentCompanyId("")
     setDescription("")
     setUrl("")
+    setKeywords([])
+    setSources([])
   }
   useModalFormSync(open, existingProject, (p) => {
     setName(p.title || "")
@@ -80,6 +93,8 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
       parentCompanyId,
       description: description.trim() || undefined,
       url: urlNorm || undefined,
+      keywords,
+      sources,
     }
     submitWithEditGuard({
       isEdit,
@@ -149,11 +164,39 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
         </ScrollArea>
       </div>
       <div className="grid gap-2">
+        <Label>Keywords</Label>
+        <MultipleSelector
+          value={keywords.map((t) => ({ value: t, label: t }))}
+          creatable
+          hidePlaceholderWhenSelected
+          placeholder="Add keywords"
+          onChange={(opts) => setKeywords(opts.map((o) => o.value))}
+        />
+      </div>
+      <div className="grid gap-2">
         <Label htmlFor="project-url">Website URL</Label>
         <Input id="project-url" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
         {!!url.trim() && !optionalUrlInputSchema.safeParse(url.trim()).success ? (
           <div className="text-destructive text-sm">Invalid URL</div>
         ) : null}
+      </div>
+      <div className="grid gap-3">
+        <Label>Sources</Label>
+        {sources.map((s, idx) => (
+          <div key={idx} className="grid gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <Input placeholder="https://example.com" value={s.url} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, url: e.target.value } : x))} />
+              <Input placeholder="Title (optional)" value={s.title || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))} />
+            </div>
+            <div className="flex gap-2">
+              <Input className="flex-1" placeholder="Description (optional)" value={s.description || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} />
+              <Button type="button" variant="outline" onClick={() => setSources((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+            </div>
+          </div>
+        ))}
+        <div>
+          <Button type="button" variant="outline" onClick={() => setSources((prev) => [...prev, { url: "" }])}>Add Source</Button>
+        </div>
       </div>
     </ModalScaffold>
   )
