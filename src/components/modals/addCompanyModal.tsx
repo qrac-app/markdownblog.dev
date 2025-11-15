@@ -11,6 +11,8 @@ import ToneSelect from "~/components/forms/toneSelect"
 import PovSelect from "~/components/forms/povSelect"
 import ScrollTextarea from "~/components/forms/scrollTextarea"
 import IncludeOptionsEditor from "~/components/forms/includeOptionsEditor"
+import { Slider } from "~/components/ui/slider"
+import LengthSelect from "~/components/forms/lengthSelect"
 
 export type AddCompanyPayload = {
   name: string
@@ -18,12 +20,15 @@ export type AddCompanyPayload = {
   website?: string
   preferences?: {
     language?: string
+    length?: number
     toneOfVoice?: string
     pointOfView?: string
+    creativity?: number
     includeTables?: boolean
     includeBulletPoints?: boolean
     includeQuotes?: boolean
     dontUseEmDashes?: boolean
+    inlineSources?: boolean
   }
   sources?: Array<{ url: string; title?: string; description?: string }>
 }
@@ -49,6 +54,9 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
   const [includeBulletPoints, setIncludeBulletPoints] = React.useState<boolean>(true)
   const [includeQuotes, setIncludeQuotes] = React.useState<boolean>(false)
   const [dontUseEmDashes, setDontUseEmDashes] = React.useState<boolean>(true)
+  const [inlineSources, setInlineSources] = React.useState<boolean>(false)
+  const [defaultLength, setDefaultLength] = React.useState<number>(0)
+  const [creativity, setCreativity] = React.useState<number>(1.0)
   const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
   const isEdit = !!existingCompany
   const resetForm = () => {
@@ -90,12 +98,15 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
       website: websiteNorm || undefined,
       preferences: {
         language: language.trim() || undefined,
+        length: defaultLength || undefined,
         toneOfVoice: toneOfVoice.trim() || undefined,
         pointOfView: pointOfView.trim() || undefined,
+        creativity,
         includeTables,
         includeBulletPoints,
         includeQuotes,
         dontUseEmDashes,
+        inlineSources,
       },
       sources,
     }
@@ -147,17 +158,35 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
           <div className="grid gap-4 w-full min-w-0 self-start">
             <div className="grid gap-2">
               <Label>Preferences</Label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 w-full min-w-0">
+                <div className="grid gap-2">
+                  <LengthSelect value={defaultLength || 0} onChange={setDefaultLength} label="Default Length" />
+                  <Label>Default Point of View</Label>
+                  <PovSelect value={(pointOfView || "second-person") as any} onChange={(v) => setPointOfView(v)} />
+                </div>
+                <div className="grid gap-2">
+                  <Label>Default Tone of Voice</Label>
+                  <ToneSelect value={(toneOfVoice || "educational") as any} onChange={(v) => setToneOfVoice(v)} />
+                  <Label>Default Creativity (0.0 to 2.0)</Label>
+                  <div className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none items-center gap-2 focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
+                    <Slider min={0} max={2} step={0.1} value={[creativity]} onValueChange={(v) => setCreativity(Number(v[0] ?? 0))} className="flex-1" />
+                    <div className="text-muted-foreground text-sm w-12 text-right shrink-0">{creativity.toFixed(1)}</div>
+                  </div>
+                </div>
+              </div>
+              <Label>Default Language</Label>
               <LanguageSelect value={language} onChange={setLanguage} />
-              <ToneSelect value={(toneOfVoice || "educational") as any} onChange={(v) => setToneOfVoice(v)} />
-              <PovSelect value={(pointOfView || "second-person") as any} onChange={(v) => setPointOfView(v)} />
+              <Label>Default Include Options</Label>
             <IncludeOptionsEditor
               entityType="company"
-              value={{ includeTables, includeBulletPoints, includeQuotes, dontUseEmDashes }}
+              value={{ includeTables, includeBulletPoints, includeQuotes, dontUseEmDashes, inlineSources }}
+              labelPrefix="Default "
               onChange={(next) => {
                 setIncludeTables(next.includeTables)
                 setIncludeBulletPoints(next.includeBulletPoints)
                 setIncludeQuotes(next.includeQuotes)
                 setDontUseEmDashes(next.dontUseEmDashes)
+                setInlineSources(Boolean(next.inlineSources))
               }}
             />
             </div>
