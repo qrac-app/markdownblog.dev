@@ -127,8 +127,8 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
           </div>
         </SortableContext>
       </DndContext>
-      <div className="flex justify-end">
-        <Button variant="outline" size="sm" onClick={addRow}>
+      <div className="w-full">
+        <Button variant="outline" size="sm" className="w-full" onClick={addRow}>
           <IconPlus />
           Add Item
         </Button>
