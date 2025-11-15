@@ -113,10 +113,10 @@ export function SectionCards({ stats }: StatsProps) {
         toast.success("Project created")
         return true
       } else if (type === "blog") {
-        const { name, parentProjectId, description, keywords, guidelines, sources } = payload as AddBlogPayload
+        const { name, parentProjectId, description, url, keywords, guidelines, sources } = payload as AddBlogPayload
         const projectDoc = projectsQuery.find((p) => String(p._id) === String(parentProjectId))
         if (!projectDoc) throw new Error("Project not found")
-        const blogId = await createBlog({ projectId: projectDoc._id, title: name, description })
+        const blogId = await createBlog({ projectId: projectDoc._id, title: name, description, url })
         if (keywords && keywords.length) {
           await setBlogKeywords({ blogId, keywords })
         }
