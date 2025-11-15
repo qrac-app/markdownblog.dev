@@ -97,6 +97,13 @@ export const getPostContext = query({
       includeQuotes: v.optional(v.boolean()),
       dontUseEmDashes: v.optional(v.boolean()),
     }),
+    outline: v.array(
+      v.object({
+        heading: v.string(),
+        level: v.number(),
+        order: v.number(),
+      })
+    ),
   }),
   handler: async (ctx, args) => {
     const post = await ctx.db.get(args.postId);
@@ -168,6 +175,12 @@ export const getPostContext = query({
       .collect();
     const prefs = companyPrefs[0] ?? {};
 
+    const outlineItems = await ctx.db
+      .query("postOutlineItems")
+      .withIndex("by_post_and_order", (q) => q.eq("postId", post._id))
+      .order("asc")
+      .collect();
+
     return {
       company: {
         name: company.name,
@@ -214,6 +227,7 @@ export const getPostContext = query({
         includeQuotes: prefs.includeQuotes,
         dontUseEmDashes: prefs.dontUseEmDashes,
       },
+      outline: outlineItems.map((o) => ({ heading: o.heading, level: o.level, order: o.order })),
     };
   },
 });
