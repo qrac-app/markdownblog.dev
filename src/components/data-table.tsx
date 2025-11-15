@@ -722,6 +722,11 @@ export function DataTable({
   const createBlog = useMutation(api.blogs.create)
   const createPost = useMutation(api.blogPosts.create)
   const setPostKeywords = useMutation(api.blogPosts.setKeywords)
+  const setCompanyPreferences = useMutation(api.companyPreferences.set)
+  const setProjectKeywords = useMutation(api.projectKeywords.set)
+  const setBlogKeywords = useMutation(api.blogKeywords.set)
+  const setBlogGuidelines = useMutation(api.blogGuidelines.set)
+  const createSource = useMutation(api.sources.create)
   const setFavoriteMutation = useMutation(api.preferences.setFavorite)
   const reorderMutation = useMutation(api.preferences.reorder)
   const navigate = useNavigate({ from: "/dashboard" })
@@ -766,8 +771,18 @@ export function DataTable({
   ): Promise<boolean> {
     try {
       if (type === "company") {
-        const { name, description, website } = payload as AddCompanyPayload
+        const { name, description, website, preferences, sources } = payload as AddCompanyPayload
         const id = await createCompany({ name, description, website })
+        if (preferences) {
+          await setCompanyPreferences({ companyId: id, ...preferences })
+        }
+        if (sources && sources.length) {
+          for (const s of sources) {
+            const url = s.url?.trim()
+            if (!url) continue
+            await createSource({ entityType: "company", entityId: id, url, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
+          }
+        }
         navigate({
           to: location.pathname,
           replace: true,
@@ -780,8 +795,18 @@ export function DataTable({
         toast.success("Company created")
         return true
       } else if (type === "project") {
-        const { name, parentCompanyId, description, url } = payload as AddProjectPayload
+        const { name, parentCompanyId, description, url, keywords, sources } = payload as AddProjectPayload
         const id = await createProject({ companyId: getTypedIdFor("company", parentCompanyId), title: name, description, url })
+        if (keywords && keywords.length) {
+          await setProjectKeywords({ projectId: id, keywords })
+        }
+        if (sources && sources.length) {
+          for (const s of sources) {
+            const urlStr = s.url?.trim()
+            if (!urlStr) continue
+            await createSource({ entityType: "project", entityId: id, url: urlStr, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
+          }
+        }
         navigate({
           to: location.pathname,
           replace: true,
@@ -794,8 +819,22 @@ export function DataTable({
         toast.success("Project created")
         return true
       } else if (type === "blog") {
-        const { name, parentProjectId, description, url } = payload as AddBlogPayload
-        await createBlog({ projectId: getTypedIdFor("project", parentProjectId), title: name, description, url })
+        const { name, parentProjectId, description, url, keywords, guidelines, sources } = payload as AddBlogPayload
+        const blogId = await createBlog({ projectId: getTypedIdFor("project", parentProjectId), title: name, description, url })
+        if (keywords && keywords.length) {
+          await setBlogKeywords({ blogId: blogId, keywords })
+        }
+        if (guidelines && guidelines.length) {
+          const items = guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, order: idx + 1 }))
+          await setBlogGuidelines({ blogId: blogId, items })
+        }
+        if (sources && sources.length) {
+          for (const s of sources) {
+            const urlStr = s.url?.trim()
+            if (!urlStr) continue
+            await createSource({ entityType: "blog", entityId: blogId, url: urlStr, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
+          }
+        }
         navigate({
           to: location.pathname,
           replace: true,

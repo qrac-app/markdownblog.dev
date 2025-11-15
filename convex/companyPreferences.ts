@@ -1,0 +1,69 @@
+import { mutation } from "./_generated/server";
+import { v } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import type { Doc, Id } from "./_generated/dataModel";
+import { HttpError } from "./lib/error";
+
+export const set = mutation({
+  args: {
+    companyId: v.id("companies"),
+    language: v.optional(v.string()),
+    toneOfVoice: v.optional(v.string()),
+    pointOfView: v.optional(v.string()),
+    includeTables: v.optional(v.boolean()),
+    includeBulletPoints: v.optional(v.boolean()),
+    includeQuotes: v.optional(v.boolean()),
+    dontUseEmDashes: v.optional(v.boolean()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+
+    const company = await ctx.db.get(args.companyId);
+    if (!company) throw new HttpError("Company not found", 404);
+
+    const membership = await ctx.db
+      .query("companyMembers")
+      .withIndex("by_company_and_user", (q) => q.eq("companyId", args.companyId).eq("userId", userId))
+      .unique();
+    if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
+      throw new HttpError("Unauthorized: need owner or admin role", 403);
+    }
+
+    const now = Date.now();
+    const existing = await ctx.db
+      .query("companyPreferences")
+      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
+      .unique();
+
+    const payload: Partial<Doc<"companyPreferences">> = {
+      language: args.language,
+      toneOfVoice: args.toneOfVoice,
+      pointOfView: args.pointOfView,
+      includeTables: args.includeTables,
+      includeBulletPoints: args.includeBulletPoints,
+      includeQuotes: args.includeQuotes,
+      dontUseEmDashes: args.dontUseEmDashes,
+      updatedAt: now,
+    };
+
+    if (existing) {
+      await ctx.db.patch(existing._id as Id<"companyPreferences">, payload);
+    } else {
+      await ctx.db.insert("companyPreferences", {
+        companyId: args.companyId,
+        language: args.language,
+        toneOfVoice: args.toneOfVoice,
+        pointOfView: args.pointOfView,
+        includeTables: args.includeTables,
+        includeBulletPoints: args.includeBulletPoints,
+        includeQuotes: args.includeQuotes,
+        dontUseEmDashes: args.dontUseEmDashes,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    return null;
+  },
+});

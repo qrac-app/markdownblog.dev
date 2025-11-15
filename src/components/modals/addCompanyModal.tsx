@@ -6,11 +6,22 @@ import { ScrollArea } from "~/components/ui/scroll-area"
 import { ModalScaffold } from "./modalScaffold"
 import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 import { normalizeHttpUrl, optionalUrlInputSchema } from "~/lib/validators"
+import { Button } from "~/components/ui/button"
 
 export type AddCompanyPayload = {
   name: string
   description?: string
   website?: string
+  preferences?: {
+    language?: string
+    toneOfVoice?: string
+    pointOfView?: string
+    includeTables?: boolean
+    includeBulletPoints?: boolean
+    includeQuotes?: boolean
+    dontUseEmDashes?: boolean
+  }
+  sources?: Array<{ url: string; title?: string; description?: string }>
 }
 
 type AddCompanyModalProps = {
@@ -26,11 +37,27 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
   const [name, setName] = React.useState("")
   const [description, setDescription] = React.useState("")
   const [website, setWebsite] = React.useState("")
+  const [language, setLanguage] = React.useState("")
+  const [toneOfVoice, setToneOfVoice] = React.useState("")
+  const [pointOfView, setPointOfView] = React.useState("")
+  const [includeTables, setIncludeTables] = React.useState<boolean>(false)
+  const [includeBulletPoints, setIncludeBulletPoints] = React.useState<boolean>(true)
+  const [includeQuotes, setIncludeQuotes] = React.useState<boolean>(false)
+  const [dontUseEmDashes, setDontUseEmDashes] = React.useState<boolean>(true)
+  const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
   const isEdit = !!existingCompany
   const resetForm = () => {
     setName("")
     setDescription("")
     setWebsite("")
+    setLanguage("")
+    setToneOfVoice("")
+    setPointOfView("")
+    setIncludeTables(false)
+    setIncludeBulletPoints(true)
+    setIncludeQuotes(false)
+    setDontUseEmDashes(true)
+    setSources([])
   }
   useModalFormSync(open, existingCompany, (c) => {
     setName(c.name || "")
@@ -56,6 +83,16 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
       name: nameClean,
       description: description.trim() || undefined,
       website: websiteNorm || undefined,
+      preferences: {
+        language: language.trim() || undefined,
+        toneOfVoice: toneOfVoice.trim() || undefined,
+        pointOfView: pointOfView.trim() || undefined,
+        includeTables,
+        includeBulletPoints,
+        includeQuotes,
+        dontUseEmDashes,
+      },
+      sources,
     }
     submitWithEditGuard({
       isEdit,
@@ -114,6 +151,38 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
         {!!website.trim() && !optionalUrlInputSchema.safeParse(website.trim()).success ? (
           <div className="text-destructive text-sm">Invalid URL</div>
         ) : null}
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid gap-2">
+          <Label>Preferences (optional)</Label>
+          <Input placeholder="Language (e.g., en, de)" value={language} onChange={(e) => setLanguage(e.target.value)} />
+          <Input placeholder="Tone of voice (e.g., educational)" value={toneOfVoice} onChange={(e) => setToneOfVoice(e.target.value)} />
+          <Input placeholder="Point of view (e.g., second-person)" value={pointOfView} onChange={(e) => setPointOfView(e.target.value)} />
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeTables} onChange={(e) => setIncludeTables(e.target.checked)} />Tables</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeBulletPoints} onChange={(e) => setIncludeBulletPoints(e.target.checked)} />Bullet points</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeQuotes} onChange={(e) => setIncludeQuotes(e.target.checked)} />Quotes</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dontUseEmDashes} onChange={(e) => setDontUseEmDashes(e.target.checked)} />Avoid em dashes</label>
+          </div>
+        </div>
+        <div className="grid gap-3">
+          <Label>Sources</Label>
+          {sources.map((s, idx) => (
+            <div key={idx} className="grid gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <Input placeholder="https://example.com" value={s.url} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, url: e.target.value } : x))} />
+                <Input placeholder="Title (optional)" value={s.title || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))} />
+              </div>
+              <div className="flex gap-2">
+                <Input className="flex-1" placeholder="Description (optional)" value={s.description || ""} onChange={(e) => setSources((prev) => prev.map((x, i) => i === idx ? { ...x, description: e.target.value } : x))} />
+                <Button type="button" variant="outline" onClick={() => setSources((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+              </div>
+            </div>
+          ))}
+          <div>
+            <Button type="button" variant="outline" onClick={() => setSources((prev) => [...prev, { url: "" }])}>Add Source</Button>
+          </div>
+        </div>
       </div>
     </ModalScaffold>
   )
