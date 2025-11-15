@@ -14,7 +14,6 @@ import { SortableContext, useSortable, arrayMove, verticalListSortingStrategy } 
 import { CSS } from "@dnd-kit/utilities"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
-import { Label } from "~/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import IconGripVertical from "~icons/tabler/grip-vertical"
 import IconPlus from "~icons/tabler/plus"
@@ -51,13 +50,17 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
   const sortableId = React.useId()
 
   function addRow() {
+    const prev = document.activeElement as HTMLElement | null
     onChange([...value, { heading: "", level: 2 }])
+    if (prev) requestAnimationFrame(() => { if (prev.isConnected) prev.focus() })
   }
 
   function removeRow(index: number) {
+    const prev = document.activeElement as HTMLElement | null
     const next = value.slice()
     next.splice(index, 1)
     onChange(next)
+    if (prev) requestAnimationFrame(() => { if (prev.isConnected) prev.focus() })
   }
 
   function updateHeading(index: number, heading: string) {
@@ -75,6 +78,7 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
     if (!active || !over) return
+    const prev = document.activeElement as HTMLElement | null
     const activeId = String(active.id)
     const overId = String(over.id)
     if (activeId === overId) return
@@ -84,30 +88,25 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
     if (oldIndex < 0 || newIndex < 0) return
     const reordered = arrayMove(value, oldIndex, newIndex)
     onChange(reordered)
+    if (prev) requestAnimationFrame(() => prev.focus())
   }
 
   const ids = value.map((_, i) => `${i}`)
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <Label>Outline</Label>
-        <Button variant="outline" size="sm" onClick={addRow}>
-          <IconPlus />
-          Add Item
-        </Button>
-      </div>
+    <fieldset className="grid gap-3 border border-input rounded-md p-3">
+      <legend className="text-sm font-medium px-1">Outline</legend>
       <DndContext collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis, restrictToParentElement]} sensors={sensors} onDragEnd={handleDragEnd} id={sortableId}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-2">
             {value.length === 0 && <div className="text-muted-foreground text-sm">No outline items</div>}
             {value.map((item, index) => (
               <DraggableRow key={`${index}`} id={`${index}`}>
-                <div className="grid grid-cols-[auto,1fr,auto,auto] items-center gap-2">
+                <div className="flex items-center gap-3 rounded-md border border-input bg-muted/20 py-3 px-3">
                   <DragHandle id={`${index}`} />
-                  <Input value={item.heading} onChange={(e) => updateHeading(index, e.target.value)} placeholder="Heading" />
+                  <Input className="h-9 flex-1 min-w-0" value={item.heading} onChange={(e) => updateHeading(index, e.target.value)} placeholder="Heading" />
                   <Select value={String(item.level)} onValueChange={(v) => updateLevel(index, Number(v))}>
-                    <SelectTrigger className="w-24">
+                    <SelectTrigger className="w-28 shrink-0 h-9">
                       <SelectValue placeholder="Level" />
                     </SelectTrigger>
                     <SelectContent>
@@ -118,9 +117,9 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-transparent" onClick={() => removeRow(index)}>
+                  <Button variant="outline" className="shrink-0 h-9" onClick={() => removeRow(index)}>
                     <IconTrash />
-                    <span className="sr-only">Remove</span>
+                    Remove
                   </Button>
                 </div>
               </DraggableRow>
@@ -128,6 +127,12 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
           </div>
         </SortableContext>
       </DndContext>
-    </div>
+      <div className="flex justify-end">
+        <Button variant="outline" size="sm" onClick={addRow}>
+          <IconPlus />
+          Add Item
+        </Button>
+      </div>
+    </fieldset>
   )
 }
