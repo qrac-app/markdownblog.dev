@@ -10,6 +10,7 @@ import MultipleSelector from "~/components/multiple-selector"
 import { Button } from "~/components/ui/button"
 import ScrollTextarea from "~/components/forms/scrollTextarea"
 import SourcesEditor from "~/components/forms/sourcesEditor"
+import { Checkbox } from "~/components/ui/checkbox"
 
 export type ProjectOption = { id: string; name: string }
 export type AddBlogPayload = {
@@ -41,6 +42,7 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
   const [keywords, setKeywords] = React.useState<string[]>([])
   const [guidelines, setGuidelines] = React.useState<Array<{ guidelineType: string; content: string }>>([])
   const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
+  const [showAdvanced, setShowAdvanced] = React.useState(false)
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const isEdit = !!existingBlog
   const resetForm = () => {
@@ -119,6 +121,8 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
       description={isEdit ? "Update blog details." : "Create a new blog under a project."}
       onSubmit={handleSubmit}
       submitLabel={isEdit ? "Update Blog" : "Create Blog"}
+      contentClassName={`w-full max-w-full ${showAdvanced ? 'sm:max-w-[700px] lg:max-w-[980px]' : 'sm:max-w-[350px] lg:max-w-[490px]'} overflow-hidden`}
+      footerStart={<label className="flex items-center gap-2 text-sm"><Checkbox checked={showAdvanced} onCheckedChange={(v) => setShowAdvanced(Boolean(v))} />Advanced Settings</label>}
       submitDisabled={
         !name.trim() ||
         !parentProjectId ||
@@ -127,73 +131,71 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
         (!!url.trim() && (!optionalUrlInputSchema.safeParse(url.trim()).success || !normalizeHttpUrl(url.trim())))
       }
     >
-      <div className="grid gap-2">
-        <Label htmlFor="blog-name">Name</Label>
-        <Input
-          id="blog-name"
-          placeholder="Knowledge Base"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
-      </div>
-      {duplicate ? (
-        <div className="text-destructive text-sm">A blog with this name already exists.</div>
-      ) : null}
-      <div className="grid gap-2">
-        <Label>Project</Label>
-        <Select value={parentProjectId} onValueChange={setParentProjectId} disabled={isEdit}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={projects.length ? "Select project" : "No elements found"} />
-          </SelectTrigger>
-          <SelectContent>
-            {projects.map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="blog-description">Description</Label>
-        <ScrollTextarea id="blog-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description" />
-      </div>
-      <div className="grid gap-2">
-        <Label>Keywords</Label>
-        <MultipleSelector
-          value={keywords.map((t) => ({ value: t, label: t }))}
-          creatable
-          hidePlaceholderWhenSelected
-          placeholder="Add keywords"
-          onChange={(opts) => setKeywords(opts.map((o) => o.value))}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="blog-url">Website URL</Label>
-        <Input id="blog-url" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
-        {!!url.trim() && !optionalUrlInputSchema.safeParse(url.trim()).success ? (
-          <div className="text-destructive text-sm">Invalid URL</div>
-        ) : null}
-      </div>
-      <div className="grid gap-3">
-        <Label>Guidelines</Label>
-        {guidelines.map((g, idx) => (
-          <div key={idx} className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <Input placeholder="Type (e.g., tone, formatting)" value={g.guidelineType} onChange={(e) => setGuidelines((prev) => prev.map((x, i) => i === idx ? { ...x, guidelineType: e.target.value } : x))} />
-            <div className="flex gap-2">
-              <Input className="flex-1" placeholder="Content" value={g.content} onChange={(e) => setGuidelines((prev) => prev.map((x, i) => i === idx ? { ...x, content: e.target.value } : x))} />
-              <Button type="button" variant="outline" onClick={() => setGuidelines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+      <div className={showAdvanced ? "grid grid-cols-1 lg:grid-cols-2 items-start gap-4 w-full" : "grid grid-cols-1 items-start gap-4 w-full"}>
+        <div className="flex flex-col items-start justify-start gap-3 w-full min-w-0">
+          <div className="grid gap-2 w-full min-w-0">
+            <Label htmlFor="blog-name">Name</Label>
+            <Input id="blog-name" placeholder="Knowledge Base" value={name} onChange={(e) => setName(e.target.value)} required />
+            {duplicate ? (<div className="text-destructive text-sm">A blog with this name already exists.</div>) : null}
+          </div>
+          <div className="grid gap-2 w-full min-w-0">
+            <Label>Project</Label>
+            <Select value={parentProjectId} onValueChange={setParentProjectId} disabled={isEdit}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={projects.length ? "Select project" : "No elements found"} />
+              </SelectTrigger>
+              <SelectContent>
+                {projects.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2 w-full min-w-0">
+            <Label htmlFor="blog-description">Description</Label>
+            <ScrollTextarea id="blog-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description" />
+          </div>
+        </div>
+        {showAdvanced ? (
+          <div className="grid gap-4 w-full min-w-0 self-start">
+            <div className="grid gap-2">
+              <Label>Keywords</Label>
+              <MultipleSelector
+                value={keywords.map((t) => ({ value: t, label: t }))}
+                creatable
+                hidePlaceholderWhenSelected
+                placeholder="Add keywords"
+                onChange={(opts) => setKeywords(opts.map((o) => o.value))}
+              />
+            </div>
+            <div className="grid gap-2 w-full min-w-0">
+              <Label htmlFor="blog-url">Website URL</Label>
+              <Input id="blog-url" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
+              {!!url.trim() && !optionalUrlInputSchema.safeParse(url.trim()).success ? (<div className="text-destructive text-sm">Invalid URL</div>) : null}
+            </div>
+            <div className="grid gap-3 w-full min-w-0">
+              <Label>Guidelines</Label>
+              {guidelines.map((g, idx) => (
+                <div key={idx} className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <Input placeholder="Type (e.g., tone, formatting)" value={g.guidelineType} onChange={(e) => setGuidelines((prev) => prev.map((x, i) => i === idx ? { ...x, guidelineType: e.target.value } : x))} />
+                  <div className="flex gap-2">
+                    <Input className="flex-1" placeholder="Content" value={g.content} onChange={(e) => setGuidelines((prev) => prev.map((x, i) => i === idx ? { ...x, content: e.target.value } : x))} />
+                    <Button type="button" variant="outline" onClick={() => setGuidelines((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
+                  </div>
+                </div>
+              ))}
+              <div>
+                <Button type="button" variant="outline" onClick={() => setGuidelines((prev) => [...prev, { guidelineType: "", content: "" }])}>Add Guideline</Button>
+              </div>
+            </div>
+            <div className="grid gap-3 w-full min-w-0">
+              <Label>Sources</Label>
+              <SourcesEditor entityType="blog" value={sources} onChange={setSources} />
             </div>
           </div>
-        ))}
-        <div>
-          <Button type="button" variant="outline" onClick={() => setGuidelines((prev) => [...prev, { guidelineType: "", content: "" }])}>Add Guideline</Button>
-        </div>
-      </div>
-      <div className="grid gap-3">
-        <Label>Sources</Label>
-        <SourcesEditor entityType="blog" value={sources} onChange={setSources} />
+        ) : null}
       </div>
     </ModalScaffold>
   )
