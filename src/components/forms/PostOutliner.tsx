@@ -84,8 +84,13 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
   }
 
   function updateLevel(index: number, level: number) {
+    const nextLevel = Math.max(2, level)
     const next = value.slice()
-    next[index] = { ...next[index], level: Math.max(2, level) }
+    next[index] = { ...next[index], level: nextLevel }
+    if (!isValidOutline(next)) {
+      toast.info("Invalid level: skipping hierarchy (H2-H6)")
+      return
+    }
     onChange(next)
   }
 
@@ -130,7 +135,11 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
                     </SelectTrigger>
                     <SelectContent>
                       {[2, 3, 4, 5, 6].map((lvl) => (
-                        <SelectItem key={lvl} value={String(lvl)}>
+                        <SelectItem
+                          key={lvl}
+                          value={String(lvl)}
+                          disabled={index === 0 ? lvl !== 2 : lvl > Math.min(6, Math.max(2, value[index - 1]?.level + 1))}
+                        >
                           H{lvl}
                         </SelectItem>
                       ))}
