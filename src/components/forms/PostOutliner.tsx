@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~
 import IconGripVertical from "~icons/tabler/grip-vertical"
 import IconPlus from "~icons/tabler/plus"
 import IconTrash from "~icons/tabler/trash"
+import { toast } from "sonner"
 
 export type OutlineItem = { heading: string; level: number }
 
@@ -48,6 +49,19 @@ function DraggableRow({ id, children }: { id: string; children: React.ReactNode 
 export default function PostOutliner({ value, onChange }: { value: OutlineItem[]; onChange: (next: OutlineItem[]) => void }) {
   const sensors = useSensors(useSensor(MouseSensor, {}), useSensor(TouchSensor, {}), useSensor(KeyboardSensor, {}))
   const sortableId = React.useId()
+
+  function isValidOutline(items: OutlineItem[]) {
+    if (items.length === 0) return true
+    const levels = items.map((i) => i.level)
+    if (levels[0] !== 2) return false
+    for (let i = 1; i < levels.length; i++) {
+      const prev = levels[i - 1]
+      const curr = levels[i]
+      if (curr < 2 || curr > 6) return false
+      if (curr > prev + 1) return false
+    }
+    return true
+  }
 
   function addRow() {
     const prev = document.activeElement as HTMLElement | null
@@ -87,6 +101,11 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
     const newIndex = ids.indexOf(overId)
     if (oldIndex < 0 || newIndex < 0) return
     const reordered = arrayMove(value, oldIndex, newIndex)
+    if (!isValidOutline(reordered)) {
+      toast.info("Invalid reorder: violates heading hierarchy (H2-H6)")
+      if (prev) requestAnimationFrame(() => prev.focus())
+      return
+    }
     onChange(reordered)
     if (prev) requestAnimationFrame(() => prev.focus())
   }
