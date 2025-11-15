@@ -60,7 +60,7 @@ export default defineSchema({
     .index("by_project", ["projectId"]) 
     .index("by_slug", ["slug"]),
 
-  // Blog Keywords (Many-to-Many normalized)
+  // Blog Keywords
   blogKeywords: defineTable({
     blogId: v.id("blogs"),
     keyword: v.string(),
@@ -98,9 +98,9 @@ export default defineSchema({
     ),
     createdAt: v.number(),
   })
-    .index("by_company", ["companyId"]) // by_company
-    .index("by_user", ["userId"]) // by_user
-    .index("by_company_and_user", ["companyId", "userId"]), // by_company_and_user
+    .index("by_company", ["companyId"])
+    .index("by_user", ["userId"])
+    .index("by_company_and_user", ["companyId", "userId"]),
 
   // Company-level default generation preferences for the prompt itself, not in the frontend!
   companyPreferences: defineTable({
@@ -155,8 +155,8 @@ export default defineSchema({
     order: v.number(),
     createdAt: v.number(),
   })
-    .index("by_entityType_and_entityId", ["entityType", "entityId"]) // by_entityType_and_entityId
-    .index("by_entityType_and_entityId_and_order", ["entityType", "entityId", "order"]) // by_entityType_and_entityId_and_order
+    .index("by_entityType_and_entityId", ["entityType", "entityId"])
+    .index("by_entityType_and_entityId_and_order", ["entityType", "entityId", "order"])
     .searchIndex("search_title", { searchField: "title", filterFields: ["entityType", "entityId"] })
     .searchIndex("search_description", { searchField: "description", filterFields: ["entityType", "entityId"] }),
 
@@ -240,12 +240,12 @@ export default defineSchema({
     .index("by_generation_status", ["generationStatus"])
     .index("by_slug", ["slug"])
     .index("by_blog_and_slug", ["blogId", "slug"])
-    .index("by_publication_status", ["publicationStatus"]) // by_publication_status
-    .index("by_blog_and_created", ["blogId", "createdAt"]) // by_blog_and_created
+    .index("by_publication_status", ["publicationStatus"])
+    .index("by_blog_and_created", ["blogId", "createdAt"])
     .searchIndex("search_title", { searchField: "title", filterFields: ["blogId", "userId", "generationStatus", "publicationStatus"] })
     .searchIndex("search_content", { searchField: "markdownContent", filterFields: ["blogId", "userId", "generationStatus", "publicationStatus"] }),
 
-  // Post Keywords (Many-to-Many normalized)
+  // Post Keywords
   postKeywords: defineTable({
     postId: v.id("blogPosts"),
     keyword: v.string(),
@@ -285,8 +285,8 @@ export default defineSchema({
     fileSize: v.number(), // bytes
     createdAt: v.number(),
   })
-    .index("by_entityType_and_entityId", ["entityType", "entityId"]) // by_entityType_and_entityId
-    .index("by_storage", ["storageId"]), // by_storage
+    .index("by_entityType_and_entityId", ["entityType", "entityId"])
+    .index("by_storage", ["storageId"]),
 
   // Post Attachments (Output images, assets generated/used in the post)
   postAttachments: defineTable({
@@ -303,7 +303,7 @@ export default defineSchema({
     .index("by_post", ["postId"])
     .index("by_storage", ["storageId"]),
 
-  // Post Components (Chart, Video, etc. data)
+  // Post Components (Interactive Statistics, etc. data)
   postComponents: defineTable({
     postId: v.id("blogPosts"),
     componentType: v.string(), // "chart", "video", "embed", "interactive"
@@ -385,8 +385,8 @@ export default defineSchema({
     metadata: v.optional(v.string()),
     createdAt: v.number(),
   })
-    .index("by_post", ["postId"]) // by_post
-    .index("by_status", ["status"]), // by_status
+    .index("by_post", ["postId"])
+    .index("by_status", ["status"]),
 
   // Per-user preferences for any entity (favorites + order for reordering)
   entityPreferences: defineTable({
@@ -408,9 +408,9 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
   })
-    .index("by_user", ["userId"]) // by_user
-    .index("by_user_and_entityType_and_entityId", ["userId", "entityType", "entityId"]) // by_user_and_entityType_and_entityId
-    .index("by_entityType_and_entityId", ["entityType", "entityId"]) // by_entityType_and_entityId
-    .index("by_user_and_order", ["userId", "order"]) // by_user_and_order
-    .index("by_user_and_favorite", ["userId", "favorite"]), // by_user_and_favorite
+    .index("by_user", ["userId"])
+    .index("by_user_and_entityType_and_entityId", ["userId", "entityType", "entityId"])
+    .index("by_entityType_and_entityId", ["entityType", "entityId"])
+    .index("by_user_and_order", ["userId", "order"])
+    .index("by_user_and_favorite", ["userId", "favorite"]),
 });
