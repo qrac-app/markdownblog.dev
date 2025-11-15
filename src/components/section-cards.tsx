@@ -121,7 +121,7 @@ export function SectionCards({ stats }: StatsProps) {
           await setBlogKeywords({ blogId, keywords })
         }
         if (guidelines && guidelines.length) {
-          const items = guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, order: idx + 1 }))
+          const items = guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
           await setBlogGuidelines({ blogId, items })
         }
         if (sources && sources.length) {
@@ -262,13 +262,13 @@ export function SectionCards({ stats }: StatsProps) {
         <AddCompanyModal
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
-        existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
-        onCreate={async ({ name, description, website }) => {
-          if (await createNewItem("company", { name, description, website })) {
-            setNewModalOpen(false)
-          }
-        }}
-      />
+          existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
+          onCreate={async (payload) => {
+            if (await createNewItem("company", payload)) {
+              setNewModalOpen(false)
+            }
+          }}
+        />
       )}
       {newType === "project" && (
         <AddProjectModal
@@ -276,8 +276,8 @@ export function SectionCards({ stats }: StatsProps) {
           onOpenChange={setNewModalOpen}
           companies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
           existingProjects={projectsQuery.map((p) => ({ id: p._id, title: p.title, companyId: p.companyId }))}
-          onCreate={async ({ name, parentCompanyId, description, url }) => {
-            if (await createNewItem("project", { name, parentCompanyId, description, url })) {
+          onCreate={async (payload) => {
+            if (await createNewItem("project", payload)) {
               setNewModalOpen(false)
             }
           }}
@@ -289,8 +289,8 @@ export function SectionCards({ stats }: StatsProps) {
           onOpenChange={setNewModalOpen}
           projects={projectsQuery.map((p) => ({ id: p._id, name: p.title }))}
           existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title, projectId: b.projectId }))}
-          onCreate={async ({ name, parentProjectId, description }) => {
-            if (await createNewItem("blog", { name, parentProjectId, description })) {
+          onCreate={async (payload) => {
+            if (await createNewItem("blog", payload)) {
               setNewModalOpen(false)
             }
           }}

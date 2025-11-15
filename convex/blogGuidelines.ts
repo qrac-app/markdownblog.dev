@@ -15,6 +15,7 @@ export const set = mutation({
           v.literal("tone")
         ),
         content: v.optional(v.string()),
+        selectedOptions: v.optional(v.array(v.string())),
         order: v.number(),
       })
     ),
@@ -46,6 +47,7 @@ export const set = mutation({
         blogId: args.blogId,
         guidelineType: item.guidelineType,
         content: item.content,
+        selectedOptions: item.selectedOptions,
         order: item.order,
         createdAt: now,
         updatedAt: now,
