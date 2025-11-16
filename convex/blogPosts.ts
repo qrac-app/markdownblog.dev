@@ -759,10 +759,25 @@ export const migrateVoicePovCreativity = internalMutation({
       const toneMap: Record<string, string> = { professional: "authoritative", casual: "conversational", technical: "technical" };
       const povMap: Record<string, string> = { "first-person": "first-person-plural", "third-person": "third-person" };
       const creativityMap: Record<string, number> = { low: 0.3, medium: 1.0, high: 1.7 };
+      const allowedTones = ["authoritative","conversational","educational","technical","analytical","inspirational","empathetic"];
+      const allowedPovs = ["second-person","first-person-plural","third-person"];
       const patch: Partial<Doc<"blogPosts">> = {};
-      if (typeof p.toneOfVoice === "string" && toneMap[p.toneOfVoice]) patch.toneOfVoice = toneMap[p.toneOfVoice] as any;
-      if (typeof p.pointOfView === "string" && povMap[p.pointOfView]) patch.pointOfView = povMap[p.pointOfView] as any;
-      if (typeof p.creativity === "string" && creativityMap[p.creativity]) patch.creativity = creativityMap[p.creativity] as any;
+
+      const normalizedTone = typeof p.toneOfVoice === "string"
+        ? (toneMap[p.toneOfVoice] ?? (allowedTones.includes(p.toneOfVoice) ? p.toneOfVoice : "conversational"))
+        : "conversational";
+      if (p.toneOfVoice !== normalizedTone) patch.toneOfVoice = normalizedTone as any;
+
+      const normalizedPov = typeof p.pointOfView === "string"
+        ? (povMap[p.pointOfView] ?? (allowedPovs.includes(p.pointOfView) ? p.pointOfView : "third-person"))
+        : "third-person";
+      if (p.pointOfView !== normalizedPov) patch.pointOfView = normalizedPov as any;
+
+      const normalizedCreativity = typeof p.creativity === "string"
+        ? (creativityMap[p.creativity] ?? 1.0)
+        : (typeof p.creativity === "number" ? p.creativity : 1.0);
+      if (p.creativity !== normalizedCreativity) patch.creativity = normalizedCreativity as any;
+
       if (Object.keys(patch).length) {
         patch.updatedAt = Date.now();
         await ctx.db.patch(p._id, patch);
