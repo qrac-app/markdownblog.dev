@@ -13,6 +13,9 @@ import ScrollTextarea from "~/components/forms/scrollTextarea"
 import IncludeOptionsEditor from "~/components/forms/includeOptionsEditor"
 import { Slider } from "~/components/ui/slider"
 import LengthSelect from "~/components/forms/lengthSelect"
+import { useQuery } from "convex/react"
+import { api } from "convex/_generated/api"
+import type { Id } from "convex/_generated/dataModel"
 
 export type AddCompanyPayload = {
   name: string
@@ -63,6 +66,8 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
   const [creativity, setCreativity] = React.useState<number>(1.0)
   const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
   const isEdit = !!existingCompany
+  const existingPrefsQuery = useQuery(isEdit && existingCompany ? api.companyPreferences.get : api.companyPreferences.get, isEdit && existingCompany ? { companyId: existingCompany.id as Id<"companies"> } : "skip")
+  const existingSourcesQuery = useQuery(isEdit && existingCompany ? api.sources.listByEntity : api.sources.listByEntity, isEdit && existingCompany ? { entityType: "company", entityId: existingCompany.id as Id<"companies"> } : "skip")
   const resetForm = () => {
     setName("")
     setDescription("")
@@ -86,6 +91,24 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
     if (!n) return false
     return existingCompanies.some((c) => c.name.trim().toLowerCase() === n && (!existingCompany || c.id !== existingCompany.id))
   }, [name, existingCompanies, existingCompany])
+
+  React.useEffect(() => {
+    if (!isEdit || !existingPrefsQuery) return
+    setLanguage(existingPrefsQuery.language || "")
+    setDefaultLength(existingPrefsQuery.length ?? defaultLength)
+    setToneOfVoice(existingPrefsQuery.toneOfVoice || "")
+    setPointOfView(existingPrefsQuery.pointOfView || "")
+    setCreativity(existingPrefsQuery.creativity ?? creativity)
+    setIncludeTables(Boolean(existingPrefsQuery.includeTables))
+    setIncludeBulletPoints(Boolean(existingPrefsQuery.includeBulletPoints ?? includeBulletPoints))
+    setIncludeQuotes(Boolean(existingPrefsQuery.includeQuotes))
+    setDontUseEmDashes(Boolean(existingPrefsQuery.dontUseEmDashes ?? dontUseEmDashes))
+    setInlineSources(Boolean(existingPrefsQuery.inlineSources))
+  }, [isEdit, existingPrefsQuery])
+  React.useEffect(() => {
+    if (!isEdit || !existingSourcesQuery) return
+    setSources(existingSourcesQuery.map((s) => ({ url: s.url, title: s.title, description: s.description })))
+  }, [isEdit, existingSourcesQuery])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()

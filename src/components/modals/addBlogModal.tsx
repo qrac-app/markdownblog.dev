@@ -49,6 +49,8 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const isEdit = !!existingBlog
   const existingKeywordsQuery = useQuery(isEdit && existingBlog ? api.blogKeywords.list : api.blogKeywords.list, isEdit && existingBlog ? { blogId: existingBlog.id as Id<"blogs"> } : "skip")
+  const existingGuidelinesQuery = useQuery(isEdit && existingBlog ? api.blogGuidelines.list : api.blogGuidelines.list, isEdit && existingBlog ? { blogId: existingBlog.id as Id<"blogs"> } : "skip")
+  const existingSourcesQuery = useQuery(isEdit && existingBlog ? api.sources.listByEntity : api.sources.listByEntity, isEdit && existingBlog ? { entityType: "blog", entityId: existingBlog.id as Id<"blogs"> } : "skip")
   const resetForm = () => {
     setName("")
     setParentProjectId("")
@@ -68,6 +70,14 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
     if (!isEdit || !existingKeywordsQuery) return
     setKeywords(existingKeywordsQuery)
   }, [isEdit, existingKeywordsQuery])
+  React.useEffect(() => {
+    if (!isEdit || !existingGuidelinesQuery) return
+    setGuidelines(existingGuidelinesQuery)
+  }, [isEdit, existingGuidelinesQuery])
+  React.useEffect(() => {
+    if (!isEdit || !existingSourcesQuery) return
+    setSources(existingSourcesQuery.map((s) => ({ url: s.url, title: s.title, description: s.description })))
+  }, [isEdit, existingSourcesQuery])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n || !parentProjectId) return false

@@ -10,6 +10,9 @@ import MultipleSelector from "~/components/multiple-selector"
 import ScrollTextarea from "~/components/forms/scrollTextarea"
 import SourcesEditor from "~/components/forms/sourcesEditor"
 import { Checkbox } from "~/components/ui/checkbox"
+import { useQuery } from "convex/react"
+import { api } from "convex/_generated/api"
+import type { Id } from "convex/_generated/dataModel"
 
 export type CompanyOption = { id: string; name: string }
 export type AddProjectPayload = {
@@ -42,6 +45,8 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
   const [showAdvanced, setShowAdvanced] = React.useState(false)
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const isEdit = !!existingProject
+  const existingKeywordsQuery = useQuery(isEdit && existingProject ? api.projectKeywords.list : api.projectKeywords.list, isEdit && existingProject ? { projectId: existingProject.id as Id<"projects"> } : "skip")
+  const existingSourcesQuery = useQuery(isEdit && existingProject ? api.sources.listByEntity : api.sources.listByEntity, isEdit && existingProject ? { entityType: "project", entityId: existingProject.id as Id<"projects"> } : "skip")
   const resetForm = () => {
     setName("")
     setParentCompanyId("")
@@ -66,6 +71,15 @@ export function AddProjectModal({ open, onOpenChange, companies, onCreate, exist
         (!existingProject || p.id !== existingProject.id)
     )
   }, [name, parentCompanyId, existingProjects, existingProject])
+
+  React.useEffect(() => {
+    if (!isEdit || !existingKeywordsQuery) return
+    setKeywords(existingKeywordsQuery)
+  }, [isEdit, existingKeywordsQuery])
+  React.useEffect(() => {
+    if (!isEdit || !existingSourcesQuery) return
+    setSources(existingSourcesQuery.map((s) => ({ url: s.url, title: s.title, description: s.description })))
+  }, [isEdit, existingSourcesQuery])
 
   React.useEffect(() => {
     if (!open || isEdit) return

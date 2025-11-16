@@ -139,11 +139,16 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
     setInlineSources((p as any).inlineSources ?? false)
   }, resetForm)
   const outlineQuery = useQuery(api.postOutlineItems.list, existingPost ? { postId: existingPost.id as Id<"blogPosts"> } : "skip")
+  const existingPostSourcesQuery = useQuery(api.sources.listByEntity, existingPost ? { entityType: "post", entityId: existingPost.id as Id<"blogPosts"> } : "skip")
   React.useEffect(() => {
     if (!outlineQuery) return
     const next = outlineQuery.map((o) => ({ heading: o.heading, level: o.level }))
     setOutlineItems(next)
   }, [outlineQuery])
+  React.useEffect(() => {
+    if (!isEdit || !existingPostSourcesQuery) return
+    setSources(existingPostSourcesQuery.map((s) => ({ url: s.url, title: s.title, description: s.description })))
+  }, [isEdit, existingPostSourcesQuery])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n || !parentBlogId) return false
