@@ -9,7 +9,6 @@
  */
 
 import type * as access from "../access.js";
-import type * as apiKeys from "../apiKeys.js";
 import type * as auth from "../auth.js";
 import type * as authAudit from "../authAudit.js";
 import type * as autumn from "../autumn.js";
@@ -29,7 +28,6 @@ import type * as http from "../http.js";
 import type * as inputDocuments from "../inputDocuments.js";
 import type * as lib_accessControl from "../lib/accessControl.js";
 import type * as lib_cascade from "../lib/cascade.js";
-import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_error from "../lib/error.js";
 import type * as postOutlineItems from "../postOutlineItems.js";
 import type * as preferences from "../preferences.js";
@@ -58,7 +56,6 @@ import type {
  */
 declare const fullApi: ApiFromModules<{
   access: typeof access;
-  apiKeys: typeof apiKeys;
   auth: typeof auth;
   authAudit: typeof authAudit;
   autumn: typeof autumn;
@@ -78,7 +75,6 @@ declare const fullApi: ApiFromModules<{
   inputDocuments: typeof inputDocuments;
   "lib/accessControl": typeof lib_accessControl;
   "lib/cascade": typeof lib_cascade;
-  "lib/crypto": typeof lib_crypto;
   "lib/error": typeof lib_error;
   postOutlineItems: typeof postOutlineItems;
   preferences: typeof preferences;

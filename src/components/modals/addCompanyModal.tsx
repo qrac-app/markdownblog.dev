@@ -59,7 +59,7 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
   const [includeQuotes, setIncludeQuotes] = React.useState<boolean>(false)
   const [dontUseEmDashes, setDontUseEmDashes] = React.useState<boolean>(true)
   const [inlineSources, setInlineSources] = React.useState<boolean>(false)
-  const [defaultLength, setDefaultLength] = React.useState<number>(0)
+  const [defaultLength, setDefaultLength] = React.useState<number>(1000)
   const [creativity, setCreativity] = React.useState<number>(1.0)
   const [sources, setSources] = React.useState<Array<{ url: string; title?: string; description?: string }>>([])
   const isEdit = !!existingCompany
@@ -164,7 +164,7 @@ export function AddCompanyModal({ open, onOpenChange, onCreate, existingCompanie
               <Label>Preferences</Label>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 w-full min-w-0">
                 <div className="grid gap-2">
-                  <LengthSelect value={defaultLength || 0} onChange={setDefaultLength} label="Default Length" />
+                  <LengthSelect value={defaultLength} onChange={setDefaultLength} label="Default Length" />
                   <Label>Default Point of View</Label>
                   <PovSelect value={(pointOfView || "second-person") as any} onChange={(v) => setPointOfView(v)} />
                 </div>
