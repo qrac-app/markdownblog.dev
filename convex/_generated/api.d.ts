@@ -26,6 +26,7 @@ import type * as generation from "../generation.js";
 import type * as generationJobs from "../generationJobs.js";
 import type * as http from "../http.js";
 import type * as inputDocuments from "../inputDocuments.js";
+import type * as lib_accessControl from "../lib/accessControl.js";
 import type * as lib_cascade from "../lib/cascade.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_error from "../lib/error.js";
@@ -73,6 +74,7 @@ declare const fullApi: ApiFromModules<{
   generationJobs: typeof generationJobs;
   http: typeof http;
   inputDocuments: typeof inputDocuments;
+  "lib/accessControl": typeof lib_accessControl;
   "lib/cascade": typeof lib_cascade;
   "lib/crypto": typeof lib_crypto;
   "lib/error": typeof lib_error;
