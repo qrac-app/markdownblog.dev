@@ -49,6 +49,7 @@ export function SectionCards({ stats }: StatsProps) {
   const setBlogKeywords = useMutation(api.blogKeywords.set)
   const setBlogGuidelines = useMutation(api.blogGuidelines.set)
   const createSource = useMutation(api.sources.create)
+  const setBlogSources = useMutation(api.sources.setBlogSources)
   const navigate = useNavigate({ from: "/dashboard" })
   const { location } = useRouterState()
 
@@ -136,11 +137,7 @@ export function SectionCards({ stats }: StatsProps) {
           await setBlogGuidelines({ blogId, items })
         }
         if (sources && sources.length) {
-          for (const s of sources) {
-            const urlStr = s.url?.trim()
-            if (!urlStr) continue
-            await createSource({ entityType: "blog", entityId: blogId, url: urlStr, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
-          }
+          await setBlogSources({ blogId, urls: sources })
         }
         navigate({
           to: location.pathname,

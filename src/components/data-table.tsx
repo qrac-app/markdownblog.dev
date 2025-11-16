@@ -837,15 +837,11 @@ export function DataTable({
           await setBlogKeywords({ blogId: blogId, keywords })
         }
         if (guidelines && guidelines.length) {
-          const items = guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, order: idx + 1 }))
+          const items = guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
           await setBlogGuidelines({ blogId: blogId, items })
         }
         if (sources && sources.length) {
-          for (const s of sources) {
-            const urlStr = s.url?.trim()
-            if (!urlStr) continue
-            await createSource({ entityType: "blog", entityId: blogId, url: urlStr, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
-          }
+          await setBlogSources({ blogId: blogId, urls: sources })
         }
         navigate({
           to: location.pathname,
