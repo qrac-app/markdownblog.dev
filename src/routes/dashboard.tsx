@@ -1,4 +1,17 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router"
+import { useQuery } from "convex/react"
+import { api } from "convex/_generated/api"
+import { useRouter } from "~/hooks/use-router"
+
+function DashboardGuard() {
+  const needs = useQuery(api.onboarding.needsOnboarding, {})
+  const router = useRouter()
+  if (needs) {
+    router.replace("/onboarding")
+    return null
+  }
+  return <Outlet />
+}
 
 export const Route = createFileRoute("/dashboard")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -21,5 +34,5 @@ export const Route = createFileRoute("/dashboard")({
           : undefined,
     }
   },
-  component: () => <Outlet />,
+  component: DashboardGuard,
 })
