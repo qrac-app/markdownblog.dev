@@ -14,19 +14,6 @@ export default defineSchema({
   })
     .index("by_user", ["userId"]),
 
-  // API Keys for REST API Access (replace with https://better-auth.vercel.app/docs/plugins/api-key)
-  apiKeys: defineTable({
-    userId: v.string(),
-    keyHash: v.string(), // Hashed version of the API key for security
-    name: v.string(), // User-friendly name for the key
-    lastUsedAt: v.optional(v.number()),
-    expiresAt: v.optional(v.number()),
-    createdAt: v.number(),
-    updatedAt: v.number(),
-  })
-    .index("by_user", ["userId"])
-    .index("by_keyHash", ["keyHash"]),
-
   // Project (Website/Brand) Management
   projects: defineTable({
     userId: v.string(),

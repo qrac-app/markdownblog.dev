@@ -5,6 +5,7 @@ import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { betterAuth } from "better-auth";
 import { passkey } from "better-auth/plugins/passkey"
+import { apiKey } from "better-auth/plugins"
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
@@ -81,6 +82,22 @@ export const createAuth = (
     plugins: [
       convex(),
       passkey(),
+      apiKey({
+        apiKeyHeaders: ["x-api-key"],
+        defaultKeyLength: 64,
+        enableMetadata: true,
+        rateLimit: {
+          enabled: true,
+          timeWindow: 1000 * 60 * 60 * 24,
+          maxRequests: 10,
+        },
+        permissions: {
+          defaultPermissions: {
+            posts: ["read"],
+          },
+        },
+        enableSessionForAPIKeys: false,
+      }),
     ],
   });
 };
