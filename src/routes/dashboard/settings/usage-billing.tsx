@@ -56,8 +56,8 @@ function Page() {
                     <TableHead>Date</TableHead>
                     <TableHead>Operation</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Credits</TableHead>
-                    <TableHead>Tokens</TableHead>
+                    <TableHead>Credits Used</TableHead>
+                    <TableHead>Total Tokens Used</TableHead>
                     <TableHead>Model</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -70,9 +70,9 @@ function Page() {
                     rows.map((r) => (
                       <TableRow key={String(r._id)}>
                         <TableCell>{formatDate(r.createdAt)}</TableCell>
-                        <TableCell>{r.operationType}</TableCell>
+                        <TableCell>{r.operationType.replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase())}</TableCell>
                         <TableCell>{r.status}</TableCell>
-                        <TableCell>{r.creditsUsed}</TableCell>
+                        <TableCell>{r.creditsUsed === 0 ? "-" : r.creditsUsed}</TableCell>
                         <TableCell>{r.tokensUsed ?? "-"}</TableCell>
                         <TableCell>{r.modelName ?? "-"}</TableCell>
                       </TableRow>
