@@ -15,6 +15,7 @@ import { AddCompanyModal } from "~/components/modals/addCompanyModal"
 import { AddProjectModal } from "~/components/modals/addProjectModal"
 import { AddBlogModal } from "~/components/modals/addBlogModal"
 import { AddPostModal } from "~/components/modals/addPostModal"
+import { EditPostTabbedModal } from "~/components/modals/editPostTabbedModal"
 import { ConfirmDialog } from "./confirmDialog"
 import { toast } from "sonner"
 
@@ -201,14 +202,14 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
   const setPostKeywords = useMutation(api.blogPosts.setKeywords)
   const updateBlog = useMutation(api.blogs.update)
   const { selectPost, selectBlog, clearSelection, search } = useEditorSelection()
-  const { blogs, posts, projects } = useEditorData()
+  const { blogs, projects } = useEditorData()
 
   const [addPostOpen, setAddPostOpen] = useState(false)
   const [editBlogOpen, setEditBlogOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
   const existingBlogs = blogs.map((b) => ({ id: b._id, title: b.title, projectId: b.projectId }))
-  const existingPosts = posts.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))
+  
   const parentProject = projects.find((p) => p._id === blog.projectId)
 
   return (
@@ -234,7 +235,6 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
         onOpenChange={setAddPostOpen}
         blogs={[{ id: blog._id, name: blog.title }]}
         defaultParentBlogId={blog._id}
-        existingPosts={existingPosts}
         onCreate={async (payload) => {
           const id = await createPost({
             blogId: blog._id,
@@ -301,12 +301,10 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
 export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
   const removePost = useMutation(api.blogPosts.remove)
   const updatePost = useMutation(api.blogPosts.update)
-  const { blogs, posts, projects } = useEditorData()
+  const { blogs, projects } = useEditorData()
   const { selectPost, clearPostSelection, search } = useEditorSelection()
   const [editPostOpen, setEditPostOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
-
-  const existingPosts = posts.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))
   const blogTitle = blogs.find((b) => b._id === post.blogId)?.title || ""
   const setPostKeywords = useMutation(api.blogPosts.setKeywords)
 
@@ -332,15 +330,14 @@ export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
         <TrashIcon className="size-4" />
       </ActionButton>
 
-      <AddPostModal
+      <EditPostTabbedModal
         open={editPostOpen}
         onOpenChange={setEditPostOpen}
         blogs={[{ id: post.blogId, name: blogTitle }]}
-        existingPosts={existingPosts}
         existingPost={{
-          id: post._id,
+          id: String(post._id),
           title: post.title,
-          blogId: post.blogId,
+          blogId: String(post.blogId),
           topicDescription: post.topicDescription,
           lengthInWords: post.lengthInWords,
           toneOfVoice: post.toneOfVoice,
@@ -348,7 +345,6 @@ export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
           language: post.language,
           creativity: post.creativity,
         }}
-        onCreate={async () => ""}
         onUpdate={async (_id, payload) => {
           await updatePost({
             id: post._id,

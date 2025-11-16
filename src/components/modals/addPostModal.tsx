@@ -12,6 +12,7 @@ import languageCodes from "~/lib/data/language-codes.json"
 import MultipleSelector from "~/components/multiple-selector"
 import { Slider } from "~/components/ui/slider"
 import Stepper, { Step } from "~/components/Stepper"
+import { ConfirmDialog } from "../dashboard/editor/confirmDialog"
 import PostGenerationProgress from "~/components/posts/PostGenerationProgress"
 import { useQuery, useAction, useMutation } from "convex/react"
 import { api } from "../../../convex/_generated/api"
@@ -56,9 +57,10 @@ type AddPostModalProps = {
   }
   onUpdate?: (id: string, payload: AddPostPayload) => void
   defaultParentBlogId?: string
+  regenerateAfterUpdate?: boolean
 }
 
-export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPosts = [], existingPost, onUpdate, defaultParentBlogId }: AddPostModalProps) {
+export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPosts = [], existingPost, onUpdate, defaultParentBlogId, regenerateAfterUpdate }: AddPostModalProps) {
   const [name, setName] = React.useState("")
   const [parentBlogId, setParentBlogId] = React.useState<string>("")
   const [topicDescription, setTopicDescription] = React.useState("")
@@ -81,6 +83,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const [createdPostId, setCreatedPostId] = React.useState<string | null>(null)
   const [showAdvanced, setShowAdvanced] = React.useState(false)
   const triggerGeneration = useAction(api.generation.generatePostDraft)
+  const updateContentMutation = useMutation(api.blogPosts.updateContent)
   const updateSettings = useMutation(api.blogPosts.updateSettings)
   const createSource = useMutation(api.sources.create)
   const setOutline = useMutation(api.postOutlineItems.setAll)
@@ -91,6 +94,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const isOneOf = <T extends readonly string[]>(val: string, options: T): val is T[number] =>
     (options as readonly string[]).includes(val)
   const isEdit = !!existingPost
+  const [confirmRegenerateOpen, setConfirmRegenerateOpen] = React.useState(false)
   const languageOptions = React.useMemo<ComboboxOption[]>(() => {
     return Object.entries(languageCodes).map(([code, name]) => ({ value: code, label: name }))
   }, [])
@@ -184,6 +188,10 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       tags,
     }
     if (isEdit && existingPost && onUpdate) {
+      if (regenerateAfterUpdate) {
+        setConfirmRegenerateOpen(true)
+        return
+      }
       await onUpdate(existingPost.id, payload)
       try {
         await setOutline({ postId: existingPost.id as Id<"blogPosts">, items: outlineItems })
@@ -249,6 +257,50 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       ) : null}
       submitDisabled={currentStep === 1 ? (!name.trim() || !parentBlogId || blogs.length === 0 || duplicate) : false}
     >
+      {isEdit && regenerateAfterUpdate ? (
+        <ConfirmRegenerateDialog
+          open={confirmRegenerateOpen}
+          onOpenChange={setConfirmRegenerateOpen}
+          onConfirm={async () => {
+            if (!existingPost || !onUpdate) return
+            const payload: AddPostPayload = {
+              name: name.trim(),
+              parentBlogId,
+              topicDescription: topicDescription.trim() || undefined,
+              lengthInWords,
+              toneOfVoice,
+              pointOfView,
+              language: formatLanguageCode(language),
+              creativity,
+              tags,
+            }
+            await onUpdate(existingPost.id, payload)
+            try {
+              await setOutline({ postId: existingPost.id as Id<"blogPosts">, items: outlineItems })
+            } catch {}
+            try {
+              await updateSettings({
+                id: existingPost.id as Id<"blogPosts">,
+                targetAudience: targetAudience.trim() || undefined,
+                importantNotes: importantNotes.trim() || undefined,
+                includeTables,
+                includeBulletPoints,
+                includeQuotes,
+                dontUseEmDashes,
+                inlineSources,
+              })
+            } catch {}
+            try {
+              await updateContentMutation({ id: existingPost.id as Id<"blogPosts">, htmlContent: "", markdownContent: "" })
+            } catch {}
+            setCreatedPostId(String(existingPost.id))
+            setCurrentStep(2)
+            try {
+              await triggerGeneration({ postId: existingPost.id as Id<"blogPosts"> })
+            } catch {}
+          }}
+        />
+      ) : null}
       <Stepper initialStep={currentStep} footerClassName="hidden" disableStepIndicators key={`step-${currentStep}`}>
         <Step>
           <div className={showAdvanced ? "grid grid-cols-1 lg:grid-cols-2 items-start gap-4 w-full" : "grid grid-cols-1 items-start gap-4 w-full"}>
@@ -391,5 +443,18 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         </Step>
       </Stepper>
     </ModalScaffold>
+  )
+}
+
+function ConfirmRegenerateDialog({ open, onOpenChange, onConfirm }: { open: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => Promise<void> | void }) {
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Regenerate Post"
+      description="Regenerating overwrites generated HTML & Markdown and overwrites existing AI output. Continue?"
+      confirmLabel="Regenerate"
+      onConfirm={onConfirm}
+    />
   )
 }
