@@ -60,22 +60,20 @@ export const set = mutation({
       throw new HttpError("Invalid creativity: must be between 0.0 and 2.0", 400);
     }
 
-    const payload: Partial<Doc<"companyPreferences">> = {
-      language: args.language,
-      length: args.length,
-      toneOfVoice: args.toneOfVoice,
-      pointOfView: args.pointOfView,
-      creativity: args.creativity,
-      includeTables: args.includeTables,
-      includeBulletPoints: args.includeBulletPoints,
-      includeQuotes: args.includeQuotes,
-      dontUseEmDashes: args.dontUseEmDashes,
-      inlineSources: args.inlineSources,
-      updatedAt: now,
-    };
+    const payload: Partial<Doc<"companyPreferences">> = { updatedAt: now };
+    if (args.language !== undefined) payload.language = args.language;
+    if (args.length !== undefined) payload.length = args.length;
+    if (args.toneOfVoice !== undefined) payload.toneOfVoice = args.toneOfVoice;
+    if (args.pointOfView !== undefined) payload.pointOfView = args.pointOfView;
+    if (args.creativity !== undefined) payload.creativity = args.creativity;
+    if (args.includeTables !== undefined) payload.includeTables = args.includeTables;
+    if (args.includeBulletPoints !== undefined) payload.includeBulletPoints = args.includeBulletPoints;
+    if (args.includeQuotes !== undefined) payload.includeQuotes = args.includeQuotes;
+    if (args.dontUseEmDashes !== undefined) payload.dontUseEmDashes = args.dontUseEmDashes;
+    if (args.inlineSources !== undefined) payload.inlineSources = args.inlineSources;
 
     if (existing) {
-      await ctx.db.patch(existing._id as Id<"companyPreferences">, payload);
+      await ctx.db.patch(existing._id, payload);
     } else {
       await ctx.db.insert("companyPreferences", {
         companyId: args.companyId,
