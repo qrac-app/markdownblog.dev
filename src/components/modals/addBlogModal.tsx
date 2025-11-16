@@ -1,16 +1,19 @@
 import * as React from "react"
 import { useSearch } from "@tanstack/react-router"
+import { ModalScaffold } from "./modalScaffold"
+import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 import { Label } from "~/components/ui/label"
 import { Input } from "~/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
-import { ModalScaffold } from "./modalScaffold"
-import { submitWithEditGuard, useModalFormSync } from "./modalForm"
 import { normalizeHttpUrl, optionalUrlInputSchema } from "~/lib/validators"
+import { useQuery } from "convex/react"
+import { api } from "convex/_generated/api"
 import MultipleSelector from "~/components/multiple-selector"
 import ScrollTextarea from "~/components/forms/scrollTextarea"
 import SourcesEditor from "~/components/forms/sourcesEditor"
 import { Checkbox } from "~/components/ui/checkbox"
 import GuidelinesEditor, { type GuidelineItem } from "~/components/forms/guidelinesEditor"
+import type { Id } from "convex/_generated/dataModel"
 
 export type ProjectOption = { id: string; name: string }
 export type AddBlogPayload = {
@@ -45,6 +48,7 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
   const [showAdvanced, setShowAdvanced] = React.useState(false)
   const dashboardSearch = useSearch({ from: "/dashboard" })
   const isEdit = !!existingBlog
+  const existingKeywordsQuery = useQuery(isEdit && existingBlog ? api.blogKeywords.list : api.blogKeywords.list, isEdit && existingBlog ? { blogId: existingBlog.id as Id<"blogs"> } : "skip")
   const resetForm = () => {
     setName("")
     setParentProjectId("")
@@ -60,6 +64,10 @@ export function AddBlogModal({ open, onOpenChange, projects, onCreate, existingB
     setDescription(b.description || "")
     setUrl(b.url || "")
   }, resetForm)
+  React.useEffect(() => {
+    if (!isEdit || !existingKeywordsQuery) return
+    setKeywords(existingKeywordsQuery)
+  }, [isEdit, existingKeywordsQuery])
   const duplicate = React.useMemo(() => {
     const n = name.trim().toLowerCase()
     if (!n || !parentProjectId) return false

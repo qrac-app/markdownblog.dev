@@ -27,7 +27,7 @@ export const createAuth = (
       disabled: optionsOnly,
     },
     baseURL: siteUrl,
-    // trustedOrigins: [siteUrl],
+    trustedOrigins: [/* siteUrl,  */"http://localhost:3100"],
     database: authComponent.adapter(ctx),
     emailAndPassword: {
       enabled: true,
