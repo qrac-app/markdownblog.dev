@@ -1,6 +1,9 @@
 import { internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { HttpError } from "./lib/error";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import type { Id } from "./_generated/dataModel";
+import { canEditCompany, canEditProject, canEditBlog, canEditPost } from "./lib/accessControl";
 
 const entityTypeValidator = v.union(
   v.literal("company"),
@@ -59,6 +62,25 @@ export const create = mutation({
   },
   returns: v.id("sources"),
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+
+    const authorized = await (async () => {
+      if (args.entityType === "company") {
+        return await canEditCompany(ctx, userId, args.entityId as Id<"companies">);
+      } else if (args.entityType === "project") {
+        const project = await ctx.db.get(args.entityId as Id<"projects">);
+        return project ? await canEditProject(ctx, userId, project) : false;
+      } else if (args.entityType === "blog") {
+        const blog = await ctx.db.get(args.entityId as Id<"blogs">);
+        return blog ? await canEditBlog(ctx, userId, blog) : false;
+      } else {
+        const post = await ctx.db.get(args.entityId as Id<"blogPosts">);
+        return post ? await canEditPost(ctx, userId, post) : false;
+      }
+    })();
+    if (!authorized) throw new HttpError("Unauthorized", 403);
+
     const now = Date.now();
 
     let order = args.order;
@@ -95,8 +117,25 @@ export const update = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new HttpError("Source not found", 404);
+    const authorized = await (async () => {
+      if (existing.entityType === "company") {
+        return await canEditCompany(ctx, userId, existing.entityId as Id<"companies">);
+      } else if (existing.entityType === "project") {
+        const project = await ctx.db.get(existing.entityId as Id<"projects">);
+        return project ? await canEditProject(ctx, userId, project) : false;
+      } else if (existing.entityType === "blog") {
+        const blog = await ctx.db.get(existing.entityId as Id<"blogs">);
+        return blog ? await canEditBlog(ctx, userId, blog) : false;
+      } else {
+        const post = await ctx.db.get(existing.entityId as Id<"blogPosts">);
+        return post ? await canEditPost(ctx, userId, post) : false;
+      }
+    })();
+    if (!authorized) throw new HttpError("Unauthorized", 403);
     await ctx.db.patch(args.id, {
       url: args.url ?? existing.url,
       title: args.title ?? existing.title,
@@ -114,6 +153,27 @@ export const reorder = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+    const rows = await Promise.all(args.items.map(async ({ id }) => ({ id, row: await ctx.db.get(id) })));
+    for (const { id, row } of rows) {
+      if (!row) throw new HttpError("Source not found", 404);
+      const authorized = await (async () => {
+        if (row.entityType === "company") {
+          return await canEditCompany(ctx, userId, row.entityId as Id<"companies">);
+        } else if (row.entityType === "project") {
+          const project = await ctx.db.get(row.entityId as Id<"projects">);
+          return project ? await canEditProject(ctx, userId, project) : false;
+        } else if (row.entityType === "blog") {
+          const blog = await ctx.db.get(row.entityId as Id<"blogs">);
+          return blog ? await canEditBlog(ctx, userId, blog) : false;
+        } else {
+          const post = await ctx.db.get(row.entityId as Id<"blogPosts">);
+          return post ? await canEditPost(ctx, userId, post) : false;
+        }
+      })();
+      if (!authorized) throw new HttpError("Unauthorized", 403);
+    }
     for (const { id, order } of args.items) {
       await ctx.db.patch(id, { order });
     }
@@ -125,8 +185,25 @@ export const remove = mutation({
   args: { id: v.id("sources") },
   returns: v.null(),
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new HttpError("Source not found", 404);
+    const authorized = await (async () => {
+      if (existing.entityType === "company") {
+        return await canEditCompany(ctx, userId, existing.entityId as Id<"companies">);
+      } else if (existing.entityType === "project") {
+        const project = await ctx.db.get(existing.entityId as Id<"projects">);
+        return project ? await canEditProject(ctx, userId, project) : false;
+      } else if (existing.entityType === "blog") {
+        const blog = await ctx.db.get(existing.entityId as Id<"blogs">);
+        return blog ? await canEditBlog(ctx, userId, blog) : false;
+      } else {
+        const post = await ctx.db.get(existing.entityId as Id<"blogPosts">);
+        return post ? await canEditPost(ctx, userId, post) : false;
+      }
+    })();
+    if (!authorized) throw new HttpError("Unauthorized", 403);
     await ctx.db.delete(args.id);
     return null;
   },

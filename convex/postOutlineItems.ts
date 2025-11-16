@@ -3,6 +3,7 @@ import { v } from "convex/values"
 import { getAuthUserId } from "@convex-dev/auth/server"
 import type { Id } from "./_generated/dataModel"
 import type { MutationCtx } from "./_generated/server"
+import { HttpError } from "./lib/error"
 
 function isAuthorizedToWritePost(ctx: MutationCtx, userId: string, post: { blogId: Id<"blogs">; userId: string }) {
   return (async () => {
@@ -54,11 +55,11 @@ export const setAll = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
-    if (!userId) throw new Error("Not authenticated")
+    if (!userId) throw new HttpError("Not authenticated", 401)
     const post = await ctx.db.get(args.postId)
-    if (!post) throw new Error("Post not found")
+    if (!post) throw new HttpError("Post not found", 404)
     const authorized = await isAuthorizedToWritePost(ctx, userId, post)
-    if (!authorized) throw new Error("Unauthorized")
+    if (!authorized) throw new HttpError("Unauthorized", 403)
     const existing = await ctx.db
       .query("postOutlineItems")
       .withIndex("by_post", (q) => q.eq("postId", args.postId))
@@ -93,11 +94,11 @@ export const reorder = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
-    if (!userId) throw new Error("Not authenticated")
+    if (!userId) throw new HttpError("Not authenticated", 401)
     const post = await ctx.db.get(args.postId)
-    if (!post) throw new Error("Post not found")
+    if (!post) throw new HttpError("Post not found", 404)
     const authorized = await isAuthorizedToWritePost(ctx, userId, post)
-    if (!authorized) throw new Error("Unauthorized")
+    if (!authorized) throw new HttpError("Unauthorized", 403)
     const rows = await ctx.db
       .query("postOutlineItems")
       .withIndex("by_post", (q) => q.eq("postId", args.postId))
@@ -105,7 +106,7 @@ export const reorder = mutation({
     const map = new Map(rows.map((r) => [r._id, r]))
     for (const { id, order } of args.items) {
       const row = map.get(id)
-      if (!row || row.postId !== args.postId) throw new Error("Invalid outline item")
+      if (!row || row.postId !== args.postId) throw new HttpError("Invalid outline item", 400)
       await ctx.db.patch(id, { order })
     }
     return null

@@ -1,6 +1,8 @@
 import { query } from "./_generated/server";
 import { HttpError } from "./lib/error";
 import { v } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { canViewPost } from "./lib/accessControl";
 
 export const getPostContext = query({
   args: { postId: v.id("blogPosts") },
@@ -106,8 +108,12 @@ export const getPostContext = query({
     ),
   }),
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
     const post = await ctx.db.get(args.postId);
     if (!post) throw new HttpError("Post not found", 404);
+    const canView = await canViewPost(ctx, userId, post);
+    if (!canView) throw new HttpError("Unauthorized", 403);
     const blog = await ctx.db.get(post.blogId);
     if (!blog) throw new HttpError("Blog not found", 404);
     const project = await ctx.db.get(blog.projectId);

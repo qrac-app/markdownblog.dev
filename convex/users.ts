@@ -4,6 +4,7 @@ import { createAuth, authComponent } from "./auth";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { deleteProjectCascade, deletePostCascade } from "./lib/cascade";
 import { internal } from "./_generated/api";
+import { HttpError } from "./lib/error";
 
 export const updateUserPassword = mutation({
     args: {
@@ -12,6 +13,8 @@ export const updateUserPassword = mutation({
     },
     returns: v.null(),
     handler: async (ctx, args) => {
+        const userId = await getAuthUserId(ctx);
+        if (!userId) throw new HttpError("Not authenticated", 401);
         const { auth, headers } = await authComponent.getAuth(createAuth, ctx);
         await auth.api.changePassword({
             body: {
