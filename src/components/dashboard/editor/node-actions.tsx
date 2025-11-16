@@ -110,6 +110,9 @@ export function CompanyActions({ company }: { company: Doc<"companies"> }) {
 export function ProjectActions({ project }: { project: Doc<"projects"> }) {
   const removeProject = useMutation(api.projects.remove)
   const createBlog = useMutation(api.blogs.create)
+  const setBlogKeywords = useMutation(api.blogKeywords.set)
+  const setBlogGuidelines = useMutation(api.blogGuidelines.set)
+  const setBlogSources = useMutation(api.sources.setBlogSources)
   const updateProject = useMutation(api.projects.update)
   const { selectBlog, selectProject, clearSelection, search } = useEditorSelection()
   const { companies, projects, blogs } = useEditorData()
@@ -151,7 +154,18 @@ export function ProjectActions({ project }: { project: Doc<"projects"> }) {
             projectId: project._id,
             title: payload.name,
             description: payload.description,
+            url: payload.url,
           })
+          if (payload.keywords && payload.keywords.length) {
+            await setBlogKeywords({ blogId: id, keywords: payload.keywords })
+          }
+          if (payload.guidelines && payload.guidelines.length) {
+            const items = payload.guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
+            await setBlogGuidelines({ blogId: id, items })
+          }
+          if (payload.sources && payload.sources.length) {
+            await setBlogSources({ blogId: id, urls: payload.sources })
+          }
           selectBlog(id, project._id, project.companyId)
         }}
       />
@@ -201,6 +215,9 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
   const createPost = useMutation(api.blogPosts.create)
   const setPostKeywords = useMutation(api.blogPosts.setKeywords)
   const updateBlog = useMutation(api.blogs.update)
+  const setBlogKeywords = useMutation(api.blogKeywords.set)
+  const setBlogGuidelines = useMutation(api.blogGuidelines.set)
+  const setBlogSources = useMutation(api.sources.setBlogSources)
   const { selectPost, selectBlog, clearSelection, search } = useEditorSelection()
   const { blogs, projects } = useEditorData()
 
@@ -278,6 +295,16 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
             description: payload.description,
             url: payload.url,
           })
+          if (payload.keywords) {
+            await setBlogKeywords({ blogId: blog._id, keywords: payload.keywords })
+          }
+          if (payload.guidelines) {
+            const items = payload.guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
+            await setBlogGuidelines({ blogId: blog._id, items })
+          }
+          if (payload.sources) {
+            await setBlogSources({ blogId: blog._id, urls: payload.sources })
+          }
         }}
       />
 

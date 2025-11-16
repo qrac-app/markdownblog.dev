@@ -248,3 +248,51 @@ export const setPostSources = internalMutation({
     return null;
   },
 });
+
+export const setBlogSources = mutation({
+  args: {
+    blogId: v.id("blogs"),
+    urls: v.array(
+      v.object({
+        url: v.string(),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+      })
+    ),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+    const blog = await ctx.db.get(args.blogId);
+    if (!blog) throw new HttpError("Blog not found", 404);
+    const authorized = await canEditBlog(ctx, userId, blog);
+    if (!authorized) throw new HttpError("Unauthorized", 403);
+
+    const existing = await ctx.db
+      .query("sources")
+      .withIndex("by_entityType_and_entityId", (q) =>
+        q.eq("entityType", "blog").eq("entityId", args.blogId)
+      )
+      .collect();
+    for (const s of existing) {
+      await ctx.db.delete(s._id);
+    }
+
+    let order = 0;
+    const now = Date.now();
+    for (const src of args.urls) {
+      await ctx.db.insert("sources", {
+        entityType: "blog",
+        entityId: args.blogId,
+        url: src.url,
+        title: src.title,
+        description: src.description,
+        order,
+        createdAt: now,
+      });
+      order++;
+    }
+    return null;
+  },
+});

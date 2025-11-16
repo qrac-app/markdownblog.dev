@@ -523,6 +523,16 @@ export function DataTable({
   async function updateBlogSubmit(id: string, payload: AddBlogPayload) {
     try {
       await updateBlog({ id: getTypedIdFor("blog", id), title: payload.name, description: payload.description, url: payload.url })
+      if (payload.keywords) {
+        await setBlogKeywords({ blogId: getTypedIdFor("blog", id), keywords: payload.keywords })
+      }
+      if (payload.guidelines) {
+        const items = payload.guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
+        await setBlogGuidelines({ blogId: getTypedIdFor("blog", id), items })
+      }
+      if (payload.sources) {
+        await setBlogSources({ blogId: getTypedIdFor("blog", id), urls: payload.sources })
+      }
       setData((prev) => prev.map((r) => (r.id === `blog:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Blog updated")
     } catch (err: unknown) {
@@ -728,6 +738,7 @@ export function DataTable({
   const setBlogKeywords = useMutation(api.blogKeywords.set)
   const setBlogGuidelines = useMutation(api.blogGuidelines.set)
   const createSource = useMutation(api.sources.create)
+  const setBlogSources = useMutation(api.sources.setBlogSources)
   const setFavoriteMutation = useMutation(api.preferences.setFavorite)
   const reorderMutation = useMutation(api.preferences.reorder)
   const navigate = useNavigate({ from: "/dashboard" })

@@ -54,6 +54,9 @@ export function NavProjects() {
   const updatePost = useMutation(api.blogPosts.update)
   const createBlog = useMutation(api.blogs.create)
   const updateBlog = useMutation(api.blogs.update)
+  const setBlogKeywords = useMutation(api.blogKeywords.set)
+  const setBlogGuidelines = useMutation(api.blogGuidelines.set)
+  const setBlogSources = useMutation(api.sources.setBlogSources)
   const updateProject = useMutation(api.projects.update)
   const navigate = useNavigate({ from: "/dashboard" })
   const dashboardSearch = useSearch({ from: "/dashboard" })
@@ -171,6 +174,16 @@ export function NavProjects() {
         description: payload.description,
         url: payload.url,
       })
+      if (payload.keywords && payload.keywords.length) {
+        await setBlogKeywords({ blogId: id, keywords: payload.keywords })
+      }
+      if (payload.guidelines && payload.guidelines.length) {
+        const items = payload.guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
+        await setBlogGuidelines({ blogId: id, items })
+      }
+      if (payload.sources && payload.sources.length) {
+        await setBlogSources({ blogId: id, urls: payload.sources })
+      }
       navigate({
         to: location.pathname,
         replace: true,
@@ -200,6 +213,16 @@ export function NavProjects() {
         description: payload.description,
         url: payload.url,
       })
+      if (payload.keywords) {
+        await setBlogKeywords({ blogId: toConvexId(id, blogs, "blog"), keywords: payload.keywords })
+      }
+      if (payload.guidelines) {
+        const items = payload.guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
+        await setBlogGuidelines({ blogId: toConvexId(id, blogs, "blog"), items })
+      }
+      if (payload.sources) {
+        await setBlogSources({ blogId: toConvexId(id, blogs, "blog"), urls: payload.sources })
+      }
       toast.success("Blog updated")
       setBlogModalOpen(false)
       setBlogModalExistingBlog(undefined)
