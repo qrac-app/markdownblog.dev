@@ -1,5 +1,6 @@
 import React, { useState, Children, useRef, useLayoutEffect, type HTMLAttributes, type ReactNode } from 'react';
 import { motion, AnimatePresence, type Variants } from 'motion/react';
+import { cn } from "~/lib/utils";
 
 interface StepperProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
@@ -37,6 +38,7 @@ export default function Stepper({
   nextButtonText = 'Continue',
   disableStepIndicators = false,
   renderStepIndicator,
+  className,
   ...rest
 }: StepperProps) {
   const [currentStep, setCurrentStep] = useState<number>(initialStep);
@@ -75,7 +77,7 @@ export default function Stepper({
   };
 
   return (
-    <div className={`w-full space-y-6 ${rest.className ?? ''}`} {...rest}>
+    <div className={cn('w-full space-y-6', className)} {...rest}>
       <div className={`w-full ${stepCircleContainerClassName}`}>
         <div className={`${stepContainerClassName} flex w-full items-center gap-4 px-0 py-2`}>
           {stepsArray.map((_, index) => {
