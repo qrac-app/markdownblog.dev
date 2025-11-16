@@ -52,6 +52,17 @@ export function SectionCards({ stats }: StatsProps) {
   const navigate = useNavigate({ from: "/dashboard" })
   const { location } = useRouterState()
 
+  async function createPostHelper(payload: AddPostPayload) {
+    const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity, tags } = payload
+    const blogDoc = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
+    if (!blogDoc) throw new Error("Blog not found")
+    const newPostId = await createPost({ blogId: blogDoc._id, title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
+    if (tags && tags.length) {
+      await setPostKeywords({ postId: newPostId, keywords: tags })
+    }
+    return newPostId
+  }
+
   function openCreateModal(type: "company" | "project" | "blog" | "post") {
     setNewType(type)
     setNewModalOpen(true)
@@ -142,13 +153,8 @@ export function SectionCards({ stats }: StatsProps) {
         toast.success("Blog created")
         return true
       } else if (type === "post") {
-        const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity, tags } = payload as AddPostPayload
-        const blogDoc = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
-        if (!blogDoc) throw new Error("Blog not found")
-        const newPostId = await createPost({ blogId: blogDoc._id, title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
-        if (tags && tags.length) {
-          await setPostKeywords({ postId: newPostId, keywords: tags })
-        }
+        const { parentBlogId } = payload as AddPostPayload
+        await createPostHelper(payload as AddPostPayload)
         const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
         const parentProjectId = blog?.projectId
         if (parentProjectId) {
@@ -303,10 +309,8 @@ export function SectionCards({ stats }: StatsProps) {
           blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
           existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
           onCreate={async (payload) => {
-            const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity } = payload as AddPostPayload
-            const blogDoc = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
-            if (!blogDoc) throw new Error("Blog not found")
-            const newPostId = await createPost({ blogId: blogDoc._id, title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
+            const { parentBlogId } = payload as AddPostPayload
+            const newPostId = await createPostHelper(payload as AddPostPayload)
             const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))
             const parentProjectId = blog?.projectId
             if (parentProjectId) {
