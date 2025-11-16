@@ -5,6 +5,7 @@ import type { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { deleteProjectCascade } from "./lib/cascade";
 import { HttpError } from "./lib/error";
+import { canAdminCompany } from "./lib/accessControl";
 
 export const list = query({
   args: {},
@@ -40,15 +41,8 @@ export const create = mutation({
     }
 
     // Ensure user is owner/admin of the company
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) =>
-        q.eq("companyId", args.companyId).eq("userId", userId)
-      )
-      .unique();
-    if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
-      throw new HttpError("Unauthorized: need owner or admin role", 403);
-    }
+    const canAdmin = await canAdminCompany(ctx, userId, args.companyId);
+    if (!canAdmin) throw new HttpError("Unauthorized: need owner or admin role", 403);
 
     const now = Date.now();
     const projectId = await ctx.db.insert("projects", {
@@ -79,15 +73,8 @@ export const remove = mutation({
       return null;
     }
 
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) =>
-        q.eq("companyId", project.companyId).eq("userId", userId)
-      )
-      .unique();
-    if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
-      throw new HttpError("Unauthorized: need owner or admin role", 403);
-    }
+    const canAdmin = await canAdminCompany(ctx, userId, project.companyId);
+    if (!canAdmin) throw new HttpError("Unauthorized: need owner or admin role", 403);
     await deleteProjectCascade(ctx, args.id);
     return null;
   },
@@ -110,15 +97,8 @@ export const update = mutation({
     const project = await ctx.db.get(args.id);
     if (!project) return null;
 
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) =>
-        q.eq("companyId", project.companyId).eq("userId", userId)
-      )
-      .unique();
-    if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
-      throw new HttpError("Unauthorized: need owner or admin role", 403);
-    }
+    const canAdmin = await canAdminCompany(ctx, userId, project.companyId);
+    if (!canAdmin) throw new HttpError("Unauthorized: need owner or admin role", 403);
 
     const patch: Partial<Doc<"projects">> = {};
     if (args.title !== undefined) patch.title = args.title;

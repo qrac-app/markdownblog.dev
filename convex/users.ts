@@ -16,13 +16,29 @@ export const updateUserPassword = mutation({
         const userId = await getAuthUserId(ctx);
         if (!userId) throw new HttpError("Not authenticated", 401);
         const { auth, headers } = await authComponent.getAuth(createAuth, ctx);
-        await auth.api.changePassword({
-            body: {
-                currentPassword: args.currentPassword,
-                newPassword: args.newPassword,
-            },
-            headers,
-        });
+        try {
+            await auth.api.changePassword({
+                body: {
+                    currentPassword: args.currentPassword,
+                    newPassword: args.newPassword,
+                },
+                headers,
+            });
+            await ctx.runMutation(internal.authAudit.recordEvent, {
+                userId,
+                eventType: "password_change",
+                status: "success",
+                details: undefined,
+            });
+        } catch (e) {
+            await ctx.runMutation(internal.authAudit.recordEvent, {
+                userId,
+                eventType: "password_change",
+                status: "failure",
+                details: undefined,
+            });
+            throw e;
+        }
         return null;
     },
 });

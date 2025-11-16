@@ -17,6 +17,13 @@ http.route({
     try {
       const auth = req.headers.get("authorization") || req.headers.get("Authorization");
       if (!auth || !auth.toLowerCase().startsWith("bearer ")) {
+        await ctx.runMutation(internal.authAudit.recordEvent, {
+          userId: undefined,
+          eventType: "api_key_request",
+          path: "/api/blogPosts",
+          status: "failure",
+          details: "missing_or_invalid_header",
+        });
         return new Response(JSON.stringify({ error: "Missing or invalid Authorization header" }), {
           status: 401,
           headers: { "content-type": "application/json" },
@@ -26,12 +33,26 @@ http.route({
       const keyHash = await sha256Hex(apiKey);
       const key = await ctx.runQuery(internal.apiKeys.getByHash, { keyHash });
       if (!key) {
+        await ctx.runMutation(internal.authAudit.recordEvent, {
+          userId: undefined,
+          eventType: "api_key_request",
+          path: "/api/blogPosts",
+          status: "failure",
+          details: "invalid_key",
+        });
         return new Response(JSON.stringify({ error: "Invalid API key" }), {
           status: 401,
           headers: { "content-type": "application/json" },
         });
       }
       if (key.expiresAt && key.expiresAt < Date.now()) {
+        await ctx.runMutation(internal.authAudit.recordEvent, {
+          userId: key.userId,
+          eventType: "api_key_request",
+          path: "/api/blogPosts",
+          status: "failure",
+          details: "expired_key",
+        });
         return new Response(JSON.stringify({ error: "API key expired" }), {
           status: 401,
           headers: { "content-type": "application/json" },
@@ -102,6 +123,14 @@ http.route({
       });
 
       await ctx.runMutation(internal.apiKeys.touch, { id: key._id });
+
+      await ctx.runMutation(internal.authAudit.recordEvent, {
+        userId: key.userId,
+        eventType: "api_key_request",
+        path: "/api/blogPosts",
+        status: "success",
+        details: "post_created",
+      });
 
       return new Response(JSON.stringify({ postId }), {
         status: 201,

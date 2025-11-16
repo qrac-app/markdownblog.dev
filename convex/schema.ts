@@ -345,6 +345,17 @@ export default defineSchema({
     .index("by_external_id", ["externalId"])
     .index("by_user_and_created", ["userId", "createdAt"]),
 
+  authAudit: defineTable({
+    userId: v.optional(v.string()),
+    eventType: v.string(),
+    path: v.optional(v.string()),
+    status: v.optional(v.union(v.literal("success"), v.literal("failure"))),
+    details: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_user_and_created", ["userId", "createdAt"]) 
+    .index("by_eventType", ["eventType"]),
+
   // GDPR User Data Exports (rate-limited every 3 hours)
   userDataExports: defineTable({
     userId: v.string(),
