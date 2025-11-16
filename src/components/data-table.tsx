@@ -106,6 +106,7 @@ import { AddCompanyModal, type AddCompanyPayload } from "~/components/modals/add
 import { AddProjectModal, type AddProjectPayload } from "~/components/modals/addProjectModal"
 import { AddBlogModal, type AddBlogPayload } from "~/components/modals/addBlogModal"
 import { AddPostModal, type AddPostPayload } from "~/components/modals/addPostModal"
+import { EditPostTabbedModal } from "~/components/modals/editPostTabbedModal"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import { toast } from "sonner"
@@ -1305,20 +1306,21 @@ export function DataTable({
           }}
         />
       )}
-      {editType === "post" && (
-        <AddPostModal
+      {editType === "post" && editContext?.kind === "post" && (
+        <EditPostTabbedModal
           open={editModalOpen}
-          onOpenChange={setEditModalOpen}
+          onOpenChange={(open) => {
+            setEditModalOpen(open)
+            if (!open) {
+              setEditContext(null)
+              setEditType(null)
+            }
+          }}
           blogs={blogsQuery.map((b) => ({ id: b._id, name: b.title }))}
-          existingPosts={postsQuery.map((p) => ({ id: p._id, title: p.title, blogId: p.blogId }))}
-          existingPost={editContext?.kind === "post" ? editContext.post : undefined}
+          existingPost={editContext.post}
           onUpdate={async (id, payload) => {
             await updatePostSubmit(id, payload)
-            setEditModalOpen(false)
-            setEditContext(null)
-            setEditType(null)
           }}
-          onCreate={async () => ""}
         />
       )}
       <TabsContent value="all">

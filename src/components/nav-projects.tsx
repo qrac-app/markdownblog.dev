@@ -37,6 +37,7 @@ import {
 import { useSidebar } from "~/components/ui/sidebar-context"
 import React from "react"
 import { AddPostModal, type AddPostPayload } from "~/components/modals/addPostModal"
+import { EditPostTabbedModal } from "~/components/modals/editPostTabbedModal"
 import { AddBlogModal, type AddBlogPayload } from "~/components/modals/addBlogModal"
 import { AddProjectModal, type AddProjectPayload } from "~/components/modals/addProjectModal"
 import { toConvexId } from "~/lib/convexIds"
@@ -619,16 +620,14 @@ export function NavProjects() {
         onUpdate={handleUpdateProject}
       />
 
-      <AddPostModal
+      <EditPostTabbedModal
         open={editPostOpen}
         onOpenChange={(open) => {
           setEditPostOpen(open)
           if (!open) setEditPostExisting(undefined)
         }}
         blogs={blogs.map((b) => ({ id: String(b._id), name: b.title }))}
-        existingPosts={existingPostsOptions}
-        existingPost={editPostExisting}
-        onCreate={handleCreatePost}
+        existingPost={editPostExisting as any}
         onUpdate={handleUpdatePost}
       />
     </SidebarGroup>

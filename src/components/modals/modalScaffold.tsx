@@ -22,6 +22,7 @@ type ModalScaffoldProps = {
   submitDisabled?: boolean
   contentClassName?: string
   footerStart?: React.ReactNode
+  scrollable?: boolean
 }
 
 export function ModalScaffold({
@@ -35,6 +36,7 @@ export function ModalScaffold({
   submitDisabled = false,
   contentClassName,
   footerStart,
+  scrollable = true,
 }: ModalScaffoldProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -46,9 +48,13 @@ export function ModalScaffold({
               <DialogDescription>{description}</DialogDescription>
             ) : null}
           </DialogHeader>
-          <ScrollArea className="pt-3 sm:pt-4 max-h-[70vh]" viewportClassName="pl-2 pr-4">
-            <div className="min-h-0">{children}</div>
-          </ScrollArea>
+          {scrollable ? (
+            <ScrollArea className="pt-3 sm:pt-4 max-h-[70vh]" viewportClassName="pl-2 pr-4">
+              <div className="min-h-0">{children}</div>
+            </ScrollArea>
+          ) : (
+            <div className="pt-3 sm:pt-4 px-2 sm:px-4 min-h-0">{children}</div>
+          )}
           <DialogFooter className="flex w-full items-center justify-between gap-4 px-4 py-3">
             <div className="flex items-center gap-3 mr-auto">{footerStart}</div>
             <div className="flex items-center gap-3">
