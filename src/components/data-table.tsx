@@ -1195,8 +1195,8 @@ export function DataTable({
           open={newModalOpen}
           onOpenChange={setNewModalOpen}
           existingCompanies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
-          onCreate={async ({ name, description, website }) => {
-            if (await createNewItem("company", { name, description, website })) {
+          onCreate={async (payload) => {
+            if (await createNewItem("company", payload)) {
               setNewModalOpen(false)
             }
           }}
@@ -1223,8 +1223,8 @@ export function DataTable({
           onOpenChange={setNewModalOpen}
           companies={companiesQuery.map((c) => ({ id: c._id, name: c.name }))}
           existingProjects={projectsQuery.map((p) => ({ id: p._id, title: p.title, companyId: p.companyId }))}
-          onCreate={async ({ name, parentCompanyId, description, url }) => {
-            if (await createNewItem("project", { name, parentCompanyId, description, url })) {
+          onCreate={async (payload) => {
+            if (await createNewItem("project", payload)) {
               setNewModalOpen(false)
             }
           }}
@@ -1252,8 +1252,8 @@ export function DataTable({
           onOpenChange={setNewModalOpen}
           projects={projectsQuery.map((p) => ({ id: p._id, name: p.title }))}
           existingBlogs={blogsQuery.map((b) => ({ id: b._id, title: b.title, projectId: b.projectId }))}
-          onCreate={async ({ name, parentProjectId, description, url }) => {
-            if (await createNewItem("blog", { name, parentProjectId, description, url })) {
+          onCreate={async (payload) => {
+            if (await createNewItem("blog", payload)) {
               setNewModalOpen(false)
             }
           }}
