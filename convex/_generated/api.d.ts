@@ -11,6 +11,7 @@
 import type * as access from "../access.js";
 import type * as apiKeys from "../apiKeys.js";
 import type * as auth from "../auth.js";
+import type * as authAudit from "../authAudit.js";
 import type * as autumn from "../autumn.js";
 import type * as batch from "../batch.js";
 import type * as blogGuidelines from "../blogGuidelines.js";
@@ -59,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   access: typeof access;
   apiKeys: typeof apiKeys;
   auth: typeof auth;
+  authAudit: typeof authAudit;
   autumn: typeof autumn;
   batch: typeof batch;
   blogGuidelines: typeof blogGuidelines;

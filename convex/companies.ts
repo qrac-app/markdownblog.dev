@@ -4,6 +4,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Doc } from "./_generated/dataModel";
 import { deleteProjectCascade } from "./lib/cascade";
 import { HttpError } from "./lib/error";
+import { canAdminCompany } from "./lib/accessControl";
 
 export const list = query({
   args: {},
@@ -94,15 +95,8 @@ export const update = mutation({
     const company = await ctx.db.get(args.id);
     if (!company) return null;
 
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) =>
-        q.eq("companyId", args.id).eq("userId", userId)
-      )
-      .unique();
-    if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
-      throw new HttpError("Unauthorized: need owner or admin role", 403);
-    }
+    const canAdmin = await canAdminCompany(ctx, userId, args.id);
+    if (!canAdmin) throw new HttpError("Unauthorized: need owner or admin role", 403);
 
     const patch: Partial<Doc<"companies">> = {};
     if (args.name !== undefined) patch.name = args.name;
@@ -124,15 +118,8 @@ export const remove = mutation({
     const company = await ctx.db.get(args.id);
     if (!company) return null;
 
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) =>
-        q.eq("companyId", args.id).eq("userId", userId)
-      )
-      .unique();
-    if (!membership || (membership.role !== "owner" && membership.role !== "admin")) {
-      throw new HttpError("Unauthorized: need owner or admin role", 403);
-    }
+    const canAdmin = await canAdminCompany(ctx, userId, args.id);
+    if (!canAdmin) throw new HttpError("Unauthorized: need owner or admin role", 403);
 
     // Cascade delete projects, blogs, posts under this company
     const projects = await ctx.db

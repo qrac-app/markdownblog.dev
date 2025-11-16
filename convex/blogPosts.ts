@@ -5,7 +5,8 @@ import { deletePostCascade } from "./lib/cascade";
 import { HttpError } from "./lib/error";
 import type { Doc } from "./_generated/dataModel";
 import type { Id } from "./_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import { canEditPost, canViewPost, canEditBlog } from "./lib/accessControl";
 
 async function generateUniqueSlug(ctx: MutationCtx, blogId: Id<"blogs">, baseTitle: string) {
   const base = baseTitle
@@ -106,7 +107,7 @@ export const get = query({
     if (!userId) return null;
     const post = await ctx.db.get(args.id);
     if (!post) return null;
-    const authorized = await canWritePost(ctx, userId, post);
+    const authorized = await canViewPost(ctx, userId, post);
     if (!authorized) return null;
     return post;
   },
@@ -146,17 +147,8 @@ export const create = mutation({
     // Authorization: must be company member OR project owner
     const blog = await ctx.db.get(args.blogId);
     if (!blog) throw new HttpError("Blog not found", 404);
-    const project = await ctx.db.get(blog.projectId);
-    if (!project) throw new HttpError("Project not found", 404);
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) =>
-        q.eq("companyId", project.companyId).eq("userId", userId)
-      )
-      .unique();
-    if (!membership && project.userId !== userId) {
-      throw new HttpError("Unauthorized", 403);
-    }
+    const canEdit = await canEditBlog(ctx, userId, blog);
+    if (!canEdit) throw new HttpError("Unauthorized", 403);
 
     const now = Date.now();
     const slug = await generateUniqueSlug(ctx, args.blogId, args.title);
@@ -223,17 +215,8 @@ export const createForUser = internalMutation({
     // Authorization: must be company member OR project owner
     const blog = await ctx.db.get(args.blogId);
     if (!blog) throw new HttpError("Blog not found", 404);
-    const project = await ctx.db.get(blog.projectId);
-    if (!project) throw new HttpError("Project not found", 404);
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) =>
-        q.eq("companyId", project.companyId).eq("userId", args.userId)
-      )
-      .unique();
-    if (!membership && project.userId !== args.userId) {
-      throw new HttpError("Unauthorized", 403);
-    }
+    const canEdit = await canEditBlog(ctx, args.userId, blog);
+    if (!canEdit) throw new HttpError("Unauthorized", 403);
 
     const now = Date.now();
     const slug = await generateUniqueSlug(ctx, args.blogId, args.title);
@@ -337,20 +320,8 @@ export const update = mutation({
     const post = await ctx.db.get(args.id);
     if (!post) return null;
 
-    const blog = await ctx.db.get(post.blogId);
-    if (!blog) return null;
-    const project = await ctx.db.get(blog.projectId);
-    if (!project) return null;
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) =>
-        q.eq("companyId", project.companyId).eq("userId", userId)
-      )
-      .unique();
-    const isProjectOwner = project.userId === userId;
-    if (!membership && post.userId !== userId && !isProjectOwner) {
-      throw new HttpError("Unauthorized", 403);
-    }
+    const canEdit = await canEditPost(ctx, userId, post);
+    if (!canEdit) throw new HttpError("Unauthorized", 403);
 
     const patch: Partial<Doc<"blogPosts">> = {};
     if (args.title !== undefined) patch.title = args.title;
@@ -390,7 +361,7 @@ export const updateSettings = mutation({
     const post = await ctx.db.get(args.id);
     if (!post) throw new HttpError("Post not found", 404);
 
-    const authorized = await canWritePost(ctx, userId, post);
+    const authorized = await canEditPost(ctx, userId, post);
     if (!authorized) throw new HttpError("Unauthorized", 403);
 
     const patch: Partial<Doc<"blogPosts">> = {};
@@ -418,7 +389,7 @@ export const setKeywords = mutation({
     if (!userId) throw new HttpError("Not authenticated", 401);
     const post = await ctx.db.get(args.postId);
     if (!post) throw new HttpError("Post not found", 404);
-    const authorized = await canWritePost(ctx, userId, post);
+    const authorized = await canEditPost(ctx, userId, post);
     if (!authorized) throw new HttpError("Unauthorized", 403);
     const now = Date.now();
     const existing = await ctx.db
@@ -457,22 +428,6 @@ export const migrateVoicePovCreativity = internalMutation({
   },
 });
 
-type Ctx = QueryCtx | MutationCtx;
-async function canWritePost(ctx: Ctx, userId: string, post: Doc<"blogPosts">) {
-  const blog = await ctx.db.get(post.blogId);
-  if (!blog) return false;
-  const project = await ctx.db.get(blog.projectId);
-  if (!project) return false;
-  const membership = await ctx.db
-    .query("companyMembers")
-    .withIndex("by_company_and_user", (q) =>
-      q.eq("companyId", project.companyId).eq("userId", userId)
-    )
-    .unique();
-  const isProjectOwner = project.userId === userId;
-  return Boolean(membership) || post.userId === userId || isProjectOwner;
-}
-
 export const updateContent = mutation({
   args: {
     id: v.id("blogPosts"),
@@ -487,7 +442,7 @@ export const updateContent = mutation({
     const post = await ctx.db.get(args.id);
     if (!post) throw new HttpError("Post not found", 404);
 
-    const authorized = await canWritePost(ctx, userId, post);
+    const authorized = await canEditPost(ctx, userId, post);
     if (!authorized) throw new HttpError("Unauthorized", 403);
 
     await ctx.db.patch(args.id, {
@@ -508,7 +463,7 @@ export const setAiOutputContent = mutation({
     if (!userId) throw new HttpError("Not authenticated", 401);
     const post = await ctx.db.get(args.postId);
     if (!post) throw new HttpError("Post not found", 404);
-    const authorized = await canWritePost(ctx, userId, post);
+    const authorized = await canEditPost(ctx, userId, post);
     if (!authorized) throw new HttpError("Unauthorized", 403);
     await ctx.db.patch(args.postId, {
       aiOutputContent: args.content,

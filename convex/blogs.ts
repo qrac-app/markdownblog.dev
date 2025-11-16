@@ -5,6 +5,7 @@ import type { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { deleteBlogCascade } from "./lib/cascade";
 import { HttpError } from "./lib/error";
+import { canEditProject } from "./lib/accessControl";
 
 export const list = query({
   args: {},
@@ -46,18 +47,9 @@ export const create = mutation({
     }
 
     const project = await ctx.db.get(args.projectId);
-    if (!project) {
-      throw new HttpError("Project not found", 404);
-    }
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) =>
-        q.eq("companyId", project.companyId).eq("userId", userId)
-      )
-      .unique();
-    if (!membership && project.userId !== userId) {
-      throw new HttpError("Unauthorized", 403);
-    }
+    if (!project) throw new HttpError("Project not found", 404);
+    const canEdit = await canEditProject(ctx, userId, project);
+    if (!canEdit) throw new HttpError("Unauthorized", 403);
 
     const now = Date.now();
     const slug = await generateUniqueBlogSlug(ctx, args.title);
@@ -91,15 +83,8 @@ export const update = mutation({
     if (!blog) return null;
     const project = await ctx.db.get(blog.projectId);
     if (!project) return null;
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) =>
-        q.eq("companyId", project.companyId).eq("userId", userId)
-      )
-      .unique();
-    if (!membership && project.userId !== userId) {
-      throw new HttpError("Unauthorized", 403);
-    }
+    const canEdit = await canEditProject(ctx, userId, project);
+    if (!canEdit) throw new HttpError("Unauthorized", 403);
 
     const patch: Partial<Doc<"blogs">> = {};
     if (args.title !== undefined) patch.title = args.title;
