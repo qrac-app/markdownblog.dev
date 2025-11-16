@@ -213,12 +213,6 @@ export const collectUserData = internalQuery({
       )
     ).flat();
 
-    // API Keys
-    const apiKeys = await ctx.db
-      .query("apiKeys")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .collect();
-
     // Projects owned by the user
     const projects = await ctx.db
       .query("projects")
@@ -371,7 +365,6 @@ export const collectUserData = internalQuery({
       companies,
       companyMembers,
       companyPreferences,
-      apiKeys,
       projects,
       blogs,
       blogKeywords,

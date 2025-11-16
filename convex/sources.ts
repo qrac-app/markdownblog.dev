@@ -155,8 +155,8 @@ export const reorder = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new HttpError("Not authenticated", 401);
-    const rows = await Promise.all(args.items.map(async ({ id }) => ({ id, row: await ctx.db.get(id) })));
-    for (const { id, row } of rows) {
+    const rows = await Promise.all(args.items.map(async ({ id }) => ({ row: await ctx.db.get(id) })));
+    for (const { row } of rows) {
       if (!row) throw new HttpError("Source not found", 404);
       const authorized = await (async () => {
         if (row.entityType === "company") {

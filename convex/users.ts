@@ -87,12 +87,7 @@ export const deleteUserData = internalMutation({
       .collect();
     for (const u of usageRows) await ctx.db.delete(u._id);
 
-    // Remove api keys
-    const apiKeys = await ctx.db
-      .query("apiKeys")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .collect();
-    for (const k of apiKeys) await ctx.db.delete(k._id);
+    // API keys are managed by Better Auth; no local apiKeys to remove
 
     // Remove GDPR export tracking rows
     const exports = await ctx.db
