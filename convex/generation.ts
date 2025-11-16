@@ -77,8 +77,14 @@ export const generatePostDraft = action({
       const urls: Array<{ url: string; title?: string; description?: string }> = [];
       const toolResults = result.toolResults || [];
       for (const tr of toolResults) {
-        if (tr.toolName === "google_search" && tr.output && Array.isArray(tr.output)) {
-          for (const item of tr.output) {
+        if (tr.toolName === "google_search") {
+          const anyTr = tr;
+          const rows = Array.isArray((anyTr as any).result)
+            ? (anyTr as any).result
+            : Array.isArray(anyTr.output)
+            ? anyTr.output
+            : [];
+          for (const item of rows) {
             let url: string | undefined;
             let title: string | undefined;
             let description: string | undefined;
