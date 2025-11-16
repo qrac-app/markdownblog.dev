@@ -26,6 +26,41 @@ https://docs.convex.dev/understanding/best-practices
 - Convex validators, indexes, and audit logging
 - Resource-oriented REST endpoints with standard HTTP verbs and JSON responses
 
+## Minimal Data Model
+
+```mermaid
+erDiagram
+    companies ||--o{ projects : owns
+    projects  ||--o{ blogs : contains
+    projects  ||--o{ projectKeywords : has
+
+    blogs     ||--o{ blogPosts : contains
+    blogs     ||--o{ blogGuidelines : has
+    blogs     ||--o{ blogKeywords : has
+
+    blogPosts ||--o{ postKeywords : tagged_with
+    blogPosts ||--o{ postOutlineItems : has
+    blogPosts ||--o{ postAttachments : includes
+    blogPosts ||--o{ postComponents : contains
+    blogPosts ||--o{ postShareAccess : shared_with
+    blogPosts ||--o{ generationJobs : tracked_by
+
+    companies ||--o{ sources : references
+    projects  ||--o{ sources : references
+    blogs     ||--o{ sources : references
+    blogPosts ||--o{ sources : references
+
+    companies ||--o{ inputDocuments : has
+    projects  ||--o{ inputDocuments : has
+    blogs     ||--o{ inputDocuments : has
+    blogPosts ||--o{ inputDocuments : has
+
+    usage }o--|| companies : by_user
+    authAudit }o--|| companies : by_user
+    userDataExports }o--|| companies : by_user
+    entityPreferences }o--|| companies : by_user
+```
+
 ## Installation
 
 ```bash
