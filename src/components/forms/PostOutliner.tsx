@@ -8,6 +8,8 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DraggableAttributes,
+  type DraggableSyntheticListeners,
 } from "@dnd-kit/core"
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers"
 import { SortableContext, useSortable, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable"
@@ -22,8 +24,7 @@ import { toast } from "sonner"
 
 export type OutlineItem = { heading: string; level: number }
 
-function DragHandle({ id }: { id: string }) {
-  const { attributes, listeners } = useSortable({ id })
+function DragHandle({ attributes, listeners }: { attributes: DraggableAttributes; listeners: DraggableSyntheticListeners }) {
   return (
     <Button {...attributes} {...listeners} variant="ghost" size="icon" className="text-muted-foreground size-9 hover:bg-transparent shrink-0">
       <IconGripVertical className="text-muted-foreground size-5" />
@@ -32,8 +33,14 @@ function DragHandle({ id }: { id: string }) {
   )
 }
 
-function DraggableRow({ id, children }: { id: string; children: React.ReactNode }) {
-  const { transform, transition, setNodeRef, isDragging } = useSortable({ id })
+function DraggableRow({
+  id,
+  children,
+}: {
+  id: string
+  children: (dragProps: { attributes: DraggableAttributes; listeners: DraggableSyntheticListeners }) => React.ReactNode
+}) {
+  const { transform, transition, setNodeRef, isDragging, attributes, listeners } = useSortable({ id })
   return (
     <div
       ref={setNodeRef}
@@ -41,7 +48,7 @@ function DraggableRow({ id, children }: { id: string; children: React.ReactNode 
       className="relative z-0 data-[dragging=true]:z-10 data-[dragging=true]:bg-muted"
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
-      {children}
+      {children({ attributes, listeners })}
     </div>
   )
 }
@@ -126,30 +133,32 @@ export default function PostOutliner({ value, onChange }: { value: OutlineItem[]
             {value.length === 0 && <div className="text-muted-foreground text-sm">No outline items</div>}
             {value.map((item, index) => (
               <DraggableRow key={`${index}`} id={`${index}`}>
-                <div className="flex items-center gap-3 rounded-md border border-input bg-muted/20 py-3 px-3">
-                  <DragHandle id={`${index}`} />
-                  <Input className="h-9 flex-1 min-w-0" value={item.heading} onChange={(e) => updateHeading(index, e.target.value)} placeholder="Heading" />
-                  <Select value={String(Math.max(2, item.level))} onValueChange={(v) => updateLevel(index, Number(v))}>
-                    <SelectTrigger className="w-28 shrink-0 h-9">
-                      <SelectValue placeholder="Level" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[2, 3, 4, 5, 6].map((lvl) => (
-                        <SelectItem
-                          key={lvl}
-                          value={String(lvl)}
-                          disabled={index === 0 ? lvl !== 2 : lvl > Math.min(6, Math.max(2, value[index - 1]?.level + 1))}
-                        >
-                          H{lvl}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button variant="outline" className="shrink-0 h-9" onClick={() => removeRow(index)}>
-                    <IconTrash />
-                    Remove
-                  </Button>
-                </div>
+                {({ attributes, listeners }) => (
+                  <div className="flex items-center gap-3 rounded-md border border-input bg-muted/20 py-3 px-3">
+                    <DragHandle attributes={attributes} listeners={listeners} />
+                    <Input className="h-9 flex-1 min-w-0" value={item.heading} onChange={(e) => updateHeading(index, e.target.value)} placeholder="Heading" />
+                    <Select value={String(Math.max(2, item.level))} onValueChange={(v) => updateLevel(index, Number(v))}>
+                      <SelectTrigger className="w-28 shrink-0 h-9">
+                        <SelectValue placeholder="Level" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[2, 3, 4, 5, 6].map((lvl) => (
+                          <SelectItem
+                            key={lvl}
+                            value={String(lvl)}
+                            disabled={index === 0 ? lvl !== 2 : lvl > Math.min(6, Math.max(2, value[index - 1]?.level + 1))}
+                          >
+                            H{lvl}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button variant="outline" className="shrink-0 h-9" onClick={() => removeRow(index)}>
+                      <IconTrash />
+                      Remove
+                    </Button>
+                  </div>
+                )}
               </DraggableRow>
             ))}
           </div>
