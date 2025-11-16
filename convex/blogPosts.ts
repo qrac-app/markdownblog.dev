@@ -5,7 +5,7 @@ import { deletePostCascade } from "./lib/cascade";
 import { HttpError } from "./lib/error";
 import type { Doc } from "./_generated/dataModel";
 import type { Id } from "./_generated/dataModel";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 
 async function generateUniqueSlug(ctx: MutationCtx, blogId: Id<"blogs">, baseTitle: string) {
   const base = baseTitle
@@ -83,6 +83,7 @@ export const get = query({
         v.literal("third-person")
       ),
       targetAudience: v.optional(v.string()),
+      importantNotes: v.optional(v.string()),
       language: v.string(),
       creativity: v.number(),
       includeTables: v.boolean(),
@@ -101,8 +102,13 @@ export const get = query({
     })
   ),
   handler: async (ctx, args) => {
-    const post = await ctx.db.get(args.id)
-    return post ?? null
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+    const post = await ctx.db.get(args.id);
+    if (!post) return null;
+    const authorized = await canWritePost(ctx, userId, post);
+    if (!authorized) return null;
+    return post;
   },
 })
 
@@ -451,7 +457,8 @@ export const migrateVoicePovCreativity = internalMutation({
   },
 });
 
-async function canWritePost(ctx: MutationCtx, userId: string, post: Doc<"blogPosts">) {
+type Ctx = QueryCtx | MutationCtx;
+async function canWritePost(ctx: Ctx, userId: string, post: Doc<"blogPosts">) {
   const blog = await ctx.db.get(post.blogId);
   if (!blog) return false;
   const project = await ctx.db.get(blog.projectId);
