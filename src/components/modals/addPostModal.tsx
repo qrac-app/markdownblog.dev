@@ -241,7 +241,12 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       onSubmit={handleSubmit}
       submitLabel={currentStep === 1 ? (isEdit ? "Update Post" : "Create Post") : "Close"}
       contentClassName={`w-full max-w-full ${showAdvanced ? 'sm:max-w-[700px] lg:max-w-[980px]' : 'sm:max-w-[350px] lg:max-w-[490px]'} overflow-hidden`}
-      footerStart={<label className="flex items-center gap-2 text-sm"><Checkbox checked={showAdvanced} onCheckedChange={(v) => setShowAdvanced(Boolean(v))} />Advanced Settings</label>}
+      footerStart={currentStep === 1 ? (
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox checked={showAdvanced} onCheckedChange={(v) => setShowAdvanced(Boolean(v))} />
+          Advanced Settings
+        </label>
+      ) : null}
       submitDisabled={currentStep === 1 ? (!name.trim() || !parentBlogId || blogs.length === 0 || duplicate) : false}
     >
       <Stepper initialStep={currentStep} footerClassName="hidden" disableStepIndicators key={`step-${currentStep}`}>
