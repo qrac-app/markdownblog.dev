@@ -27,7 +27,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetClose } from "~/components/ui/s
 import { Link } from "@tanstack/react-router";
 
 const NAV_LOGO = {
-  url: "https://merginit.com",
+  url: "/",
   src: "https://merginit.com/favicon.png",
   alt: "logo",
   title: "merginit.com",
