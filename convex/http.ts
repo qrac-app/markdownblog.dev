@@ -321,8 +321,17 @@ http.route({
         if (typeof markdownContent === "string") payload.markdownContent = markdownContent;
         await ctx.runMutation(internal.blogPosts.updateContentForUser, payload);
       }
-      if (settings && typeof settings === "object") {
-        await ctx.runMutation(internal.blogPosts.updateSettingsForUser, { userId: apiKeyData.userId, id: id as Id<"blogPosts">, ...settings });
+      if (settings && typeof settings === "object" && !Array.isArray(settings)) {
+        const { targetAudience, importantNotes, includeTables, includeBulletPoints, includeQuotes, dontUseEmDashes, inlineSources } = settings as any;
+        const payload: any = { userId: apiKeyData.userId, id: id as Id<"blogPosts"> };
+        if (typeof targetAudience === "string") payload.targetAudience = targetAudience;
+        if (typeof importantNotes === "string") payload.importantNotes = importantNotes;
+        if (typeof includeTables === "boolean") payload.includeTables = includeTables;
+        if (typeof includeBulletPoints === "boolean") payload.includeBulletPoints = includeBulletPoints;
+        if (typeof includeQuotes === "boolean") payload.includeQuotes = includeQuotes;
+        if (typeof dontUseEmDashes === "boolean") payload.dontUseEmDashes = dontUseEmDashes;
+        if (typeof inlineSources === "boolean") payload.inlineSources = inlineSources;
+        await ctx.runMutation(internal.blogPosts.updateSettingsForUser, payload);
       }
       if (typeof status === "string") {
         if (!(generationStatusOptions as readonly string[]).includes(status)) {
