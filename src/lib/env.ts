@@ -7,3 +7,7 @@ export const convexUrl: string = isServer
 export const showErrorStacks: boolean = isServer
   ? (process.env.VITE_SHOW_ERROR_STACKS ?? process.env.SHOW_ERROR_STACKS) === 'true'
   : import.meta.env.VITE_SHOW_ERROR_STACKS === 'true'
+
+export const purchasingDisabled: boolean = isServer
+  ? (process.env.VITE_PURCHASING_DISABLED ?? process.env.PURCHASING_DISABLED) === 'true'
+  : import.meta.env.VITE_PURCHASING_DISABLED === 'true'

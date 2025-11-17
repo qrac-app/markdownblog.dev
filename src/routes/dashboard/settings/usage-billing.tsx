@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~
 import { Button } from "~/components/ui/button";
 import { useCustomer } from "autumn-js/react";
 import { toast } from "sonner";
+import { purchasingDisabled } from "~/lib/env";
 
 function formatDate(ts: number) {
   try {
@@ -34,6 +35,9 @@ function Page() {
   const { openBillingPortal } = useCustomer();
 
   async function onOpenPortal() {
+    if (purchasingDisabled) {
+      return;
+    }
     try {
       await openBillingPortal();
     } catch (err) {
@@ -88,7 +92,7 @@ function Page() {
               <h2 className="text-base font-semibold">Billing</h2>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={onOpenPortal}>Open Billing Portal</Button>
+              <Button onClick={onOpenPortal} disabled={purchasingDisabled}>Open Billing Portal</Button>
             </div>
           </section>
         </div>

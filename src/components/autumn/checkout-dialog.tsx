@@ -26,6 +26,7 @@ import {
   PopoverTrigger,
 } from "~/components/ui/popover";
 import { Input } from "~/components/ui/input";
+import { purchasingDisabled } from "~/lib/env";
 
 export interface CheckoutDialogProps {
   open: boolean;
@@ -90,6 +91,9 @@ export default function CheckoutDialog(params: CheckoutDialogProps) {
           <Button
             size="sm"
             onClick={async () => {
+              if (purchasingDisabled) {
+                return;
+              }
               setLoading(true);
 
               const options = checkoutResult.options.map((option) => {
@@ -107,7 +111,7 @@ export default function CheckoutDialog(params: CheckoutDialogProps) {
               setOpen(false);
               setLoading(false);
             }}
-            disabled={loading}
+            disabled={loading || purchasingDisabled}
             className="min-w-16 flex items-center gap-2"
           >
             {loading ? (
@@ -325,6 +329,9 @@ const PrepaidItem = ({
   const scenario = checkoutResult.product.scenario;
 
   const handleSave = async () => {
+    if (purchasingDisabled) {
+      return;
+    }
     setLoading(true);
     try {
       const newOptions = checkoutResult.options
@@ -360,7 +367,7 @@ const PrepaidItem = ({
     }
   };
 
-  const disableSelection = scenario === "renew";
+  const disableSelection = scenario === "renew" || purchasingDisabled;
 
   return (
     <div className="flex justify-between gap-2">
@@ -407,7 +414,7 @@ const PrepaidItem = ({
               <Button
                 onClick={handleSave}
                 className="w-14 h-7! text-sm items-center bg-white text-foreground shadow-sm border border-zinc-200 hover:bg-zinc-100"
-                disabled={loading}
+                disabled={loading || purchasingDisabled}
               >
                 {loading ? (
                   <Loader2 className="text-muted-foreground animate-spin w-4! h-4!" />

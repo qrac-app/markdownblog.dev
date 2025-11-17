@@ -9,6 +9,7 @@ import CheckoutDialog from "~/components/autumn/checkout-dialog";
 import { getPricingTableContent } from "~/lib/autumn/pricing-table-content";
 import type { Product, ProductItem } from "autumn-js";
 import Loader2 from '~icons/lucide/loader'
+import { purchasingDisabled } from "~/lib/env";
 
 export default function PricingTable({
   productDetails,
@@ -85,20 +86,23 @@ export default function PricingTable({
               productId={product.id}
               buttonProps={{
                 disabled:
+                  purchasingDisabled ||
                   (product.scenario === "active" &&
                     !product.properties.updateable) ||
                   product.scenario === "scheduled",
 
-                onClick: async () => {
-                  if (product.id && customer) {
-                    await checkout({
-                      productId: product.id,
-                      dialog: CheckoutDialog,
-                    });
-                  } else if (product.display?.button_url) {
-                    window.open(product.display?.button_url, "_blank");
-                  }
-                },
+                onClick: purchasingDisabled
+                  ? undefined
+                  : async () => {
+                      if (product.id && customer) {
+                        await checkout({
+                          productId: product.id,
+                          dialog: CheckoutDialog,
+                        });
+                      } else if (product.display?.button_url) {
+                        window.open(product.display?.button_url, "_blank");
+                      }
+                    },
               }}
             />
           ))}
