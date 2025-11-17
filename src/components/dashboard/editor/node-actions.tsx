@@ -308,14 +308,14 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
             description: payload.description,
             url: payload.url,
           })
-          if (payload.keywords) {
+          if (payload.keywords !== undefined) {
             await setBlogKeywords({ blogId: blog._id, keywords: payload.keywords })
           }
-          if (payload.guidelines) {
+          if (payload.guidelines !== undefined) {
             const items = payload.guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
             await setBlogGuidelines({ blogId: blog._id, items })
           }
-          if (payload.sources) {
+          if (payload.sources !== undefined) {
             await setBlogSources({ blogId: blog._id, urls: payload.sources })
           }
         }}
