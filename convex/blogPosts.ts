@@ -525,8 +525,8 @@ export const updateContentForUser = internalMutation({
   args: {
     userId: v.string(),
     id: v.id("blogPosts"),
-    htmlContent: v.string(),
-    markdownContent: v.string(),
+    htmlContent: v.optional(v.string()),
+    markdownContent: v.optional(v.string()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -534,11 +534,13 @@ export const updateContentForUser = internalMutation({
     if (!post) throw new HttpError("Post not found", 404);
     const authorized = await canEditPost(ctx, args.userId, post);
     if (!authorized) throw new HttpError("Unauthorized", 403);
-    await ctx.db.patch(args.id, {
-      htmlContent: args.htmlContent,
-      markdownContent: args.markdownContent,
-      updatedAt: Date.now(),
-    });
+    if (args.htmlContent === undefined && args.markdownContent === undefined) {
+      throw new HttpError("No content provided", 400);
+    }
+    const patch: Partial<Doc<"blogPosts">> = { updatedAt: Date.now() };
+    if (args.htmlContent !== undefined) patch.htmlContent = args.htmlContent;
+    if (args.markdownContent !== undefined) patch.markdownContent = args.markdownContent;
+    await ctx.db.patch(args.id, patch);
     return null;
   },
 });
