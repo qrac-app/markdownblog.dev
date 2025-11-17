@@ -95,6 +95,7 @@ export default function SignIn() {
                     await signIn.email({
                       email,
                       password,
+                      rememberMe,
                     });
                   } finally {
                     setLoading(false);
