@@ -3,6 +3,7 @@ import { useAction, useMutation } from "convex/react"
 import { api } from "convex/_generated/api"
 import { useState } from "react"
 import { toast } from "sonner"
+import { normalizeDomain } from "~/lib/validators"
 import OnboardingUI from "~/components/onboarding/OnboardingUI"
 import { requireAuth } from "~/server/auth"
 import { useRouter } from "~/hooks/use-router"
@@ -36,8 +37,10 @@ function Page() {
       setStep("review")
     } catch (e: any) {
       toast.error(typeof e?.message === "string" ? e.message : "Extraction failed")
+      const domain = normalizeDomain(url)
+      const fallbackName = domain ?? url
       setExtracted({
-        companyName: new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).hostname,
+        companyName: fallbackName,
         companyDescription: "",
         language: "en",
         toneOfVoice: "conversational",
