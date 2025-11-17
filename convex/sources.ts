@@ -4,6 +4,7 @@ import { HttpError } from "./lib/error";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Id } from "./_generated/dataModel";
 import { canEditCompany, canEditProject, canEditBlog, canEditPost } from "./lib/accessControl";
+import { internal } from "./_generated/api";
 
 const entityTypeValidator = v.union(
   v.literal("company"),
@@ -245,6 +246,30 @@ export const setPostSources = internalMutation({
       });
       order++;
     }
+    return null;
+  },
+});
+
+export const replacePostSources = mutation({
+  args: {
+    postId: v.id("blogPosts"),
+    urls: v.array(
+      v.object({
+        url: v.string(),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+      })
+    ),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+    const post = await ctx.db.get(args.postId);
+    if (!post) throw new HttpError("Post not found", 404);
+    const authorized = await canEditPost(ctx, userId, post);
+    if (!authorized) throw new HttpError("Unauthorized", 403);
+    await ctx.runMutation(internal.sources.setPostSources, { postId: args.postId, urls: args.urls });
     return null;
   },
 });

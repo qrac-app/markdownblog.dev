@@ -91,7 +91,7 @@ export function EditPostTabbedModal({ open, onOpenChange, blogs, existingPost, o
 
   const triggerGeneration = useAction(api.generation.generatePostDraft)
   const updateSettings = useMutation(api.blogPosts.updateSettings)
-  const createSource = useMutation(api.sources.create)
+  const setPostSources = useMutation(api.sources.replacePostSources)
   const setOutline = useMutation(api.postOutlineItems.setAll)
   const setPostKeywords = useMutation(api.blogPosts.setKeywords)
   const updateContent = useMutation(api.blogPosts.updateContent)
@@ -218,12 +218,11 @@ export function EditPostTabbedModal({ open, onOpenChange, blogs, existingPost, o
               dontUseEmDashes,
               inlineSources,
             })
-            if (sources.length) {
-              for (const s of sources) {
-                const url = s.url.trim()
-                if (!url) continue
-                await createSource({ entityType: "post", entityId: existingPost.id as Id<"blogPosts">, url, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
-              }
+            const urls = sources
+              .map((s) => ({ url: s.url.trim(), title: s.title?.trim() || undefined, description: s.description?.trim() || undefined }))
+              .filter((s) => !!s.url)
+            if (urls.length) {
+              await setPostSources({ postId: existingPost.id as Id<"blogPosts">, urls })
             }
             if (tags && tags.length) {
               await setPostKeywords({ postId: existingPost.id as Id<"blogPosts">, keywords: tags })
