@@ -3,24 +3,7 @@ import { v } from "convex/values";
 import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { extractionResultValidator } from "./firecrawl.schema";
-
-export type ExtractedWebsiteData = {
-  companyName: string;
-  companyDescription: string;
-  language: string;
-  toneOfVoice:
-  | "authoritative"
-  | "conversational"
-  | "educational"
-  | "technical"
-  | "analytical"
-  | "inspirational"
-  | "empathetic";
-  pointOfView: "second-person" | "first-person-plural" | "third-person";
-  hasExistingBlog: boolean;
-  blogCategories: Array<string>;
-  confidence: "high" | "medium" | "low";
-};
+export type { ExtractedWebsiteData } from "./firecrawl.schema";
 
 const EXTRACTION_SCHEMA = {
   type: "object",
@@ -139,9 +122,10 @@ export const extractWebsiteData = internalAction({
       throw new Error("Missing FIRECRAWL_API_KEY");
     }
 
-    const targetUrl = normalizeUrl(args.url);
+    let targetUrl = args.url || "invalid-url";
     let result: any;
     try {
+      targetUrl = normalizeUrl(args.url);
       const { default: Firecrawl } = await import("@mendable/firecrawl-js");
       const app = new Firecrawl({ apiKey });
       const response = await app.extract({
