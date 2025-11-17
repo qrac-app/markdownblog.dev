@@ -5,12 +5,12 @@ type PostContext = {
   post: {
     title: string;
     topicDescription?: string;
-    lengthInWords: number;
-    toneOfVoice: string;
-    pointOfView: string;
+    lengthInWords?: number;
+    toneOfVoice?: string;
+    pointOfView?: string;
     targetAudience?: string;
-    language: string;
-    creativity: number;
+    language?: string;
+    creativity?: number;
     importantNotes?: string;
     includeTables: boolean;
     includeBulletPoints: boolean;
@@ -25,10 +25,13 @@ type PostContext = {
     language?: string;
     toneOfVoice?: string;
     pointOfView?: string;
+    length?: number;
+    creativity?: number;
     includeTables?: boolean;
     includeBulletPoints?: boolean;
     includeQuotes?: boolean;
     dontUseEmDashes?: boolean;
+    inlineSources?: boolean;
   };
   outline: Array<{ heading: string; level: number; order: number }>;
 };
@@ -62,18 +65,43 @@ export function buildPostPrompt(ctx: PostContext): string {
   lines.push("post:");
   lines.push(`  title: ${q(ctx.post.title)}`);
   if (ctx.post.topicDescription) lines.push(`  topicDescription: ${q(ctx.post.topicDescription)}`);
-  lines.push(`  lengthInWords: ${Number(ctx.post.lengthInWords)}`);
-  lines.push(`  toneOfVoice: ${q(ctx.post.toneOfVoice)}`);
-  lines.push(`  pointOfView: ${q(ctx.post.pointOfView)}`);
+  const lengthInWords = typeof ctx.post.lengthInWords === "number" && ctx.post.lengthInWords > 0
+    ? ctx.post.lengthInWords
+    : (typeof ctx.preferences.length === "number" && ctx.preferences.length > 0 ? ctx.preferences.length : 1000);
+  if (typeof lengthInWords === "number") lines.push(`  lengthInWords: ${Number(lengthInWords)}`);
+  const toneOfVoice = ctx.post.toneOfVoice || ctx.preferences.toneOfVoice || "educational";
+  if (toneOfVoice) lines.push(`  toneOfVoice: ${q(toneOfVoice)}`);
+  const pointOfView = ctx.post.pointOfView || ctx.preferences.pointOfView || "second-person";
+  if (pointOfView) lines.push(`  pointOfView: ${q(pointOfView)}`);
   if (ctx.post.targetAudience) lines.push(`  targetAudience: ${q(ctx.post.targetAudience)}`);
-  lines.push(`  language: ${q(ctx.post.language)}`);
-  lines.push(`  creativity: ${Number(ctx.post.creativity)}`);
+  const language = (ctx.post.language && ctx.post.language.trim()) || ctx.preferences.language || "";
+  if (language) lines.push(`  language: ${q(language)}`);
+  const creativity = typeof ctx.post.creativity === "number"
+    ? ctx.post.creativity
+    : (typeof ctx.preferences.creativity === "number" ? ctx.preferences.creativity : 1);
+  if (typeof creativity === "number") lines.push(`  creativity: ${Number(creativity)}`);
   if (ctx.post.importantNotes) lines.push(`  importantNotes: ${q(ctx.post.importantNotes)}`);
-  const includeTables = ctx.post.includeTables || ctx.preferences.includeTables === true;
-  const includeBulletPoints = ctx.post.includeBulletPoints || ctx.preferences.includeBulletPoints === true;
-  const includeQuotes = ctx.post.includeQuotes || ctx.preferences.includeQuotes === true;
-  const dontUseEmDashes = ctx.post.dontUseEmDashes || ctx.preferences.dontUseEmDashes === true;
-  const inlineSources = ctx.post.inlineSources === true;
+  const includeTables = (
+    ctx.post.includeTables === true ||
+    ctx.preferences.includeTables === true ||
+    (ctx.post.includeTables === false && ctx.preferences.includeTables === undefined)
+  );
+  const includeBulletPoints = (
+    ctx.post.includeBulletPoints === true ||
+    ctx.preferences.includeBulletPoints === true ||
+    (ctx.post.includeBulletPoints === false && ctx.preferences.includeBulletPoints === undefined)
+  );
+  const includeQuotes = (
+    ctx.post.includeQuotes === true ||
+    ctx.preferences.includeQuotes === true ||
+    (ctx.post.includeQuotes === false && ctx.preferences.includeQuotes === undefined)
+  );
+  const dontUseEmDashes = (
+    ctx.post.dontUseEmDashes === true ||
+    ctx.preferences.dontUseEmDashes === true ||
+    (ctx.post.dontUseEmDashes === false && ctx.preferences.dontUseEmDashes === undefined)
+  );
+  const inlineSources = ctx.post.inlineSources === true || ctx.preferences.inlineSources === true;
   lines.push(`  includeTables: ${includeTables ? "true" : "false"}`);
   lines.push(`  includeBulletPoints: ${includeBulletPoints ? "true" : "false"}`);
   lines.push(`  includeQuotes: ${includeQuotes ? "true" : "false"}`);
