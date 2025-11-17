@@ -4,6 +4,8 @@ import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { getErrorMessage, getHttpStatus } from "./lib/error";
+import { verifyApiKeyForRequest } from "./lib/apiKeyAuth";
+import { validatePostCreationBody } from "./lib/validation";
 
 const http = router;
 
@@ -17,38 +19,7 @@ http.route({
   method: "POST",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKey = req.headers.get("x-api-key");
-      if (!apiKey) {
-        await ctx.runMutation(internal.authAudit.recordEvent, {
-          userId: undefined,
-          eventType: "api_key_request",
-          path: "/api/blogs/posts",
-          status: "failure",
-          details: "missing_api_key_header",
-        });
-        return new Response(JSON.stringify({ error: "Missing x-api-key header" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
-
-      const { auth } = await authComponent.getAuth(createAuth, ctx);
-      const verify = await auth.api.verifyApiKey({
-        body: { key: apiKey, permissions: { posts: ["write"] } },
-      });
-      if (!verify.valid || !verify.key) {
-        await ctx.runMutation(internal.authAudit.recordEvent, {
-          userId: undefined,
-          eventType: "api_key_request",
-          path: "/api/blogs/posts",
-          status: "failure",
-          details: "invalid_or_unauthorized_key",
-        });
-        return new Response(JSON.stringify({ error: verify.error?.message ?? "Invalid API key" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["write"] }, { auditPath: "/api/blogs/posts" });
 
       const body = await req.json();
       const {
@@ -62,42 +33,16 @@ http.route({
         language,
         creativity,
       } = body || {};
-
-      const toneOptions = [
-        "authoritative",
-        "conversational",
-        "educational",
-        "technical",
-        "analytical",
-        "inspirational",
-        "empathetic",
-      ] as const;
-      const povOptions = [
-        "second-person",
-        "first-person-plural",
-        "third-person",
-      ] as const;
-
-      const isOneOf = <T extends readonly string[]>(val: string, options: T): val is T[number] =>
-        (options as readonly string[]).includes(val);
-
-      if (
-        !blogId || typeof blogId !== "string" ||
-        !title || typeof title !== "string" ||
-        typeof lengthInWords !== "number" ||
-        !toneOfVoice || typeof toneOfVoice !== "string" || !isOneOf(toneOfVoice, toneOptions) ||
-        !pointOfView || typeof pointOfView !== "string" || !isOneOf(pointOfView, povOptions) ||
-        !language || typeof language !== "string" ||
-        typeof creativity !== "number" || creativity < 0 || creativity > 2
-      ) {
+      const validation = validatePostCreationBody(body);
+      if (!validation.valid) {
         return new Response(
-          JSON.stringify({ error: "Invalid body: required fields missing or wrong types" }),
+          JSON.stringify({ error: validation.errors?.join(", ") }),
           { status: 400, headers: { "content-type": "application/json" } }
         );
       }
 
       const postId = await ctx.runMutation(internal.blogPosts.createForUser, {
-        userId: verify.key.userId,
+        userId: apiKeyData.userId,
         blogId: blogId as Id<"blogs">,
         title,
         topicDescription,
@@ -110,7 +55,7 @@ http.route({
       });
 
       await ctx.runMutation(internal.authAudit.recordEvent, {
-        userId: verify.key.userId,
+        userId: apiKeyData.userId,
         eventType: "api_key_request",
         path: "/api/blogs/posts",
         status: "success",
@@ -143,13 +88,7 @@ http.route({
   method: "GET",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKey = req.headers.get("x-api-key");
-      if (!apiKey) {
-        return new Response(JSON.stringify({ error: "Missing x-api-key header" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/blogs/posts" });
       const url = new URL(req.url);
       const blogId = url.searchParams.get("blogId");
       if (!blogId) {
@@ -158,16 +97,8 @@ http.route({
           headers: { "content-type": "application/json" },
         });
       }
-      const { auth } = await authComponent.getAuth(createAuth, ctx);
-      const verify = await auth.api.verifyApiKey({ body: { key: apiKey, permissions: { posts: ["read"] } } });
-      if (!verify.valid || !verify.key) {
-        return new Response(JSON.stringify({ error: verify.error?.message ?? "Invalid API key" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
 
-      const rows = await ctx.runQuery(internal.blogPosts.listByBlog, { userId: verify.key.userId, blogId: blogId as Id<"blogs"> });
+      const rows = await ctx.runQuery(internal.blogPosts.listByBlog, { userId: apiKeyData.userId, blogId: blogId as Id<"blogs"> });
       const items = rows.map((r: any) => ({ id: r._id, title: r.title, blogId: r.blogId }));
 
       const links = [
@@ -196,13 +127,7 @@ http.route({
   method: "GET",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKey = req.headers.get("x-api-key");
-      if (!apiKey) {
-        return new Response(JSON.stringify({ error: "Missing x-api-key header" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/projects/posts" });
       const url = new URL(req.url);
       const projectId = url.searchParams.get("projectId");
       if (!projectId) {
@@ -211,16 +136,8 @@ http.route({
           headers: { "content-type": "application/json" },
         });
       }
-      const { auth } = await authComponent.getAuth(createAuth, ctx);
-      const verify = await auth.api.verifyApiKey({ body: { key: apiKey, permissions: { posts: ["read"] } } });
-      if (!verify.valid || !verify.key) {
-        return new Response(JSON.stringify({ error: verify.error?.message ?? "Invalid API key" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
 
-      const rows = await ctx.runQuery(internal.blogPosts.listByProject, { userId: verify.key.userId, projectId: projectId as Id<"projects"> });
+      const rows = await ctx.runQuery(internal.blogPosts.listByProject, { userId: apiKeyData.userId, projectId: projectId as Id<"projects"> });
       const items = rows.map((r: any) => ({ id: r._id, title: r.title, blogId: r.blogId }));
 
       const links = [
@@ -249,13 +166,7 @@ http.route({
   method: "GET",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKey = req.headers.get("x-api-key");
-      if (!apiKey) {
-        return new Response(JSON.stringify({ error: "Missing x-api-key header" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/companies/posts" });
       const url = new URL(req.url);
       const companyId = url.searchParams.get("companyId");
       if (!companyId) {
@@ -264,16 +175,8 @@ http.route({
           headers: { "content-type": "application/json" },
         });
       }
-      const { auth } = await authComponent.getAuth(createAuth, ctx);
-      const verify = await auth.api.verifyApiKey({ body: { key: apiKey, permissions: { posts: ["read"] } } });
-      if (!verify.valid || !verify.key) {
-        return new Response(JSON.stringify({ error: verify.error?.message ?? "Invalid API key" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
 
-      const rows = await ctx.runQuery(internal.blogPosts.listByCompany, { userId: verify.key.userId, companyId: companyId as Id<"companies"> });
+      const rows = await ctx.runQuery(internal.blogPosts.listByCompany, { userId: apiKeyData.userId, companyId: companyId as Id<"companies"> });
       const items = rows.map((r: any) => ({ id: r._id, title: r.title, blogId: r.blogId }));
 
       const links = [
@@ -302,13 +205,7 @@ http.route({
   method: "GET",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKey = req.headers.get("x-api-key");
-      if (!apiKey) {
-        return new Response(JSON.stringify({ error: "Missing x-api-key header" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/posts" });
       const url = new URL(req.url);
       const postId = url.searchParams.get("id");
       if (!postId) {
@@ -317,16 +214,8 @@ http.route({
           headers: { "content-type": "application/json" },
         });
       }
-      const { auth } = await authComponent.getAuth(createAuth, ctx);
-      const verify = await auth.api.verifyApiKey({ body: { key: apiKey, permissions: { posts: ["read"] } } });
-      if (!verify.valid || !verify.key) {
-        return new Response(JSON.stringify({ error: verify.error?.message ?? "Invalid API key" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
 
-      const post = await ctx.runQuery(internal.blogPosts.getForUser, { userId: verify.key.userId, id: postId as Id<"blogPosts"> });
+      const post = await ctx.runQuery(internal.blogPosts.getForUser, { userId: apiKeyData.userId, id: postId as Id<"blogPosts"> });
       if (!post) {
         return new Response(JSON.stringify({ error: "Post not found" }), {
           status: 404,
@@ -360,13 +249,7 @@ http.route({
   method: "PATCH",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKey = req.headers.get("x-api-key");
-      if (!apiKey) {
-        return new Response(JSON.stringify({ error: "Missing x-api-key header" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["write"] }, { auditPath: "/api/posts" });
       const { id, title, content, settings, status } = await req.json();
       if (!id || typeof id !== "string") {
         return new Response(JSON.stringify({ error: "Missing or invalid id" }), {
@@ -374,16 +257,8 @@ http.route({
           headers: { "content-type": "application/json" },
         });
       }
-      const { auth } = await authComponent.getAuth(createAuth, ctx);
-      const verify = await auth.api.verifyApiKey({ body: { key: apiKey, permissions: { posts: ["write"] } } });
-      if (!verify.valid || !verify.key) {
-        return new Response(JSON.stringify({ error: verify.error?.message ?? "Invalid API key" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
 
-      const post = await ctx.runQuery(internal.blogPosts.getForUser, { userId: verify.key.userId, id: id as Id<"blogPosts"> });
+      const post = await ctx.runQuery(internal.blogPosts.getForUser, { userId: apiKeyData.userId, id: id as Id<"blogPosts"> });
       if (!post) {
         return new Response(JSON.stringify({ error: "Post not found" }), {
           status: 404,
@@ -392,16 +267,16 @@ http.route({
       }
 
       if (typeof title === "string") {
-        await ctx.runMutation(internal.blogPosts.updateForUser, { userId: verify.key.userId, id: id as Id<"blogPosts">, title });
+        await ctx.runMutation(internal.blogPosts.updateForUser, { userId: apiKeyData.userId, id: id as Id<"blogPosts">, title });
       }
       if (typeof content === "string") {
-        await ctx.runMutation(internal.blogPosts.updateContentForUser, { userId: verify.key.userId, id: id as Id<"blogPosts">, htmlContent: content, markdownContent: content });
+        await ctx.runMutation(internal.blogPosts.updateContentForUser, { userId: apiKeyData.userId, id: id as Id<"blogPosts">, htmlContent: content, markdownContent: content });
       }
       if (settings && typeof settings === "object") {
-        await ctx.runMutation(internal.blogPosts.updateSettingsForUser, { userId: verify.key.userId, id: id as Id<"blogPosts">, ...settings });
+        await ctx.runMutation(internal.blogPosts.updateSettingsForUser, { userId: apiKeyData.userId, id: id as Id<"blogPosts">, ...settings });
       }
       if (typeof status === "string") {
-        await ctx.runMutation(internal.blogPosts.updateStatusForUser, { userId: verify.key.userId, postId: id as Id<"blogPosts">, status: status as any });
+        await ctx.runMutation(internal.blogPosts.updateStatusForUser, { userId: apiKeyData.userId, postId: id as Id<"blogPosts">, status: status as any });
       }
 
       return new Response(JSON.stringify({ success: true }), {
@@ -425,13 +300,7 @@ http.route({
   method: "DELETE",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKey = req.headers.get("x-api-key");
-      if (!apiKey) {
-        return new Response(JSON.stringify({ error: "Missing x-api-key header" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["write"] }, { auditPath: "/api/posts" });
       const url = new URL(req.url);
       const postId = url.searchParams.get("id");
       if (!postId) {
@@ -440,16 +309,8 @@ http.route({
           headers: { "content-type": "application/json" },
         });
       }
-      const { auth } = await authComponent.getAuth(createAuth, ctx);
-      const verify = await auth.api.verifyApiKey({ body: { key: apiKey, permissions: { posts: ["write"] } } });
-      if (!verify.valid || !verify.key) {
-        return new Response(JSON.stringify({ error: verify.error?.message ?? "Invalid API key" }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
-      }
 
-      const post = await ctx.runQuery(internal.blogPosts.getForUser, { userId: verify.key.userId, id: postId as Id<"blogPosts"> });
+      const post = await ctx.runQuery(internal.blogPosts.getForUser, { userId: apiKeyData.userId, id: postId as Id<"blogPosts"> });
       if (!post) {
         return new Response(JSON.stringify({ error: "Post not found" }), {
           status: 404,
@@ -457,7 +318,7 @@ http.route({
         });
       }
 
-      await ctx.runMutation(internal.blogPosts.removeForUser, { userId: verify.key.userId, id: (post as any)._id });
+      await ctx.runMutation(internal.blogPosts.removeForUser, { userId: apiKeyData.userId, id: (post as any)._id });
 
       return new Response(JSON.stringify({ success: true }), {
         status: 200,

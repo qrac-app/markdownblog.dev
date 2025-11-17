@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { extractionResultValidator } from "./firecrawl.schema";
+import { confidenceOptions, pointOfViewOptions, toneOfVoiceOptions } from "./lib/constants";
 export type { ExtractedWebsiteData } from "./firecrawl.schema";
 
 const EXTRACTION_SCHEMA = {
@@ -22,20 +23,12 @@ const EXTRACTION_SCHEMA = {
     },
     toneOfVoice: {
       type: "string",
-      enum: [
-        "authoritative",
-        "conversational",
-        "educational",
-        "technical",
-        "analytical",
-        "inspirational",
-        "empathetic",
-      ],
+      enum: toneOfVoiceOptions as any,
       description: "Overall writing tone based on content analysis",
     },
     pointOfView: {
       type: "string",
-      enum: ["second-person", "first-person-plural", "third-person"],
+      enum: pointOfViewOptions as any,
       description: "Perspective used in content based on pronoun usage",
     },
     hasExistingBlog: {
@@ -50,7 +43,7 @@ const EXTRACTION_SCHEMA = {
     },
     confidence: {
       type: "string",
-      enum: ["high", "medium", "low"],
+      enum: confidenceOptions as any,
       description: "Confidence level in the tone analysis",
     },
   },
@@ -118,11 +111,23 @@ export const extractWebsiteData = internalAction({
   returns: extractionResultValidator,
   handler: async (ctx, args) => {
     const apiKey = process.env.FIRECRAWL_API_KEY;
+    let targetUrl = args.url || "invalid-url";
     if (!apiKey || !apiKey.trim()) {
+      await ctx.runMutation(internal.usage.record, {
+        userId: "unknown",
+        operationType: "extract",
+        status: "failed",
+        creditsUsed: 0,
+        tokensUsed: undefined,
+        modelName: "Firecrawl V2",
+        metadata: JSON.stringify({
+          url: targetUrl,
+          error: "Missing FIRECRAWL_API_KEY",
+        }),
+      });
       throw new Error("Missing FIRECRAWL_API_KEY");
     }
 
-    let targetUrl = args.url || "invalid-url";
     let result: any;
     try {
       targetUrl = normalizeUrl(args.url);
@@ -162,29 +167,17 @@ export const extractWebsiteData = internalAction({
     const language = typeof result?.language === "string" && result.language.trim().length > 0
       ? result.language
       : "en";
-    const toneOfVoice = [
-      "authoritative",
-      "conversational",
-      "educational",
-      "technical",
-      "analytical",
-      "inspirational",
-      "empathetic",
-    ].includes(result?.toneOfVoice)
+    const toneOfVoice = (toneOfVoiceOptions as readonly string[]).includes(result?.toneOfVoice)
       ? result.toneOfVoice
       : "conversational";
-    const pointOfView = [
-      "second-person",
-      "first-person-plural",
-      "third-person",
-    ].includes(result?.pointOfView)
+    const pointOfView = (pointOfViewOptions as readonly string[]).includes(result?.pointOfView)
       ? result.pointOfView
       : "second-person";
     const hasExistingBlog = Boolean(result?.hasExistingBlog);
     const blogCategories = Array.isArray(result?.blogCategories)
       ? (result.blogCategories as Array<string>).filter((s) => typeof s === "string" && s.trim().length > 0).slice(0, 5)
       : [];
-    const confidence = ["high", "medium", "low"].includes(result?.confidence)
+    const confidence = (confidenceOptions as readonly string[]).includes(result?.confidence)
       ? result.confidence
       : "low";
 
