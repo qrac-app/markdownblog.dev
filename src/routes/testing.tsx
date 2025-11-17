@@ -30,8 +30,14 @@ function TestingPage() {
   const onStart = () => {
     const url = websiteUrl.trim()
     if (!url) return
+    const candidate = /^https?:\/\//i.test(url) ? url : `https://${url}`
+    let host: string
+    try {
+      host = new URL(candidate).hostname
+    } catch {
+      return
+    }
     setStep("loading")
-    const host = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).hostname
     const next: ExtractedWebsiteData = {
       companyName: host,
       companyDescription: "",
