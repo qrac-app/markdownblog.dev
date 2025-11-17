@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import viteReact from '@vitejs/plugin-react'
 import Icons from 'unplugin-icons/vite'
 import netlify from '@netlify/vite-plugin-tanstack-start'
+import { cloudflare } from '@cloudflare/vite-plugin'
 
 export default defineConfig(({ mode }) => {
   const deployTarget = process.env.DEPLOY_TARGET || mode
@@ -23,6 +24,9 @@ export default defineConfig(({ mode }) => {
 
   if (deployTarget === 'netlify') {
     plugins.push(netlify())
+  }
+  if (deployTarget === 'cloudflare') {
+    plugins.push(cloudflare({ viteEnvironment: { name: 'ssr' } }))
   }
 
   return {

@@ -1,6 +1,6 @@
 {
   "name": "aimarkdownblog",
-  "main": "dist/server/server.js",
+  "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2025-11-17",
   "compatibility_flags": ["nodejs_compat"]
 }
