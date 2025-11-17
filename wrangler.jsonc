@@ -1,0 +1,6 @@
+{
+  "name": "markdownblog-dev-ssr",
+  "main": "dist/server/server.js",
+  "compatibility_date": "2025-11-17",
+  "compatibility_flags": ["nodejs_compat"]
+}
