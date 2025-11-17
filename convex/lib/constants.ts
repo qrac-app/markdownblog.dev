@@ -15,3 +15,12 @@ export const pointOfViewOptions = [
 ] as const;
 
 export const confidenceOptions = ["high", "medium", "low"] as const;
+
+export const generationStatusOptions = [
+  "initialized",
+  "gathering_information",
+  "outlining",
+  "generating_content",
+  "done",
+  "failed",
+] as const;

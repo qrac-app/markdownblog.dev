@@ -7,6 +7,7 @@ import { getErrorMessage, getHttpStatus } from "./lib/error";
 import { verifyApiKeyForRequest } from "./lib/apiKeyAuth";
 import { validatePostCreationBody } from "./lib/validation";
 import { assertValidConvexId, isValidConvexId } from "./lib/ids";
+import { generationStatusOptions } from "./lib/constants";
 
 const http = router;
 
@@ -310,7 +311,17 @@ http.route({
         await ctx.runMutation(internal.blogPosts.updateSettingsForUser, { userId: apiKeyData.userId, id: id as Id<"blogPosts">, ...settings });
       }
       if (typeof status === "string") {
-        await ctx.runMutation(internal.blogPosts.updateStatusForUser, { userId: apiKeyData.userId, postId: id as Id<"blogPosts">, status: status as any });
+        if (!(generationStatusOptions as readonly string[]).includes(status)) {
+          return new Response(JSON.stringify({ error: "Invalid status value" }), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        await ctx.runMutation(internal.blogPosts.updateStatusForUser, {
+          userId: apiKeyData.userId,
+          postId: id as Id<"blogPosts">,
+          status: status as typeof generationStatusOptions[number],
+        });
       }
 
       return new Response(JSON.stringify({ success: true }), {
