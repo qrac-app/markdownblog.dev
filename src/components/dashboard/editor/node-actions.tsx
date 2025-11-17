@@ -276,7 +276,7 @@ export function BlogActions({ blog }: { blog: Doc<"blogs"> }) {
             language: payload.language,
             creativity: payload.creativity,
           })
-          if (payload.tags && payload.tags.length) {
+          if (payload.tags !== undefined) {
             await setPostKeywords({ postId: id, keywords: payload.tags })
           }
           if (parentProject) {
@@ -369,9 +369,14 @@ export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
       <ActionButton
         title="Download HTML"
         onClick={() => {
-          const fileName = buildPostFileName(post, "html")
-          const html = getHtmlForDownload(post)
-          downloadFile(fileName, html, "text/html;charset=utf-8")
+          try {
+            const fileName = buildPostFileName(post, "html")
+            const html = getHtmlForDownload(post)
+            downloadFile(fileName, html, "text/html;charset=utf-8")
+          } catch (error) {
+            console.error(error)
+            toast.error("Failed to generate download")
+          }
         }}
       >
         <DownloadIcon className="size-4" />
@@ -379,9 +384,14 @@ export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
       <ActionButton
         title="Download Markdown"
         onClick={() => {
-          const fileName = buildPostFileName(post, "md")
-          const md = getMarkdownForDownload(post)
-          downloadFile(fileName, md, "text/markdown;charset=utf-8")
+          try {
+            const fileName = buildPostFileName(post, "md")
+            const md = getMarkdownForDownload(post)
+            downloadFile(fileName, md, "text/markdown;charset=utf-8")
+          } catch (error) {
+            console.error(error)
+            toast.error("Failed to generate download")
+          }
         }}
       >
         <DownloadIcon className="size-4" />
