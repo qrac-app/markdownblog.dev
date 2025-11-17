@@ -23,6 +23,7 @@ import IncludeOptionsEditor from "~/components/forms/includeOptionsEditor"
 import { Checkbox } from "~/components/ui/checkbox"
 import LengthSelect from "~/components/forms/lengthSelect"
 import PostOutliner, { type OutlineItem } from "~/components/forms/PostOutliner"
+import { toast } from "sonner"
 
 export type BlogOption = { id: string; name: string }
 export type AddPostPayload = {
@@ -201,16 +202,35 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       await onUpdate(existingPost.id, payload)
       try {
         await setOutline({ postId: existingPost.id as Id<"blogPosts">, items: outlineItems })
-      } catch {}
+      } catch (err) { console.error(err) }
+      try {
+        await updateSettings({
+          id: existingPost.id as Id<"blogPosts">,
+          targetAudience: targetAudience.trim() || undefined,
+          importantNotes: importantNotes.trim() || undefined,
+          includeTables,
+          includeBulletPoints,
+          includeQuotes,
+          dontUseEmDashes,
+          inlineSources,
+        })
+      } catch (err) { console.error(err) }
       try {
         const urls = sources
           .map((s) => ({ url: s.url.trim(), title: s.title?.trim() || undefined, description: s.description?.trim() || undefined }))
           .filter((s) => !!s.url)
         await setPostSources({ postId: existingPost.id as Id<"blogPosts">, urls })
-      } catch {}
+      } catch (err) { console.error(err) }
       return
     }
-    const newId = await onCreate(payload)
+    let newId: string | void
+    try {
+      newId = await onCreate(payload)
+    } catch (err) {
+      console.error(err)
+      toast.error("Failed to create post")
+      return
+    }
     if (!newId) return
     setCreatedPostId(String(newId))
     try {
@@ -224,23 +244,23 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
         dontUseEmDashes,
         inlineSources,
       })
-    } catch { }
+    } catch (err) { console.error(err) }
     try {
       if (outlineItems.length) {
         await setOutline({ postId: newId as Id<"blogPosts">, items: outlineItems })
       }
-    } catch { }
+    } catch (err) { console.error(err) }
     try {
       for (const s of sources) {
         const url = s.url.trim()
         if (!url) continue
         await createSource({ entityType: "post", entityId: newId as Id<"blogPosts">, url, title: s.title?.trim() || undefined, description: s.description?.trim() || undefined })
       }
-    } catch { }
+    } catch (err) { console.error(err) }
     setCurrentStep(2)
     try {
       await triggerGeneration({ postId: newId as Id<"blogPosts"> })
-    } catch { }
+    } catch (err) { console.error(err) }
   }
 
   React.useEffect(() => {

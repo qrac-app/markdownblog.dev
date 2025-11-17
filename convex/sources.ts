@@ -321,3 +321,97 @@ export const setBlogSources = mutation({
     return null;
   },
 });
+
+export const replaceCompanySources = mutation({
+  args: {
+    companyId: v.id("companies"),
+    urls: v.array(
+      v.object({
+        url: v.string(),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+      })
+    ),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+    const authorized = await canEditCompany(ctx, userId, args.companyId);
+    if (!authorized) throw new HttpError("Unauthorized", 403);
+
+    const existing = await ctx.db
+      .query("sources")
+      .withIndex("by_entityType_and_entityId", (q) =>
+        q.eq("entityType", "company").eq("entityId", args.companyId)
+      )
+      .collect();
+    for (const s of existing) {
+      await ctx.db.delete(s._id);
+    }
+
+    let order = 0;
+    const now = Date.now();
+    for (const src of args.urls) {
+      await ctx.db.insert("sources", {
+        entityType: "company",
+        entityId: args.companyId,
+        url: src.url,
+        title: src.title,
+        description: src.description,
+        order,
+        createdAt: now,
+      });
+      order++;
+    }
+    return null;
+  },
+});
+
+export const replaceProjectSources = mutation({
+  args: {
+    projectId: v.id("projects"),
+    urls: v.array(
+      v.object({
+        url: v.string(),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+      })
+    ),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+    const project = await ctx.db.get(args.projectId);
+    if (!project) throw new HttpError("Project not found", 404);
+    const authorized = await canEditProject(ctx, userId, project);
+    if (!authorized) throw new HttpError("Unauthorized", 403);
+
+    const existing = await ctx.db
+      .query("sources")
+      .withIndex("by_entityType_and_entityId", (q) =>
+        q.eq("entityType", "project").eq("entityId", args.projectId)
+      )
+      .collect();
+    for (const s of existing) {
+      await ctx.db.delete(s._id);
+    }
+
+    let order = 0;
+    const now = Date.now();
+    for (const src of args.urls) {
+      await ctx.db.insert("sources", {
+        entityType: "project",
+        entityId: args.projectId,
+        url: src.url,
+        title: src.title,
+        description: src.description,
+        order,
+        createdAt: now,
+      });
+      order++;
+    }
+    return null;
+  },
+});
