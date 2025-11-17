@@ -169,14 +169,14 @@ export function ProjectActions({ project }: { project: Doc<"projects"> }) {
             description: payload.description,
             url: payload.url,
           })
-          if (payload.keywords && payload.keywords.length) {
+          if (payload.keywords !== undefined) {
             await setBlogKeywords({ blogId: id, keywords: payload.keywords })
           }
-          if (payload.guidelines && payload.guidelines.length) {
+          if (payload.guidelines !== undefined) {
             const items = payload.guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
             await setBlogGuidelines({ blogId: id, items })
           }
-          if (payload.sources && payload.sources.length) {
+          if (payload.sources !== undefined) {
             await setBlogSources({ blogId: id, urls: payload.sources })
           }
           selectBlog(id, project._id, project.companyId)
