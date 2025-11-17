@@ -4,6 +4,7 @@ import FolderIcon from "~icons/lucide/folder"
 import MoreHorizontalIcon from "~icons/lucide/more-horizontal"
 import TrashIcon from "~icons/lucide/trash-2"
 import ExternalLinkIcon from "~icons/lucide/external-link"
+import DownloadIcon from "~icons/lucide/download"
 import CheckIcon from "~icons/lucide/check"
 import PencilIcon from "~icons/lucide/pencil"
 import IcRoundAdd from "~icons/ic/round-add"
@@ -43,6 +44,7 @@ import { AddProjectModal, type AddProjectPayload } from "~/components/modals/add
 import { toConvexId } from "~/lib/convexIds"
 import { toast } from "sonner"
 import { getErrorMessage } from "~/lib/utils"
+import { buildPostFileName, getHtmlForDownload, getMarkdownForDownload, downloadFile } from "~/lib/download"
 
 export function NavProjects() {
   const { isMobile } = useSidebar()
@@ -408,6 +410,27 @@ export function NavProjects() {
                                         >
                                           <CheckIcon className="text-muted-foreground" />
                                           <span>Select Post</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                          onClick={() => {
+                                            const fileName = buildPostFileName(post as any, "html")
+                                            const html = getHtmlForDownload(post as any)
+                                            downloadFile(fileName, html, "text/html;charset=utf-8")
+                                          }}
+                                        >
+                                          <DownloadIcon className="text-muted-foreground" />
+                                          <span>HTML</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                          onClick={() => {
+                                            const fileName = buildPostFileName(post as any, "md")
+                                            const md = getMarkdownForDownload(post as any)
+                                            downloadFile(fileName, md, "text/markdown;charset=utf-8")
+                                          }}
+                                        >
+                                          <DownloadIcon className="text-muted-foreground" />
+                                          <span>Markdown</span>
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem

@@ -17,6 +17,8 @@ import { AddBlogModal } from "~/components/modals/addBlogModal"
 import { AddPostModal } from "~/components/modals/addPostModal"
 import { EditPostTabbedModal } from "~/components/modals/editPostTabbedModal"
 import { ConfirmDialog } from "./confirmDialog"
+import DownloadIcon from "~icons/lucide/download"
+import { buildPostFileName, getHtmlForDownload, getMarkdownForDownload, downloadFile } from "~/lib/download"
 import { toast } from "sonner"
 
 export function CompanyActions({ company }: { company: Doc<"companies"> }) {
@@ -352,6 +354,26 @@ export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
       </ActionButton>
       <ActionButton title="Edit post" onClick={() => setEditPostOpen(true)}>
         <PencilIcon className="size-4" />
+      </ActionButton>
+      <ActionButton
+        title="Download HTML"
+        onClick={() => {
+          const fileName = buildPostFileName(post, "html")
+          const html = getHtmlForDownload(post)
+          downloadFile(fileName, html, "text/html;charset=utf-8")
+        }}
+      >
+        <DownloadIcon className="size-4" />
+      </ActionButton>
+      <ActionButton
+        title="Download Markdown"
+        onClick={() => {
+          const fileName = buildPostFileName(post, "md")
+          const md = getMarkdownForDownload(post)
+          downloadFile(fileName, md, "text/markdown;charset=utf-8")
+        }}
+      >
+        <DownloadIcon className="size-4" />
       </ActionButton>
       <ActionButton title="Delete post" onClick={() => setDeleteOpen(true)}>
         <TrashIcon className="size-4" />

@@ -6,7 +6,6 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 
 import { Extension } from '@tiptap/core';
 import Link from '@tiptap/extension-link';
-import Placeholder from '@tiptap/extension-placeholder';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 import { TextStyleKit } from '@tiptap/extension-text-style';
@@ -88,6 +87,8 @@ import IconTrash from '~icons/lucide/trash-2.jsx';
 import IconPlus from '~icons/lucide/plus.jsx';
 import IconYoutube from '~icons/lucide/youtube.jsx';
 import IconX from '~icons/lucide/x.jsx';
+import IconDownload from '~icons/lucide/download.jsx';
+import { downloadFile, formatDateForFilename } from '~/lib/download';
 
 const availableEmojis = gitHubEmojis.filter((emoji) => {
   if (!emoji.emoji) return false;
@@ -95,33 +96,7 @@ const availableEmojis = gitHubEmojis.filter((emoji) => {
   return true;
 });
 
-const convertMarkdownToHTML = (content: string): string => {
-  const tempEditor = new Editor({
-    extensions: [
-      StarterKit,
-      TaskList,
-      TaskItem.configure({
-        nested: true,
-      }),
-      Placeholder.configure({
-        placeholder: 'Start typing...',
-      }),
-      Markdown.configure({
-        html: true,
-        transformCopiedText: true,
-        transformPastedText: true,
-        linkify: true,
-        breaks: true,
-      }),
-    ],
-  });
-
-  tempEditor.commands.setContent(content);
-  const html = tempEditor.getHTML();
-  tempEditor.destroy();
-
-  return html;
-};
+import { convertMarkdownToHTML } from '~/lib/download';
 
 // Detects if plain text likely contains Markdown syntax.
 // Covers headings, lists (including task lists), blockquotes, code blocks/inline code,
@@ -248,6 +223,8 @@ interface TiptapEditorProps {
   maxLength?: number;
   id?: string;
   onClose?: () => void;
+  fileBaseName?: string;
+  fileDateTs?: number;
 }
 
 export function TiptapEditor({
@@ -260,6 +237,8 @@ export function TiptapEditor({
   maxLength,
   id,
   onClose,
+  fileBaseName,
+  fileDateTs,
 }: TiptapEditorProps) {
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
@@ -1829,6 +1808,39 @@ export function TiptapEditor({
           </Button>
           <div className="bg-border mx-1 h-6 w-px" />
           <div className="ml-auto flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 px-2"
+              aria-label="Download Markdown"
+              onClick={() => {
+                const md = (editor?.storage as any)?.markdown?.getMarkdown?.() ?? ''
+                const base = (fileBaseName ?? 'post')
+                const stamp = formatDateForFilename(fileDateTs ?? Date.now())
+                downloadFile(`${base}-${stamp}.md`, md, 'text/markdown;charset=utf-8')
+              }}
+            >
+              <IconDownload className="h-4 w-4 mr-1" /> Markdown
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 px-2"
+              aria-label="Download HTML"
+              onClick={() => {
+                let html = editor?.getHTML() ?? ''
+                html = html
+                  .replace(/^\s+|\s+$/g, '')
+                  .replace(/^(?:<p>(?:&nbsp;|\s|<br\s*\/?>)*<\/p>)+/i, '')
+                  .replace(/(?:<p>(?:&nbsp;|\s|<br\s*\/?>)*<\/p>)+$/i, '')
+                  .trim()
+                const base = (fileBaseName ?? 'post')
+                const stamp = formatDateForFilename(fileDateTs ?? Date.now())
+                downloadFile(`${base}-${stamp}.html`, html, 'text/html;charset=utf-8')
+              }}
+            >
+              <IconDownload className="h-4 w-4 mr-1" /> HTML
+            </Button>
             {typeof maxLength === 'number' && (
               <div className="text-xs tabular-nums">
                 {(() => {
