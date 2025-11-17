@@ -76,10 +76,6 @@ export function buildPostPrompt(ctx: PostContext): string {
   if (ctx.post.targetAudience) lines.push(`  targetAudience: ${q(ctx.post.targetAudience)}`);
   const language = (ctx.post.language && ctx.post.language.trim()) || ctx.preferences.language || "";
   if (language) lines.push(`  language: ${q(language)}`);
-  const creativity = typeof ctx.post.creativity === "number"
-    ? ctx.post.creativity
-    : (typeof ctx.preferences.creativity === "number" ? ctx.preferences.creativity : 1);
-  if (typeof creativity === "number") lines.push(`  creativity: ${Number(creativity)}`);
   if (ctx.post.importantNotes) lines.push(`  importantNotes: ${q(ctx.post.importantNotes)}`);
   const includeTables = (
     ctx.post.includeTables === true ||
