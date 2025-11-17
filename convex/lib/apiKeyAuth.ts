@@ -6,7 +6,7 @@ export async function verifyApiKeyForRequest(
   ctx: any,
   req: Request,
   requiredPermissions: { posts: ("read" | "write")[] },
-  options?: { auditPath?: string }
+  options?: { auditPath?: string; auditOperation?: "read" | "write" }
 ) {
   const apiKey = req.headers.get("x-api-key");
   if (!apiKey) {
@@ -38,6 +38,16 @@ export async function verifyApiKeyForRequest(
       });
     }
     throw new HttpError(verify.error?.message ?? "Invalid API key", 401);
+  }
+
+  if (options?.auditPath) {
+    await ctx.runMutation(internal.authAudit.recordEvent, {
+      userId: verify.key.userId,
+      eventType: "api_key_request",
+      path: options.auditPath,
+      status: "success",
+      details: options.auditOperation ?? "authorized",
+    });
   }
 
   return verify.key;
