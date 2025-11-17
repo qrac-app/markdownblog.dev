@@ -65,7 +65,23 @@ function TestingPage() {
         onStart={onStart}
         onComplete={onComplete}
         onWebsiteUrlChange={setWebsiteUrl}
-        onExtractedChange={(partial) => setExtracted(extracted ? { ...extracted, ...partial } : null)}
+        onExtractedChange={(partial) =>
+          setExtracted((prev) =>
+            prev
+              ? { ...prev, ...partial }
+              : {
+                  companyName: "",
+                  companyDescription: "",
+                  language: "en",
+                  toneOfVoice: "conversational",
+                  pointOfView: "second-person",
+                  hasExistingBlog: false,
+                  blogCategories: [],
+                  confidence: "medium",
+                  ...partial,
+                },
+          )
+        }
       />
     </div>
   )

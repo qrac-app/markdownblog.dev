@@ -268,9 +268,7 @@ export function EditPostTabbedModal({ open, onOpenChange, blogs, existingPost, o
               const urls = sources
                 .map((s) => ({ url: s.url.trim(), title: s.title?.trim() || undefined, description: s.description?.trim() || undefined }))
                 .filter((s) => !!s.url && !seen.has(s.url) && (seen.add(s.url), true))
-              if (urls.length) {
-                await setPostSources({ postId: existingPost.id as Id<"blogPosts">, urls })
-              }
+              await setPostSources({ postId: existingPost.id as Id<"blogPosts">, urls })
             }
             if (tags && tags.length) {
               await setPostKeywords({ postId: existingPost.id as Id<"blogPosts">, keywords: tags })
