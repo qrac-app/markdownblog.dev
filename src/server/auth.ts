@@ -6,13 +6,25 @@ import { fetchSession, getCookieName } from "@convex-dev/better-auth/react-start
 // Get auth information for SSR using available cookies
 export const fetchAuth = createServerFn({ method: "GET" }).handler(async () => {
   const { createAuth } = await import("../../convex/auth");
-  const { session } = await fetchSession(getRequest());
+  const req = getRequest();
+  let userId: string | undefined;
+  try {
+    const result = await Promise.race([
+      fetchSession(req).then((r) => r.session).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+    ]);
+    userId = result?.user.id;
+  } catch {
+    userId = undefined;
+  }
   const sessionCookieName = getCookieName(createAuth);
-  const token = getCookie(sessionCookieName);
-  return {
-    userId: session?.user.id,
-    token,
-  };
+  let token: string | undefined;
+  try {
+    token = getCookie(sessionCookieName);
+  } catch {
+    token = undefined;
+  }
+  return { userId, token };
 });
 
 export const requireAuth = createServerFn({ method: "GET" }).handler(async () => {
