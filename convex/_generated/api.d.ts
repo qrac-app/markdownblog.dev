@@ -32,6 +32,7 @@ import type * as lib_apiKeyAuth from "../lib/apiKeyAuth.js";
 import type * as lib_cascade from "../lib/cascade.js";
 import type * as lib_constants from "../lib/constants.js";
 import type * as lib_error from "../lib/error.js";
+import type * as lib_ids from "../lib/ids.js";
 import type * as lib_validation from "../lib/validation.js";
 import type * as onboarding from "../onboarding.js";
 import type * as postOutlineItems from "../postOutlineItems.js";
@@ -84,6 +85,7 @@ declare const fullApi: ApiFromModules<{
   "lib/cascade": typeof lib_cascade;
   "lib/constants": typeof lib_constants;
   "lib/error": typeof lib_error;
+  "lib/ids": typeof lib_ids;
   "lib/validation": typeof lib_validation;
   onboarding: typeof onboarding;
   postOutlineItems: typeof postOutlineItems;
