@@ -88,6 +88,16 @@ export function EditPostTabbedModal({ open, onOpenChange, blogs, existingPost, o
   const [markdown, setMarkdown] = React.useState<string>("")
   const [createdPostId, setCreatedPostId] = React.useState<string | null>(null)
   const [confirmRegenerateOpen, setConfirmRegenerateOpen] = React.useState(false)
+  const [hydratedAdvanced, setHydratedAdvanced] = React.useState(false)
+  const originalAdvancedRef = React.useRef<{
+    targetAudience?: string
+    importantNotes?: string
+    includeTables?: boolean
+    includeBulletPoints?: boolean
+    includeQuotes?: boolean
+    dontUseEmDashes?: boolean
+    inlineSources?: boolean
+  } | null>(null)
 
   const triggerGeneration = useAction(api.generation.generatePostDraft)
   const updateSettings = useMutation(api.blogPosts.updateSettings)
@@ -118,6 +128,8 @@ export function EditPostTabbedModal({ open, onOpenChange, blogs, existingPost, o
     setShowAdvanced(false)
     setCurrentStep(1)
     setCreatedPostId(null)
+    setHydratedAdvanced(false)
+    originalAdvancedRef.current = null
   }, [open, existingPost])
 
   const outlineQuery = useQuery(api.postOutlineItems.list, open ? { postId: existingPost.id as Id<"blogPosts"> } : "skip")
@@ -135,6 +147,32 @@ export function EditPostTabbedModal({ open, onOpenChange, blogs, existingPost, o
     const ai = (postViewDoc.aiOutputContent ?? "").trim()
     setHtml(initialHtml || ai || "")
     setMarkdown(initialMd || ai || "")
+    if (!hydratedAdvanced) {
+      const nextTarget = (postViewDoc as any).targetAudience ?? targetAudience
+      const nextNotes = (postViewDoc as any).importantNotes ?? importantNotes
+      const nextIncludeTables = (postViewDoc as any).includeTables ?? includeTables
+      const nextIncludeBulletPoints = (postViewDoc as any).includeBulletPoints ?? includeBulletPoints
+      const nextIncludeQuotes = (postViewDoc as any).includeQuotes ?? includeQuotes
+      const nextDontUseEmDashes = (postViewDoc as any).dontUseEmDashes ?? dontUseEmDashes
+      const nextInlineSources = (postViewDoc as any).inlineSources ?? inlineSources
+      setTargetAudience(nextTarget || "")
+      setImportantNotes(nextNotes || "")
+      setIncludeTables(Boolean(nextIncludeTables))
+      setIncludeBulletPoints(Boolean(nextIncludeBulletPoints))
+      setIncludeQuotes(Boolean(nextIncludeQuotes))
+      setDontUseEmDashes(Boolean(nextDontUseEmDashes))
+      setInlineSources(Boolean(nextInlineSources))
+      originalAdvancedRef.current = {
+        targetAudience: nextTarget || "",
+        importantNotes: nextNotes || "",
+        includeTables: Boolean(nextIncludeTables),
+        includeBulletPoints: Boolean(nextIncludeBulletPoints),
+        includeQuotes: Boolean(nextIncludeQuotes),
+        dontUseEmDashes: Boolean(nextDontUseEmDashes),
+        inlineSources: Boolean(nextInlineSources),
+      }
+      setHydratedAdvanced(true)
+    }
   }, [postViewDoc])
 
   React.useEffect(() => {
@@ -208,21 +246,31 @@ export function EditPostTabbedModal({ open, onOpenChange, blogs, existingPost, o
           try {
             await onUpdate(existingPost.id, payload)
             await setOutline({ postId: existingPost.id as Id<"blogPosts">, items: outlineItems })
-            await updateSettings({
-              id: existingPost.id as Id<"blogPosts">,
-              targetAudience: targetAudience.trim() || undefined,
-              importantNotes: importantNotes.trim() || undefined,
-              includeTables,
-              includeBulletPoints,
-              includeQuotes,
-              dontUseEmDashes,
-              inlineSources,
-            })
-            const urls = sources
-              .map((s) => ({ url: s.url.trim(), title: s.title?.trim() || undefined, description: s.description?.trim() || undefined }))
-              .filter((s) => !!s.url)
-            if (urls.length) {
-              await setPostSources({ postId: existingPost.id as Id<"blogPosts">, urls })
+            {
+              const orig = originalAdvancedRef.current
+              const settings: any = { id: existingPost.id as Id<"blogPosts"> }
+              const ta = targetAudience.trim() || ""
+              const inotes = importantNotes.trim() || ""
+              if (!orig || ta !== (orig.targetAudience ?? "")) settings.targetAudience = ta || undefined
+              if (!orig || inotes !== (orig.importantNotes ?? "")) settings.importantNotes = inotes || undefined
+              if (!orig || includeTables !== Boolean(orig.includeTables)) settings.includeTables = includeTables
+              if (!orig || includeBulletPoints !== Boolean(orig.includeBulletPoints)) settings.includeBulletPoints = includeBulletPoints
+              if (!orig || includeQuotes !== Boolean(orig.includeQuotes)) settings.includeQuotes = includeQuotes
+              if (!orig || dontUseEmDashes !== Boolean(orig.dontUseEmDashes)) settings.dontUseEmDashes = dontUseEmDashes
+              if (!orig || inlineSources !== Boolean(orig.inlineSources)) settings.inlineSources = inlineSources
+              const keys = Object.keys(settings)
+              if (keys.length > 1) {
+                await updateSettings(settings)
+              }
+            }
+            {
+              const seen = new Set<string>()
+              const urls = sources
+                .map((s) => ({ url: s.url.trim(), title: s.title?.trim() || undefined, description: s.description?.trim() || undefined }))
+                .filter((s) => !!s.url && !seen.has(s.url) && (seen.add(s.url), true))
+              if (urls.length) {
+                await setPostSources({ postId: existingPost.id as Id<"blogPosts">, urls })
+              }
             }
             if (tags && tags.length) {
               await setPostKeywords({ postId: existingPost.id as Id<"blogPosts">, keywords: tags })
