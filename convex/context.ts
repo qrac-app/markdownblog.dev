@@ -22,24 +22,28 @@ export const getPostContext = query({
     post: v.object({
       title: v.string(),
       topicDescription: v.optional(v.string()),
-      lengthInWords: v.number(),
-      toneOfVoice: v.union(
-        v.literal("authoritative"),
-        v.literal("conversational"),
-        v.literal("educational"),
-        v.literal("technical"),
-        v.literal("analytical"),
-        v.literal("inspirational"),
-        v.literal("empathetic")
+      lengthInWords: v.optional(v.number()),
+      toneOfVoice: v.optional(
+        v.union(
+          v.literal("authoritative"),
+          v.literal("conversational"),
+          v.literal("educational"),
+          v.literal("technical"),
+          v.literal("analytical"),
+          v.literal("inspirational"),
+          v.literal("empathetic")
+        )
       ),
-      pointOfView: v.union(
-        v.literal("second-person"),
-        v.literal("first-person-plural"),
-        v.literal("third-person")
+      pointOfView: v.optional(
+        v.union(
+          v.literal("second-person"),
+          v.literal("first-person-plural"),
+          v.literal("third-person")
+        )
       ),
       targetAudience: v.optional(v.string()),
-      language: v.string(),
-      creativity: v.number(),
+      language: v.optional(v.string()),
+      creativity: v.optional(v.number()),
       importantNotes: v.optional(v.string()),
       includeTables: v.boolean(),
       includeBulletPoints: v.boolean(),
@@ -94,10 +98,13 @@ export const getPostContext = query({
           v.literal("third-person")
         )
       ),
+      length: v.optional(v.number()),
+      creativity: v.optional(v.number()),
       includeTables: v.optional(v.boolean()),
       includeBulletPoints: v.optional(v.boolean()),
       includeQuotes: v.optional(v.boolean()),
       dontUseEmDashes: v.optional(v.boolean()),
+      inlineSources: v.optional(v.boolean()),
     }),
     outline: v.array(
       v.object({
@@ -228,10 +235,13 @@ export const getPostContext = query({
         language: prefs.language,
         toneOfVoice: prefs.toneOfVoice,
         pointOfView: prefs.pointOfView,
+        length: prefs.length,
+        creativity: prefs.creativity,
         includeTables: prefs.includeTables,
         includeBulletPoints: prefs.includeBulletPoints,
         includeQuotes: prefs.includeQuotes,
         dontUseEmDashes: prefs.dontUseEmDashes,
+        inlineSources: prefs.inlineSources,
       },
       outline: outlineItems.map((o) => ({ heading: o.heading, level: o.level, order: o.order })),
     };
