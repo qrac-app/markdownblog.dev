@@ -103,6 +103,7 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@netlify/vite-plugin-tanstack-start": "^1.2.0",
     "@convex-dev/eslint-plugin": "^1.0.0",
     "@edge-runtime/vm": "^5.0.0",
     "@iconify/json": "^2.2.402",

@@ -18,6 +18,7 @@ import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as DashboardOverviewRouteImport } from './routes/dashboard/overview'
 import { Route as DashboardEditorRouteImport } from './routes/dashboard/editor'
 import { Route as PublicVerifyRouteImport } from './routes/_public/verify'
+import { Route as PublicTanstackStartOnNetlifyRouteImport } from './routes/_public/tanstack-start-on-netlify'
 import { Route as PublicSignUpRouteImport } from './routes/_public/sign-up'
 import { Route as PublicSignInRouteImport } from './routes/_public/sign-in'
 import { Route as PublicPricingRouteImport } from './routes/_public/pricing'
@@ -70,6 +71,12 @@ const PublicVerifyRoute = PublicVerifyRouteImport.update({
   path: '/verify',
   getParentRoute: () => PublicRoute,
 } as any)
+const PublicTanstackStartOnNetlifyRoute =
+  PublicTanstackStartOnNetlifyRouteImport.update({
+    id: '/tanstack-start-on-netlify',
+    path: '/tanstack-start-on-netlify',
+    getParentRoute: () => PublicRoute,
+  } as any)
 const PublicSignUpRoute = PublicSignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
@@ -116,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PublicPricingRoute
   '/sign-in': typeof PublicSignInRoute
   '/sign-up': typeof PublicSignUpRoute
+  '/tanstack-start-on-netlify': typeof PublicTanstackStartOnNetlifyRoute
   '/verify': typeof PublicVerifyRoute
   '/dashboard/editor': typeof DashboardEditorRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
@@ -132,6 +140,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PublicPricingRoute
   '/sign-in': typeof PublicSignInRoute
   '/sign-up': typeof PublicSignUpRoute
+  '/tanstack-start-on-netlify': typeof PublicTanstackStartOnNetlifyRoute
   '/verify': typeof PublicVerifyRoute
   '/dashboard/editor': typeof DashboardEditorRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
@@ -151,6 +160,7 @@ export interface FileRoutesById {
   '/_public/pricing': typeof PublicPricingRoute
   '/_public/sign-in': typeof PublicSignInRoute
   '/_public/sign-up': typeof PublicSignUpRoute
+  '/_public/tanstack-start-on-netlify': typeof PublicTanstackStartOnNetlifyRoute
   '/_public/verify': typeof PublicVerifyRoute
   '/dashboard/editor': typeof DashboardEditorRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/sign-in'
     | '/sign-up'
+    | '/tanstack-start-on-netlify'
     | '/verify'
     | '/dashboard/editor'
     | '/dashboard/overview'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/sign-in'
     | '/sign-up'
+    | '/tanstack-start-on-netlify'
     | '/verify'
     | '/dashboard/editor'
     | '/dashboard/overview'
@@ -204,6 +216,7 @@ export interface FileRouteTypes {
     | '/_public/pricing'
     | '/_public/sign-in'
     | '/_public/sign-up'
+    | '/_public/tanstack-start-on-netlify'
     | '/_public/verify'
     | '/dashboard/editor'
     | '/dashboard/overview'
@@ -288,6 +301,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicVerifyRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/_public/tanstack-start-on-netlify': {
+      id: '/_public/tanstack-start-on-netlify'
+      path: '/tanstack-start-on-netlify'
+      fullPath: '/tanstack-start-on-netlify'
+      preLoaderRoute: typeof PublicTanstackStartOnNetlifyRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/_public/sign-up': {
       id: '/_public/sign-up'
       path: '/sign-up'
@@ -344,6 +364,7 @@ interface PublicRouteChildren {
   PublicPricingRoute: typeof PublicPricingRoute
   PublicSignInRoute: typeof PublicSignInRoute
   PublicSignUpRoute: typeof PublicSignUpRoute
+  PublicTanstackStartOnNetlifyRoute: typeof PublicTanstackStartOnNetlifyRoute
   PublicVerifyRoute: typeof PublicVerifyRoute
   PublicIndexRoute: typeof PublicIndexRoute
 }
@@ -352,6 +373,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicPricingRoute: PublicPricingRoute,
   PublicSignInRoute: PublicSignInRoute,
   PublicSignUpRoute: PublicSignUpRoute,
+  PublicTanstackStartOnNetlifyRoute: PublicTanstackStartOnNetlifyRoute,
   PublicVerifyRoute: PublicVerifyRoute,
   PublicIndexRoute: PublicIndexRoute,
 }
