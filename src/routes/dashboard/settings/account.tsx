@@ -131,7 +131,8 @@ function Page() {
                   <KeyIcon className="h-4 w-4" />
                   Password
                 </FieldLegend>
-                <FieldGroup>
+                <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 p-6">
+                  <FieldGroup>
                   <Field>
                     <FieldLabel htmlFor="current">Current password</FieldLabel>
                     <FieldContent>
@@ -152,12 +153,13 @@ function Page() {
                       <Input id="confirm" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
                     </FieldContent>
                   </Field>
-                  <FieldError errors={errors.map((m) => ({ message: m }))} />
-                </FieldGroup>
-                <div className="mt-6 flex justify-end">
-                  <Button type="submit" disabled={submitting}>
-                    {submitting ? "Updating..." : "Update password"}
-                  </Button>
+                    <FieldError errors={errors.map((m) => ({ message: m }))} />
+                    <div className="mt-4 flex justify-end">
+                      <Button type="submit" disabled={submitting}>
+                        {submitting ? "Updating..." : "Update password"}
+                      </Button>
+                    </div>
+                  </FieldGroup>
                 </div>
               </FieldSet>
             </form>
