@@ -298,6 +298,20 @@ http.route({
         });
       }
 
+      const hasActionableUpdate = (
+        typeof title === "string" ||
+        typeof htmlContent === "string" ||
+        typeof markdownContent === "string" ||
+        (settings && typeof settings === "object") ||
+        typeof status === "string"
+      );
+      if (!hasActionableUpdate) {
+        return new Response(JSON.stringify({ error: "No fields to update" }), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        });
+      }
+
       if (typeof title === "string") {
         await ctx.runMutation(internal.blogPosts.updateForUser, { userId: apiKeyData.userId, id: id as Id<"blogPosts">, title });
       }
@@ -369,7 +383,7 @@ http.route({
         });
       }
 
-      await ctx.runMutation(internal.blogPosts.removeForUser, { userId: apiKeyData.userId, id: (post as any)._id });
+      await ctx.runMutation(internal.blogPosts.removeForUser, { userId: apiKeyData.userId, id: postId as Id<"blogPosts"> });
 
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
