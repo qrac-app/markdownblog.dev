@@ -14,8 +14,9 @@ import { AddCompanyModal, type AddCompanyPayload } from "~/components/modals/add
 import { AddProjectModal, type AddProjectPayload } from "~/components/modals/addProjectModal"
 import { AddBlogModal, type AddBlogPayload } from "~/components/modals/addBlogModal"
 import { AddPostModal, type AddPostPayload } from "~/components/modals/addPostModal"
-import { useMutation, useQuery } from "convex/react"
+import { useMutation } from "convex/react"
 import { api } from "../../convex/_generated/api"
+import type { Id } from "convex/_generated/dataModel"
 import { toast } from "sonner"
 import CountUp from "~/components/count-up"
 import { useNavigate, useRouterState } from "@tanstack/react-router"
@@ -28,16 +29,20 @@ type StatsProps = {
     blogs: number
     posts: number
   }
+  companies: Array<{ _id: Id<"companies">; name: string }>
+  projects: Array<{ _id: Id<"projects">; title: string; companyId: Id<"companies"> }>
+  blogs: Array<{ _id: Id<"blogs">; title: string; projectId: Id<"projects"> }>
+  posts: Array<{ _id: Id<"blogPosts">; title: string; blogId: Id<"blogs"> }>
 }
 
-export function SectionCards({ stats }: StatsProps) {
+export function SectionCards({ stats, companies, projects, blogs, posts }: StatsProps) {
   const [newType, setNewType] = React.useState<"company" | "project" | "blog" | "post" | null>(null)
   const [newModalOpen, setNewModalOpen] = React.useState(false)
 
-  const companiesQuery = useQuery(api.companies.list, {}) || []
-  const projectsQuery = useQuery(api.projects.list, {}) || []
-  const blogsQuery = useQuery(api.blogs.list, {}) || []
-  const postsQuery = useQuery(api.blogPosts.list, {}) || []
+  const companiesQuery = companies || []
+  const projectsQuery = projects || []
+  const blogsQuery = blogs || []
+  const postsQuery = posts || []
 
   const createCompany = useMutation(api.companies.create)
   const createProject = useMutation(api.projects.create)

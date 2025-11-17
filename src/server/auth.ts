@@ -27,6 +27,18 @@ export const fetchAuth = createServerFn({ method: "GET" }).handler(async () => {
   return { userId, token };
 });
 
+export const readAuthCookie = createServerFn({ method: "GET" }).handler(async () => {
+  const { createAuth } = await import("../../convex/auth");
+  const sessionCookieName = getCookieName(createAuth);
+  let token: string | undefined;
+  try {
+    token = getCookie(sessionCookieName);
+  } catch {
+    token = undefined;
+  }
+  return { token };
+});
+
 export const requireAuth = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await fetchAuth();
   if (!userId) {

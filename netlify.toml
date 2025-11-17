@@ -9,3 +9,8 @@
   NPM_CONFIG_FETCH_RETRIES = "5"
   NPM_CONFIG_FETCH_RETRY_MINTIME = "1000"
   NPM_CONFIG_FETCH_RETRY_MAXTIME = "60000"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

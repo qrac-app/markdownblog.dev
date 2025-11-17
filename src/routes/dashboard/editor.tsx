@@ -2,8 +2,13 @@ import { createFileRoute, useSearch } from "@tanstack/react-router"
 import { DashboardPageWrapper } from "~/components/dashboard/base"
 import { requireAuth } from "~/server/auth"
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "~/components/ui/resizable"
-import { EditorOverview } from "~/components/dashboard/editor"
-import { BlogPostViewer } from "~/components/dashboard/editor/tiptap-blog-post-editor"
+import * as React from "react"
+const EditorOverviewLazy = React.lazy(() =>
+  import("~/components/dashboard/editor").then((m) => ({ default: m.EditorOverview }))
+)
+const BlogPostViewerLazy = React.lazy(() =>
+  import("~/components/dashboard/editor/tiptap-blog-post-editor").then((m) => ({ default: m.BlogPostViewer }))
+)
 import { ScrollArea } from "~/components/ui/scroll-area"
 
 type SearchParams = {
@@ -37,12 +42,16 @@ function Page() {
           <ResizablePanelGroup direction="horizontal" className="min-h-0">
             <ResizablePanel defaultSize={hasSelection ? 33 : 100} minSize={20}>
               <ScrollArea className="h-full w-full">
-                <EditorOverview />
+                <React.Suspense fallback={<div className="p-4">Loading editor…</div>}>
+                  <EditorOverviewLazy />
+                </React.Suspense>
               </ScrollArea>
             </ResizablePanel>
             <ResizableHandle withHandle />
             <ResizablePanel defaultSize={hasSelection ? 67 : 0} minSize={hasSelection ? 35 : 0}>
-              <BlogPostViewer />
+              <React.Suspense fallback={<div className="p-4">Loading post…</div>}>
+                <BlogPostViewerLazy />
+              </React.Suspense>
             </ResizablePanel>
           </ResizablePanelGroup>
         </div>
