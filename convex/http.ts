@@ -19,7 +19,7 @@ http.route({
   method: "POST",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["write"] }, { auditPath: "/api/blogs/posts" });
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["write"] }, { auditPath: "/api/blogs/posts", auditOperation: "write" });
 
       const body = await req.json();
       const {
@@ -88,7 +88,7 @@ http.route({
   method: "GET",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/blogs/posts" });
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/blogs/posts", auditOperation: "read" });
       const url = new URL(req.url);
       const blogId = url.searchParams.get("blogId");
       if (!blogId) {
@@ -127,7 +127,7 @@ http.route({
   method: "GET",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/projects/posts" });
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/projects/posts", auditOperation: "read" });
       const url = new URL(req.url);
       const projectId = url.searchParams.get("projectId");
       if (!projectId) {
@@ -166,7 +166,7 @@ http.route({
   method: "GET",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/companies/posts" });
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/companies/posts", auditOperation: "read" });
       const url = new URL(req.url);
       const companyId = url.searchParams.get("companyId");
       if (!companyId) {
@@ -205,7 +205,7 @@ http.route({
   method: "GET",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/posts" });
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["read"] }, { auditPath: "/api/posts", auditOperation: "read" });
       const url = new URL(req.url);
       const postId = url.searchParams.get("id");
       if (!postId) {
@@ -249,7 +249,7 @@ http.route({
   method: "PATCH",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["write"] }, { auditPath: "/api/posts" });
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["write"] }, { auditPath: "/api/posts", auditOperation: "write" });
       const { id, title, content, settings, status } = await req.json();
       if (!id || typeof id !== "string") {
         return new Response(JSON.stringify({ error: "Missing or invalid id" }), {
@@ -300,7 +300,7 @@ http.route({
   method: "DELETE",
   handler: httpAction(async (ctx, req) => {
     try {
-      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["write"] }, { auditPath: "/api/posts" });
+      const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["write"] }, { auditPath: "/api/posts", auditOperation: "write" });
       const url = new URL(req.url);
       const postId = url.searchParams.get("id");
       if (!postId) {
