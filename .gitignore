@@ -28,3 +28,6 @@ app.config.timestamp_*.js
 
 markdownblog-e6c32dcb9493.json
 google-credentials-base64.txt
+
+# Local Netlify folder
+.netlify
