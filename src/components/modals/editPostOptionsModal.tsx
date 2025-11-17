@@ -51,7 +51,10 @@ export function EditPostOptionsModal({ open, onOpenChange, blogs, existingPosts,
         onOpenChange={onOpenChange}
         title="Edit Post"
         description="Choose how you want to edit this post."
-        onSubmit={(e) => { e.preventDefault() }}
+        onSubmit={(e) => {
+          e.preventDefault()
+          onOpenChange(false)
+        }}
         submitLabel="Close"
         contentClassName="w-full sm:max-w-[600px] lg:max-w-[720px]"
       >
@@ -80,7 +83,7 @@ export function EditPostOptionsModal({ open, onOpenChange, blogs, existingPosts,
           </Card>
         </div>
         <div className="sr-only">
-          <Button type="submit">Close</Button>
+          <Button type="submit" name="__modalSubmit">Close</Button>
         </div>
       </ModalScaffold>
 
