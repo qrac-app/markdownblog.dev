@@ -1,3 +1,11 @@
 [build]
   command = "vite build"
   publish = "dist/client"
+
+[build.environment]
+  NODE_VERSION = "20"
+  NPM_FLAGS = "--no-audit --no-fund --prefer-offline"
+  NPM_CONFIG_RETRY = "5"
+  NPM_CONFIG_FETCH_RETRIES = "5"
+  NPM_CONFIG_FETCH_RETRY_MINTIME = "1000"
+  NPM_CONFIG_FETCH_RETRY_MAXTIME = "60000"
