@@ -1,6 +1,12 @@
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "aimarkdownblog",
   "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2025-11-17",
-  "compatibility_flags": ["nodejs_compat"]
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "observability": {
+    "enabled": true
+  }
 }
