@@ -28,7 +28,7 @@ export default function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
   return (
     <Card className="max-w-md mx-auto">
@@ -76,9 +76,8 @@ export default function SignIn() {
               <div className="flex items-center gap-2">
                 <Checkbox
                   id="remember"
-                  onClick={() => {
-                    setRememberMe(!rememberMe);
-                  }}
+                  checked={rememberMe}
+                  onCheckedChange={(val) => setRememberMe(Boolean(val))}
                 />
                 <label htmlFor="remember" className="translate-y-[1.5px]">Remember me</label>
               </div>
@@ -113,7 +112,7 @@ export default function SignIn() {
             <Field>
               <Button
                 variant="secondary"
-                disabled={loading}
+                disabled={true} /* loading */
                 className="gap-2 w-full"
                 onClick={async () => {
                   setLoading(true);
@@ -149,7 +148,7 @@ export default function SignIn() {
                 }}
               >
                 <GithubIcon className="w-4 h-4" />
-                <span className="translate-y-px">Sign in GitHub</span>
+                <span className="translate-y-px">Sign in with GitHub</span>
               </Button>
 
               {/* <Button
