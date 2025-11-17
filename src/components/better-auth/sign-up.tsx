@@ -13,7 +13,7 @@ import { useState } from "react";
 import Loader2 from "~icons/lucide/loader";
 // import X from "~icons/lucide/x";
 
-import { signUp } from "~/lib/auth-client";
+import { signUp, signIn } from "~/lib/auth-client";
 import { toast } from "sonner";
 import { useRouter } from "~/hooks/use-router";
 import { FieldSeparator, Field, FieldDescription, FieldGroup, FieldLabel } from "../ui/field";
@@ -163,7 +163,7 @@ export default function SignUp() {
 										password,
 										name: `${email}`, // `${firstName} ${lastName}`,
 										image: undefined, // image ? await convertImageToBase64(image) : "",
-                                        callbackURL: "/dashboard/overview",
+										callbackURL: "/dashboard/overview",
 										fetchOptions: {
 											onResponse: () => {
 												setLoading(false);
@@ -174,9 +174,9 @@ export default function SignUp() {
 											onError: (ctx) => {
 												toast.error(ctx.error.message);
 											},
-                                            onSuccess: async () => {
-                                                router.push("/dashboard/overview");
-                                            },
+											onSuccess: async () => {
+												router.push("/dashboard/overview");
+											},
 										},
 									});
 								}}
@@ -191,7 +191,23 @@ export default function SignUp() {
 
 						<FieldSeparator>Or continue with</FieldSeparator>
 						<Field>
-							<Button variant="outline" type="button" className="w-full gap-2">
+							<Button
+								variant="outline"
+								type="button"
+								className="w-full gap-2"
+								disabled={loading}
+								onClick={async () => {
+									setLoading(true);
+									try {
+										await signIn.social({
+											provider: "github",
+											callbackURL: "/dashboard/overview",
+										});
+									} finally {
+										setLoading(false);
+									}
+								}}
+							>
 								<GithubIcon className="w-4 h-4" />
 								<span className="translate-y-px">Sign up with GitHub</span>
 							</Button>
