@@ -38,10 +38,18 @@ export function ModalScaffold({
   footerStart,
   scrollable = true,
 }: ModalScaffoldProps) {
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const submitter = (e as any).nativeEvent?.submitter as HTMLElement | undefined
+    if (!submitter) return
+    if (submitter instanceof HTMLButtonElement && submitter.name === "__modalSubmit") {
+      onSubmit(e)
+    }
+  }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={contentClassName ? contentClassName : "overflow-hidden"}>
-        <form onSubmit={onSubmit} className="flex flex-col gap-2">
+        <form onSubmit={handleFormSubmit} className="flex flex-col gap-2">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description ? (
@@ -61,7 +69,7 @@ export function ModalScaffold({
               <DialogClose asChild>
                 <Button variant="outline" type="button">Cancel</Button>
               </DialogClose>
-              <Button type="submit" disabled={submitDisabled}>{submitLabel}</Button>
+              <Button type="submit" name="__modalSubmit" disabled={submitDisabled}>{submitLabel}</Button>
             </div>
           </DialogFooter>
         </form>
