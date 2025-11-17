@@ -416,7 +416,7 @@ export function PostActions({ post }: { post: Doc<"blogPosts"> }) {
             language: payload.language,
             creativity: payload.creativity,
           })
-          if (payload.tags) {
+          if (payload.tags !== undefined) {
             await setPostKeywords({ postId: post._id, keywords: payload.tags })
           }
         }}
