@@ -6,11 +6,9 @@ import viteReact from '@vitejs/plugin-react'
 import Icons from 'unplugin-icons/vite'
 import netlify from '@netlify/vite-plugin-tanstack-start'
 
-export default defineConfig({
-  server: {
-    port: 3000,
-  },
-  plugins: [
+export default defineConfig(({ mode }) => {
+  const deployTarget = process.env.DEPLOY_TARGET || mode
+  const plugins = [
     tailwindcss(),
     tsConfigPaths({
       projects: ['./tsconfig.json'],
@@ -21,6 +19,17 @@ export default defineConfig({
       compiler: 'jsx',
       jsx: 'react',
     }),
-    netlify(),
-  ],
+  ]
+
+  if (deployTarget === 'netlify') {
+    plugins.push(netlify())
+  }
+
+  return {
+    server: {
+      port: 3000,
+    },
+    plugins,
+    base: deployTarget === 'cloudflare' ? (process.env.PUBLIC_ASSETS_BASE_URL || '/') : '/',
+  }
 })
