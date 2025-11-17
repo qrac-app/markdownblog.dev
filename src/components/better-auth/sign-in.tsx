@@ -95,6 +95,11 @@ export default function SignIn() {
                       email,
                       password,
                       rememberMe,
+                      callbackURL: "/dashboard/overview",
+                      fetchOptions: {
+                        onRequest: () => setLoading(true),
+                        onResponse: () => setLoading(false),
+                      },
                     });
                   } finally {
                     setLoading(false);
