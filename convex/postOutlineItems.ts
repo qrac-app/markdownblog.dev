@@ -1,24 +1,8 @@
 import { query, mutation } from "./_generated/server"
 import { v } from "convex/values"
 import { getAuthUserId } from "@convex-dev/auth/server"
-import type { Id } from "./_generated/dataModel"
-import type { MutationCtx } from "./_generated/server"
 import { HttpError } from "./lib/error"
-
-function isAuthorizedToWritePost(ctx: MutationCtx, userId: string, post: { blogId: Id<"blogs">; userId: string }) {
-  return (async () => {
-    const blog = await ctx.db.get(post.blogId)
-    if (!blog) return false
-    const project = await ctx.db.get(blog.projectId)
-    if (!project) return false
-    const membership = await ctx.db
-      .query("companyMembers")
-      .withIndex("by_company_and_user", (q) => q.eq("companyId", project.companyId).eq("userId", userId))
-      .unique()
-    const isProjectOwner = project.userId === userId
-    return Boolean(membership) || post.userId === userId || isProjectOwner
-  })()
-}
+import { canViewPost, canEditPost } from "./lib/accessControl"
 
 export const list = query({
   args: { postId: v.id("blogPosts") },
@@ -33,6 +17,12 @@ export const list = query({
     })
   ),
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId) return []
+    const post = await ctx.db.get(args.postId)
+    if (!post) return []
+    const authorized = await canViewPost(ctx, userId, post)
+    if (!authorized) return []
     const items = await ctx.db
       .query("postOutlineItems")
       .withIndex("by_post_and_order", (q) => q.eq("postId", args.postId))
@@ -58,7 +48,7 @@ export const setAll = mutation({
     if (!userId) throw new HttpError("Not authenticated", 401)
     const post = await ctx.db.get(args.postId)
     if (!post) throw new HttpError("Post not found", 404)
-    const authorized = await isAuthorizedToWritePost(ctx, userId, post)
+    const authorized = await canEditPost(ctx, userId, post)
     if (!authorized) throw new HttpError("Unauthorized", 403)
     const existing = await ctx.db
       .query("postOutlineItems")
@@ -97,7 +87,7 @@ export const reorder = mutation({
     if (!userId) throw new HttpError("Not authenticated", 401)
     const post = await ctx.db.get(args.postId)
     if (!post) throw new HttpError("Post not found", 404)
-    const authorized = await isAuthorizedToWritePost(ctx, userId, post)
+    const authorized = await canEditPost(ctx, userId, post)
     if (!authorized) throw new HttpError("Unauthorized", 403)
     const rows = await ctx.db
       .query("postOutlineItems")
