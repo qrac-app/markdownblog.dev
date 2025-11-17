@@ -148,7 +148,6 @@ export function EditPostTabbedModal({ open, onOpenChange, blogs, existingPost, o
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (currentStep !== 1) {
-      onOpenChange(false)
       return
     }
 
@@ -156,7 +155,6 @@ export function EditPostTabbedModal({ open, onOpenChange, blogs, existingPost, o
       try {
         await updateContent({ id: existingPost.id as Id<"blogPosts">, htmlContent: html, markdownContent: markdown })
         toast.success("Post content updated")
-        onOpenChange(false)
       } catch (err: unknown) {
         toast.error("Failed to update content", { description: getErrorMessage(err) })
       }

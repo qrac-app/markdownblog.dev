@@ -37,12 +37,10 @@ export function EditPostOptionsModal({ open, onOpenChange, blogs, existingPosts,
   const [contentOpen, setContentOpen] = React.useState(false)
 
   function openRegenerate() {
-    onOpenChange(false)
     if (existingPost) setRegenerateOpen(true)
   }
 
   function openContent() {
-    onOpenChange(false)
     if (existingPost) setContentOpen(true)
   }
 
@@ -53,7 +51,7 @@ export function EditPostOptionsModal({ open, onOpenChange, blogs, existingPosts,
         onOpenChange={onOpenChange}
         title="Edit Post"
         description="Choose how you want to edit this post."
-        onSubmit={(e) => { e.preventDefault(); onOpenChange(false) }}
+        onSubmit={(e) => { e.preventDefault() }}
         submitLabel="Close"
         contentClassName="w-full sm:max-w-[600px] lg:max-w-[720px]"
       >

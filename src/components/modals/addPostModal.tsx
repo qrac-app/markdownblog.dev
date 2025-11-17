@@ -176,7 +176,6 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (currentStep !== 1) {
-      onOpenChange(false)
       return
     }
     const nameClean = name.trim()
@@ -201,7 +200,6 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       try {
         await setOutline({ postId: existingPost.id as Id<"blogPosts">, items: outlineItems })
       } catch {}
-      onOpenChange(false)
       return
     }
     const newId = await onCreate(payload)

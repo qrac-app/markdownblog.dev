@@ -36,7 +36,6 @@ export function EditPostContentModal({ open, onOpenChange, postId }: EditPostCon
     try {
       await updateContent({ id: postId, htmlContent: html, markdownContent: markdown })
       toast.success("Post content updated")
-      onOpenChange(false)
     } catch (err: unknown) {
       console.error(err)
       toast.error("Failed to update content", { description: getErrorMessage(err) })
