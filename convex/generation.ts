@@ -32,9 +32,21 @@ export const generatePostDraft = action({
     await ctx.runMutation(internal.generationJobs.logPrompt, { postId, jobType: "draft", prompt, modelName });
 
     try {
+      const creativity =
+        typeof context.post.creativity === "number"
+          ? context.post.creativity
+          : typeof context.preferences.creativity === "number"
+          ? context.preferences.creativity
+          : 1;
+      const temperature = Math.max(0, Math.min(2, Number(creativity)));
+
       const result = await generateText({
         model: model,
-        tools: { google_search: vertex.tools.googleSearch({}) },
+        temperature,
+        tools: {
+          google_search: vertex.tools.googleSearch({}),
+          url_context: vertex.tools.urlContext({}),
+        },
         prompt,
       });
 
