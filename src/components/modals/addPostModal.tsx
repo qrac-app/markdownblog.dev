@@ -86,6 +86,7 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
   const updateContentMutation = useMutation(api.blogPosts.updateContent)
   const updateSettings = useMutation(api.blogPosts.updateSettings)
   const createSource = useMutation(api.sources.create)
+  const setPostSources = useMutation(api.sources.replacePostSources)
   const setOutline = useMutation(api.postOutlineItems.setAll)
   const postDoc = useQuery(api.blogPosts.get, createdPostId ? { id: createdPostId as Id<"blogPosts"> } : "skip")
   const dashboardSearch = useSearch({ from: "/dashboard" })
@@ -201,6 +202,12 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
       try {
         await setOutline({ postId: existingPost.id as Id<"blogPosts">, items: outlineItems })
       } catch {}
+      try {
+        const urls = sources
+          .map((s) => ({ url: s.url.trim(), title: s.title?.trim() || undefined, description: s.description?.trim() || undefined }))
+          .filter((s) => !!s.url)
+        await setPostSources({ postId: existingPost.id as Id<"blogPosts">, urls })
+      } catch {}
       return
     }
     const newId = await onCreate(payload)
@@ -293,6 +300,12 @@ export function AddPostModal({ open, onOpenChange, blogs, onCreate, existingPost
                 dontUseEmDashes,
                 inlineSources,
               })
+            } catch {}
+            try {
+              const urls = sources
+                .map((s) => ({ url: s.url.trim(), title: s.title?.trim() || undefined, description: s.description?.trim() || undefined }))
+                .filter((s) => !!s.url)
+              await setPostSources({ postId: existingPost.id as Id<"blogPosts">, urls })
             } catch {}
             try {
               await updateContentMutation({ id: existingPost.id as Id<"blogPosts">, htmlContent: "", markdownContent: "" })
