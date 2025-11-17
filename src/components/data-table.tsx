@@ -501,6 +501,15 @@ export function DataTable({
   async function updateCompanySubmit(id: string, payload: AddCompanyPayload) {
     try {
       await updateCompany({ id: getTypedIdFor("company", id), name: payload.name, description: payload.description, website: payload.website })
+      if (payload.preferences !== undefined) {
+        await setCompanyPreferences({ companyId: getTypedIdFor("company", id), ...payload.preferences })
+      }
+      if (payload.sources !== undefined) {
+        const urls = (payload.sources || [])
+          .map((s) => ({ url: s.url?.trim() || "", title: s.title?.trim() || undefined, description: s.description?.trim() || undefined }))
+          .filter((s) => !!s.url)
+        await replaceCompanySources({ companyId: getTypedIdFor("company", id), urls })
+      }
       setData((prev) => prev.map((r) => (r.id === `company:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Company updated")
     } catch (err: unknown) {
@@ -512,6 +521,15 @@ export function DataTable({
   async function updateProjectSubmit(id: string, payload: AddProjectPayload) {
     try {
       await updateProject({ id: getTypedIdFor("project", id), title: payload.name, description: payload.description, url: payload.url })
+      if (payload.keywords !== undefined) {
+        await setProjectKeywords({ projectId: getTypedIdFor("project", id), keywords: payload.keywords })
+      }
+      if (payload.sources !== undefined) {
+        const urls = (payload.sources || [])
+          .map((s) => ({ url: s.url?.trim() || "", title: s.title?.trim() || undefined, description: s.description?.trim() || undefined }))
+          .filter((s) => !!s.url)
+        await replaceProjectSources({ projectId: getTypedIdFor("project", id), urls })
+      }
       setData((prev) => prev.map((r) => (r.id === `project:${id}` ? { ...r, name: payload.name } : r)))
       toast.success("Project updated")
     } catch (err: unknown) {
@@ -523,14 +541,14 @@ export function DataTable({
   async function updateBlogSubmit(id: string, payload: AddBlogPayload) {
     try {
       await updateBlog({ id: getTypedIdFor("blog", id), title: payload.name, description: payload.description, url: payload.url })
-      if (payload.keywords) {
+      if (payload.keywords !== undefined) {
         await setBlogKeywords({ blogId: getTypedIdFor("blog", id), keywords: payload.keywords })
       }
-      if (payload.guidelines) {
-        const items = payload.guidelines.map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
+      if (payload.guidelines !== undefined) {
+        const items = (payload.guidelines || []).map((g, idx) => ({ guidelineType: g.guidelineType, content: g.content, selectedOptions: g.selectedOptions, order: idx + 1 }))
         await setBlogGuidelines({ blogId: getTypedIdFor("blog", id), items })
       }
-      if (payload.sources) {
+      if (payload.sources !== undefined) {
         await setBlogSources({ blogId: getTypedIdFor("blog", id), urls: payload.sources })
       }
       setData((prev) => prev.map((r) => (r.id === `blog:${id}` ? { ...r, name: payload.name } : r)))
@@ -553,7 +571,7 @@ export function DataTable({
         language: payload.language,
         creativity: payload.creativity,
       })
-      if (payload.tags) {
+      if (payload.tags !== undefined) {
         const postId = getTypedIdFor("post", id)
         await setPostKeywords({ postId, keywords: payload.tags })
       }
@@ -739,6 +757,8 @@ export function DataTable({
   const setBlogGuidelines = useMutation(api.blogGuidelines.set)
   const createSource = useMutation(api.sources.create)
   const setBlogSources = useMutation(api.sources.setBlogSources)
+  const replaceCompanySources = useMutation(api.sources.replaceCompanySources)
+  const replaceProjectSources = useMutation(api.sources.replaceProjectSources)
   const setFavoriteMutation = useMutation(api.preferences.setFavorite)
   const reorderMutation = useMutation(api.preferences.reorder)
   const navigate = useNavigate({ from: "/dashboard" })
@@ -856,7 +876,7 @@ export function DataTable({
       } else if (type === "post") {
         const { name, parentBlogId, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity, tags } = payload as AddPostPayload
         const newPostId = await createPost({ blogId: getTypedIdFor("blog", parentBlogId), title: name, topicDescription, lengthInWords, toneOfVoice, pointOfView, language, creativity })
-        if (tags && tags.length) {
+        if (tags !== undefined) {
           await setPostKeywords({ postId: newPostId, keywords: tags })
         }
         const blog = blogsQuery.find((b) => String(b._id) === String(parentBlogId))

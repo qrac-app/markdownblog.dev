@@ -25,6 +25,8 @@ export function CompanyActions({ company }: { company: Doc<"companies"> }) {
   const removeCompany = useMutation(api.companies.remove)
   const createProject = useMutation(api.projects.create)
   const updateCompany = useMutation(api.companies.update)
+  const setCompanyPreferences = useMutation(api.companyPreferences.set)
+  const replaceCompanySources = useMutation(api.sources.replaceCompanySources)
   const { selectProject, selectCompany, clearSelection, search } = useEditorSelection()
   const { companies, projects } = useEditorData()
 
@@ -89,6 +91,15 @@ export function CompanyActions({ company }: { company: Doc<"companies"> }) {
             description: payload.description,
             website: payload.website,
           })
+          if (payload.preferences !== undefined) {
+            await setCompanyPreferences({ companyId: company._id, ...payload.preferences })
+          }
+          if (payload.sources !== undefined) {
+            const urls = (payload.sources || [])
+              .map((s) => ({ url: s.url?.trim() || "", title: s.title?.trim() || undefined, description: s.description?.trim() || undefined }))
+              .filter((s) => !!s.url)
+            await replaceCompanySources({ companyId: company._id, urls })
+          }
         }}
       />
 
