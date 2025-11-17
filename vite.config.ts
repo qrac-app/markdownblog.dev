@@ -16,11 +16,11 @@ export default defineConfig({
       projects: ['./tsconfig.json'],
     }),
     tanstackStart(),
-    netlify(),
     viteReact(),
     Icons({
       compiler: 'jsx',
       jsx: 'react',
     }),
+    netlify(),
   ],
 })
