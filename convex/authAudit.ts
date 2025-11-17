@@ -1,5 +1,7 @@
 import { internalMutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { HttpError } from "./lib/error";
 
 export const recordEvent = internalMutation({
   args: {
@@ -38,8 +40,15 @@ export const listRecent = query({
     })
   ),
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+
     const limit = Math.max(1, Math.min(args.limit ?? 100, 200));
-    const rows = await ctx.db.query("authAudit").order("desc").take(limit);
+    const rows = await ctx.db
+      .query("authAudit")
+      .withIndex("by_user_and_created", (q) => q.eq("userId", userId))
+      .order("desc")
+      .take(limit);
     return rows;
   },
 });
