@@ -32,6 +32,10 @@ export function BlogPostViewer() {
   const debouncedMarkdown = useDebouncedValue(markdownDraft, 500)
   const updateContent = useMutation(api.blogPosts.updateContent)
   const [isSwitching, setIsSwitching] = useState(false)
+  const lastServerHtmlRef = useRef<string>('')
+  const lastServerMdRef = useRef<string>('')
+  const lastSavedByViewerTsRef = useRef<number>(0)
+  const lastSeenServerUpdatedAtRef = useRef<number>(0)
 
   // Initialize draft from active post on mount or when activePost loads
   useEffect(() => {
@@ -71,13 +75,14 @@ export function BlogPostViewer() {
           const currentMd = markdownDraft ?? ''
           const serverHtml = activePost.htmlContent ?? ''
           const serverMd = activePost.markdownContent ?? ''
-          
+
           if (currentHtml !== serverHtml || currentMd !== serverMd) {
             await updateContent({
               id: draftOwnerRef.current,
               htmlContent: currentHtml,
               markdownContent: currentMd
             })
+            lastSavedByViewerTsRef.current = Date.now()
           }
         }
         
@@ -122,6 +127,7 @@ export function BlogPostViewer() {
     
     const ownerPost = allPosts.find((p) => p._id === draftOwnerRef.current)
     if (!ownerPost) return
+    if ((ownerPost.updatedAt ?? 0) > lastSavedByViewerTsRef.current) return
     
     // Check if debounced values have caught up with current draft
     if (debounced !== draft || debouncedMarkdown !== markdownDraft) return
@@ -143,6 +149,9 @@ export function BlogPostViewer() {
           htmlContent: debounced,
           markdownContent: debouncedMarkdown ?? '',
         })
+        lastSavedByViewerTsRef.current = Date.now()
+        lastServerHtmlRef.current = debounced
+        lastServerMdRef.current = debouncedMarkdown ?? ''
       } catch (err) {
         if (cancelled) return
         console.error('Failed to save post:', err)
@@ -155,6 +164,24 @@ export function BlogPostViewer() {
       cancelled = true
     }
   }, [debounced, debouncedMarkdown, isSwitching, allPosts, updateContent])
+
+  useEffect(() => {
+    if (!activePostId || !activePost) return
+    const serverHtml = activePost.htmlContent ?? ''
+    const serverMd = activePost.markdownContent ?? ''
+    const changed = serverHtml !== lastServerHtmlRef.current || serverMd !== lastServerMdRef.current
+    const safe = !isSwitching && draftOwnerRef.current === activePostId && draft === lastServerHtmlRef.current && (markdownDraft ?? '') === lastServerMdRef.current
+    lastServerHtmlRef.current = serverHtml
+    lastServerMdRef.current = serverMd
+    const externalUpdate = (activePost.updatedAt ?? 0) > lastSavedByViewerTsRef.current
+    if ((changed && safe) || externalUpdate) {
+      const ai = (activePost.aiOutputContent ?? '').trim()
+      setDraft((serverHtml || ai || '').trim())
+      setMarkdownDraft((serverMd || ai || '').trim())
+      lastSavedByViewerTsRef.current = activePost.updatedAt ?? Date.now()
+    }
+    lastSeenServerUpdatedAtRef.current = activePost.updatedAt ?? 0
+  }, [activePostId, activePost, activePost?.htmlContent, activePost?.markdownContent, activePost?.updatedAt, isSwitching, draft, markdownDraft])
 
   useEffect(() => {
     if (!activePostId || !activePost) return
