@@ -333,12 +333,6 @@ http.route({
           headers: { "content-type": "application/json" },
         });
       }
-      if (!post) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 403,
-          headers: { "content-type": "application/json" },
-        });
-      }
 
       const links = [
         { rel: "self", href: `/api/posts?id=${postId}` },
@@ -393,12 +387,6 @@ http.route({
       if (!post) {
         return new Response(JSON.stringify({ error: "Post not found" }), {
           status: 404,
-          headers: { "content-type": "application/json" },
-        });
-      }
-      if (!post) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 403,
           headers: { "content-type": "application/json" },
         });
       }
@@ -465,12 +453,6 @@ http.route({
       if (!post) {
         return new Response(JSON.stringify({ error: "Post not found" }), {
           status: 404,
-          headers: { "content-type": "application/json" },
-        });
-      }
-      if (!post) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 403,
           headers: { "content-type": "application/json" },
         });
       }
