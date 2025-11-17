@@ -1,6 +1,6 @@
 # Markdown Blog
 
-A AI blog post generator.
+An AI blog post generator.
 
 > https://markdownblog.dev
 
