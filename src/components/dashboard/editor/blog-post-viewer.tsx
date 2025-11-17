@@ -195,6 +195,8 @@ export function BlogPostViewer() {
         onChange={setDraft}
         onMarkdownChange={setMarkdownDraft}
         onClose={clearPostSelection}
+        fileBaseName={(activePost.slug || activePost.title).toLowerCase()}
+        fileDateTs={activePost.updatedAt}
       />
     </div>
   )
