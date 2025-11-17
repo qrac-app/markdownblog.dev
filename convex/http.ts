@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { getErrorMessage, getHttpStatus } from "./lib/error";
 import { verifyApiKeyForRequest } from "./lib/apiKeyAuth";
 import { validatePostCreationBody } from "./lib/validation";
+import { assertValidConvexId, isValidConvexId } from "./lib/ids";
 
 const http = router;
 
@@ -43,7 +44,7 @@ http.route({
 
       const postId = await ctx.runMutation(internal.blogPosts.createForUser, {
         userId: apiKeyData.userId,
-        blogId: blogId as Id<"blogs">,
+        blogId: assertValidConvexId(blogId, "blogId") as Id<"blogs">,
         title,
         topicDescription,
         lengthInWords,
@@ -97,9 +98,15 @@ http.route({
           headers: { "content-type": "application/json" },
         });
       }
+      if (!isValidConvexId(blogId)) {
+        return new Response(JSON.stringify({ error: "Invalid blogId format" }), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        });
+      }
 
       const rows = await ctx.runQuery(internal.blogPosts.listByBlog, { userId: apiKeyData.userId, blogId: blogId as Id<"blogs"> });
-      const items = rows.map((r: any) => ({ id: r._id, title: r.title, blogId: r.blogId }));
+      const items = rows.map((r) => ({ id: r._id, title: r.title, blogId: r.blogId }));
 
       const links = [
         { rel: "self", href: `/api/blogs/posts?blogId=${blogId}` },
@@ -136,9 +143,15 @@ http.route({
           headers: { "content-type": "application/json" },
         });
       }
+      if (!isValidConvexId(projectId)) {
+        return new Response(JSON.stringify({ error: "Invalid projectId format" }), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        });
+      }
 
       const rows = await ctx.runQuery(internal.blogPosts.listByProject, { userId: apiKeyData.userId, projectId: projectId as Id<"projects"> });
-      const items = rows.map((r: any) => ({ id: r._id, title: r.title, blogId: r.blogId }));
+      const items = rows.map((r) => ({ id: r._id, title: r.title, blogId: r.blogId }));
 
       const links = [
         { rel: "self", href: `/api/projects/posts?projectId=${projectId}` },
@@ -175,9 +188,15 @@ http.route({
           headers: { "content-type": "application/json" },
         });
       }
+      if (!isValidConvexId(companyId)) {
+        return new Response(JSON.stringify({ error: "Invalid companyId format" }), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        });
+      }
 
       const rows = await ctx.runQuery(internal.blogPosts.listByCompany, { userId: apiKeyData.userId, companyId: companyId as Id<"companies"> });
-      const items = rows.map((r: any) => ({ id: r._id, title: r.title, blogId: r.blogId }));
+      const items = rows.map((r) => ({ id: r._id, title: r.title, blogId: r.blogId }));
 
       const links = [
         { rel: "self", href: `/api/companies/posts?companyId=${companyId}` },
@@ -210,6 +229,12 @@ http.route({
       const postId = url.searchParams.get("id");
       if (!postId) {
         return new Response(JSON.stringify({ error: "Missing id" }), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (!isValidConvexId(postId)) {
+        return new Response(JSON.stringify({ error: "Invalid id format" }), {
           status: 400,
           headers: { "content-type": "application/json" },
         });
@@ -253,6 +278,12 @@ http.route({
       const { id, title, content, settings, status } = await req.json();
       if (!id || typeof id !== "string") {
         return new Response(JSON.stringify({ error: "Missing or invalid id" }), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (!isValidConvexId(id)) {
+        return new Response(JSON.stringify({ error: "Invalid id format" }), {
           status: 400,
           headers: { "content-type": "application/json" },
         });
@@ -305,6 +336,12 @@ http.route({
       const postId = url.searchParams.get("id");
       if (!postId) {
         return new Response(JSON.stringify({ error: "Missing id" }), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (!isValidConvexId(postId)) {
+        return new Response(JSON.stringify({ error: "Invalid id format" }), {
           status: 400,
           headers: { "content-type": "application/json" },
         });
