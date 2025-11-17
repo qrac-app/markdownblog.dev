@@ -203,6 +203,10 @@ export default function SignUp() {
 											provider: "github",
 											callbackURL: "/dashboard/overview",
 										});
+									} catch (error) {
+										toast.error(
+											error instanceof Error ? error.message : "Failed to sign in with GitHub",
+										);
 									} finally {
 										setLoading(false);
 									}
