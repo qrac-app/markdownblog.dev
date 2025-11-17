@@ -275,7 +275,7 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     try {
       const apiKeyData = await verifyApiKeyForRequest(ctx, req, { posts: ["write"] }, { auditPath: "/api/posts", auditOperation: "write" });
-      const { id, title, content, settings, status } = await req.json();
+      const { id, title, htmlContent, markdownContent, settings, status } = await req.json();
       if (!id || typeof id !== "string") {
         return new Response(JSON.stringify({ error: "Missing or invalid id" }), {
           status: 400,
@@ -300,8 +300,11 @@ http.route({
       if (typeof title === "string") {
         await ctx.runMutation(internal.blogPosts.updateForUser, { userId: apiKeyData.userId, id: id as Id<"blogPosts">, title });
       }
-      if (typeof content === "string") {
-        await ctx.runMutation(internal.blogPosts.updateContentForUser, { userId: apiKeyData.userId, id: id as Id<"blogPosts">, htmlContent: content, markdownContent: content });
+      if (typeof htmlContent === "string" || typeof markdownContent === "string") {
+        const payload: any = { userId: apiKeyData.userId, id: id as Id<"blogPosts"> };
+        if (typeof htmlContent === "string") payload.htmlContent = htmlContent;
+        if (typeof markdownContent === "string") payload.markdownContent = markdownContent;
+        await ctx.runMutation(internal.blogPosts.updateContentForUser, payload);
       }
       if (settings && typeof settings === "object") {
         await ctx.runMutation(internal.blogPosts.updateSettingsForUser, { userId: apiKeyData.userId, id: id as Id<"blogPosts">, ...settings });
