@@ -110,7 +110,7 @@ import { EditPostTabbedModal } from "~/components/modals/editPostTabbedModal"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "../../convex/_generated/api"
 import { toast } from "sonner"
-import type { Id } from "convex/_generated/dataModel"
+import type * as DataModel from "convex/_generated/dataModel"
 import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router"
 import { getErrorMessage, formatCountNoun } from "~/lib/utils"
 import { useDebouncedValue } from "~/hooks/use-debounced-value"
@@ -118,32 +118,32 @@ import { useDebouncedValue } from "~/hooks/use-debounced-value"
 type coreEntityType = "company" | "project" | "blog" | "post"
 
 type CompanyEdit = {
-  id: Id<"companies">
+  id: DataModel.Id<"companies">
   name: string
   description?: string
   website?: string
 }
 
 type ProjectEdit = {
-  id: Id<"projects">
+  id: DataModel.Id<"projects">
   title: string
   description?: string
   url?: string
-  companyId: Id<"companies">
+  companyId: DataModel.Id<"companies">
 }
 
 type BlogEdit = {
-  id: Id<"blogs">
+  id: DataModel.Id<"blogs">
   title: string
   description?: string
   url?: string
-  projectId: Id<"projects">
+  projectId: DataModel.Id<"projects">
 }
 
 type PostEdit = {
-  id: Id<"blogPosts">
+  id: DataModel.Id<"blogPosts">
   title: string
-  blogId: Id<"blogs">
+  blogId: DataModel.Id<"blogs">
   topicDescription?: string
   lengthInWords: number
   toneOfVoice: "authoritative" | "conversational" | "educational" | "technical" | "analytical" | "inspirational" | "empathetic"
@@ -216,8 +216,16 @@ function DraggableRow({ row }: { row: Row<z.infer<typeof schema>> }) {
 
 export function DataTable({
   data: initialData,
+  companies,
+  projects,
+  blogs,
+  posts,
 }: {
   data: z.infer<typeof schema>[]
+  companies: Array<DataModel.Doc<"companies">>
+  projects: Array<DataModel.Doc<"projects">>
+  blogs: Array<DataModel.Doc<"blogs">>
+  posts: Array<DataModel.Doc<"blogPosts">>
 }) {
   const [data, setData] = React.useState(() => initialData)
   // Keep table data in sync when the parent provides updated rows from queries.
@@ -741,10 +749,10 @@ export function DataTable({
   const [newType, setNewType] = React.useState<coreEntityType | null>(null)
   const [newModalOpen, setNewModalOpen] = React.useState(false)
 
-  const companiesQuery = useQuery(api.companies.list, {}) || []
-  const projectsQuery = useQuery(api.projects.list, {}) || []
-  const blogsQuery = useQuery(api.blogs.list, {}) || []
-  const postsQuery = useQuery(api.blogPosts.list, {}) || []
+  const companiesQuery = companies || []
+  const projectsQuery = projects || []
+  const blogsQuery = blogs || []
+  const postsQuery = posts || []
 
   const createCompany = useMutation(api.companies.create)
   const createProject = useMutation(api.projects.create)
@@ -763,11 +771,11 @@ export function DataTable({
   const reorderMutation = useMutation(api.preferences.reorder)
   const navigate = useNavigate({ from: "/dashboard" })
 
-  function getTypedIdFor(type: "company", id: string): Id<"companies">
-  function getTypedIdFor(type: "project", id: string): Id<"projects">
-  function getTypedIdFor(type: "blog", id: string): Id<"blogs">
-  function getTypedIdFor(type: "post", id: string): Id<"blogPosts">
-  function getTypedIdFor(type: coreEntityType, id: string): Id<"companies" | "projects" | "blogs" | "blogPosts">
+  function getTypedIdFor(type: "company", id: string): DataModel.Id<"companies">
+  function getTypedIdFor(type: "project", id: string): DataModel.Id<"projects">
+  function getTypedIdFor(type: "blog", id: string): DataModel.Id<"blogs">
+  function getTypedIdFor(type: "post", id: string): DataModel.Id<"blogPosts">
+  function getTypedIdFor(type: coreEntityType, id: string): DataModel.Id<"companies" | "projects" | "blogs" | "blogPosts">
   function getTypedIdFor(type: coreEntityType, id: string) {
     if (type === "company") {
       const doc = companiesQuery.find((c) => String(c._id) === String(id))

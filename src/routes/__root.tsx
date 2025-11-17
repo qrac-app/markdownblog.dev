@@ -11,7 +11,7 @@ import appCss from '@/styles/app.css?url'
 import { ConvexQueryClient } from '@convex-dev/react-query'
 import { ConvexReactClient } from 'convex/react'
 import { ConvexBetterAuthProvider } from '@convex-dev/better-auth/react'
-import { fetchAuth } from "~/server/auth"
+import { readAuthCookie, fetchAuth } from "~/server/auth"
 import { authClient } from '~/lib/auth-client'
 import { ThemeProvider } from "~/components/provider/theme-provider"
 import { Toaster } from "~/components/ui/sonner"
@@ -64,17 +64,20 @@ export const Route = createRootRouteWithContext<{
     ],
   }),
   beforeLoad: async (ctx) => {
-    // all queries, mutations and action made with TanStack Query will be
-    // authenticated by an identity token.
-    const { userId, token } = await fetchAuth()
-
-    // During SSR only (the only time serverHttpClient exists),
-    // set the auth token to make HTTP queries with.
+    const pathname = ctx.location.pathname
+    const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/onboarding")
+    if (isProtected) {
+      const { userId, token } = await fetchAuth()
+      if (token) {
+        ctx.context.convexQueryClient.serverHttpClient?.setAuth(token)
+      }
+      return { userId, token }
+    }
+    const { token } = await readAuthCookie()
     if (token) {
       ctx.context.convexQueryClient.serverHttpClient?.setAuth(token)
     }
-
-    return { userId, token }
+    return { userId: undefined, token }
   },
   notFoundComponent: () => <div>Route not found</div>,
   component: RootComponent,
