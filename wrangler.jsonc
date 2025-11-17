@@ -1,5 +1,5 @@
 {
-  "name": "markdownblog-dev-ssr",
+  "name": "aimarkdownblog",
   "main": "dist/server/server.js",
   "compatibility_date": "2025-11-17",
   "compatibility_flags": ["nodejs_compat"]
