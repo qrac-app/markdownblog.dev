@@ -1,0 +1,347 @@
+@layer base {
+  * {
+    @apply border-border outline-ring/50 overscroll-none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  /* Text selection highlight */
+  ::selection {
+    @apply bg-primary/20;
+  }
+
+  ::-moz-selection {
+    @apply bg-primary/20;
+  }
+
+  .tiptap .shiki code:first-child {
+    text-indent: 0 !important;
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  body {
+    @apply bg-background text-foreground min-h-svh w-full;
+    letter-spacing: var(--tracking-normal);
+  }
+
+  /* Prevent browser autofill styling */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 30px var(--input) inset !important;
+    -webkit-text-fill-color: var(--foreground) !important;
+    background-color: var(--input) !important;
+    background-clip: content-box !important;
+  }
+
+  /* Firefox autofill styling */
+  input:-moz-autofill {
+    background-color: var(--input) !important;
+    color: var(--foreground) !important;
+  }
+}
+
+html,
+body {
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+body {
+  position: relative;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  .CollapsibleContent {
+    overflow: hidden;
+  }
+  .CollapsibleContent[data-state='open'] {
+    animation: slideDown 300ms ease-out;
+  }
+  .CollapsibleContent[data-state='closed'] {
+    animation: slideUp 300ms ease-out;
+  }
+  @keyframes slideDown {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-collapsible-content-height);
+    }
+  }
+  @keyframes slideUp {
+    from {
+      height: var(--radix-collapsible-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+
+  /* Pre and code elements */
+  .prose pre {
+    @apply bg-muted/30 rounded-lg border;
+    padding: 1rem !important;
+    overflow-x: auto;
+  }
+  .dark .prose pre {
+    @apply bg-muted/50;
+  }
+
+  .prose pre code {
+    @apply bg-transparent;
+    font-size: 0.875rem !important;
+    line-height: 1.5 !important;
+  }
+
+  /* Stronger specificity for code block background */
+  .prose figure[data-rehype-pretty-code-figure] pre {
+    background-color: oklch(0.985 0 0) !important; /* lighter in light mode */
+  }
+  .dark .prose figure[data-rehype-pretty-code-figure] pre {
+    background-color: oklch(
+      0.23 0 0
+    ) !important; /* slightly stronger in dark mode */
+  }
+
+  /* Inline code */
+  .prose :not(pre) > code {
+    @apply bg-muted rounded px-2 py-1 font-mono text-sm;
+    color: inherit !important;
+  }
+
+  /* Override background for Tiptap code block elements */
+  .tiptap .shiki,
+  .tiptap .shiki code,
+  .tiptap .shiki span {
+    background-color: transparent !important;
+  }
+  /* Remove Tailwind Typography backticks around inline code */
+  .prose :not(pre) > code::before,
+  .prose :not(pre) > code::after {
+    content: none !important;
+  }
+
+  /* Code block line highlighting */
+  .prose pre .highlighted {
+    @apply bg-muted/70 -mx-4 block px-4;
+  }
+
+  /* Word highlighting in code */
+  .prose pre .word {
+    @apply bg-primary/20 rounded px-1;
+  }
+
+  /* Tables styling */
+  .prose table {
+    @apply border-border w-full rounded-lg border;
+    border-collapse: separate; /* allow rounded corners */
+    border-spacing: 0;
+    overflow: hidden; /* clip inner cell corners */
+  }
+
+  .prose th,
+  .prose td {
+    @apply border-border border py-1.5;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+    padding-top: 0.125rem !important;
+    padding-bottom: 0rem !important;
+  }
+
+  .prose th {
+    @apply bg-muted font-semibold;
+  }
+
+  .prose tbody tr:nth-child(even) {
+    @apply bg-muted/30;
+  }
+
+  /* rehype-pretty-code: apply Shiki token colors without hiding elements */
+  /* Spans carry both --shiki-light and --shiki-dark variables; choose by mode */
+  .prose pre code span {
+    color: var(--shiki-light) !important;
+  }
+  .dark .prose pre code span {
+    color: var(--shiki-dark) !important;
+  }
+
+  /* whole-code foreground for caret/selection consistency */
+  .prose pre code {
+    color: var(--shiki-light, inherit);
+  }
+  .dark .prose pre code {
+    color: var(--shiki-dark, inherit);
+  }
+
+  /* Tiptap CodeBlockShiki extension dark mode support */
+  @media (prefers-color-scheme: dark) {
+    .tiptap .shiki,
+    .tiptap .shiki span {
+      color: var(--shiki-dark) !important;
+      background-color: var(--shiki-dark-bg) !important;
+    }
+  }
+
+  /* Tiptap Table selection, resizing, and wrapper styles */
+  .tiptap .tableWrapper {
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  .tiptap table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .tiptap td,
+  .tiptap th {
+    border: 1px solid var(--color-border);
+    box-sizing: border-box;
+    min-width: 1em;
+    padding: 6px 8px;
+    position: relative;
+    vertical-align: top;
+  }
+
+  .tiptap th {
+    background-color: var(--color-muted);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  /* Cell selection highlight */
+  .tiptap .selectedCell:after {
+    background: color-mix(in oklch, var(--color-muted) 50%, transparent);
+    content: '';
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+    position: absolute;
+    z-index: 2;
+  }
+
+  .tiptap .column-resize-handle {
+    background-color: var(--color-primary);
+    bottom: -2px;
+    pointer-events: none;
+    position: absolute;
+    right: -2px;
+    top: 0;
+    width: 4px;
+  }
+
+  .tiptap.resize-cursor {
+    cursor: ew-resize;
+    cursor: col-resize;
+  }
+
+  /* Class-based dark mode support for Tiptap CodeBlockShiki */
+  html.dark .tiptap .shiki,
+  html.dark .tiptap .shiki span {
+    color: var(--shiki-dark) !important;
+    background-color: var(--shiki-dark-bg) !important;
+  }
+
+  /* Data attribute dark mode support for Tiptap CodeBlockShiki */
+  [data-theme='dark'] .tiptap .shiki,
+  [data-theme='dark'] .tiptap .shiki span {
+    color: var(--shiki-dark) !important;
+    background-color: var(--shiki-dark-bg) !important;
+  }
+
+  .tiptap .shiki,
+  .tiptap pre.shiki {
+    position: relative !important;
+  }
+
+  /* Collapse separator image; keep trailing <br> for caret in empty blocks */
+  .tiptap pre.shiki code > img.ProseMirror-separator,
+  .tiptap img.ProseMirror-separator {
+    display: none !important;
+  }
+
+  /* Ensure caret is visible in code blocks */
+  .tiptap pre.shiki,
+  .tiptap pre.shiki code {
+    caret-color: oklch(0.9702 0 0) !important;
+  }
+
+  /* Always provide a caret anchor in code blocks */
+  .tiptap pre.shiki code:empty::after {
+    content: '\200B';
+    color: transparent;
+  }
+
+  /* Also ensure the tiptap container allows absolute positioning */
+  .tiptap {
+    position: relative !important;
+    overflow: visible !important;
+  }
+
+  /* Ensure all parent containers allow overflow for positioning */
+  .tiptap * {
+    overflow: visible !important;
+  }
+
+  /* Code block language labels */
+  .code-language-label {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    padding: 0.25rem 0.5rem !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    font-family:
+      ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+      'Liberation Mono', monospace !important;
+    z-index: 9999 !important;
+    border-radius: 0.25rem !important;
+    pointer-events: none !important;
+    user-select: none !important;
+    white-space: nowrap !important;
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transition: opacity 0.2s ease !important;
+    @apply bg-primary text-primary-foreground border-primary/20;
+  }
+
+  /* Make label transparent on code block hover */
+  .shiki:hover .code-language-label,
+  pre.shiki:hover .code-language-label {
+    opacity: 0 !important;
+  }
+
+  #nprogress .bar {
+    z-index: 2147483647 !important;
+  }
+
+  /* Math block styling - ensure text is not muted */
+  .tiptap [data-type="block-math"] .block-math-inner,
+  .tiptap [data-type="block-math"] .katex,
+  .tiptap [data-type="block-math"] .katex *,
+  .prose [data-type="block-math"] .block-math-inner,
+  .prose [data-type="block-math"] .katex,
+  .prose [data-type="block-math"] .katex * {
+    color: var(--foreground) !important;
+  }
+
+  .dark .tiptap [data-type="block-math"] .block-math-inner,
+  .dark .tiptap [data-type="block-math"] .katex,
+  .dark .tiptap [data-type="block-math"] .katex *,
+  .dark .prose [data-type="block-math"] .block-math-inner,
+  .dark .prose [data-type="block-math"] .katex,
+  .dark .prose [data-type="block-math"] .katex * {
+    color: var(--foreground) !important;
+  }
+}
