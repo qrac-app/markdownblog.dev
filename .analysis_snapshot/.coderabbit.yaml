@@ -1,0 +1,45 @@
+# https://docs.coderabbit.ai/reference/configuration#reference
+language: "en"
+early_access: false
+reviews:
+  high_level_summary: true
+  review_status: true
+  request_changes_workflow: false
+  collapse_walkthrough: false
+  poem: false
+  path_filters:
+    - "!**/.xml"
+    - "!**/__generated__/**"
+    - "!**/_generated/**"
+    - "!**/generated/**"
+    - "!**/*.json"
+    - "!**/*.svg"
+    - "!**/*.png"
+    - "!**/*.jpg"
+    - "!**/*.ico"
+    - "!**/*.gif"
+    - "!**/*.lock"
+    - "!**/.cursor/**"
+  path_instructions:
+    - path: "**/*.{ts,tsx}"
+      instructions:
+        "Review the Typescript and React code for conformity with best practices in React, Convex, and Typescript.
+        Highlight any deviations."
+  auto_review:
+    enabled: true
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT MERGE"
+      - "DRAFT"
+    drafts: false
+    base_branches:
+      - "dev"
+      - "development"
+      - "main"
+      - "master"
+      - "release/.*"
+      - "feat/.*"
+      - "fix/.*"
+      - "patch/.*"
+chat:
+  auto_reply: true

@@ -1,0 +1,122 @@
+import { mutation, query } from "./_generated/server";
+import { HttpError } from "./lib/error";
+import { v } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import type { Id } from "./_generated/dataModel";
+import { canEditCompany, canEditProject, canEditBlog, canEditPost } from "./lib/accessControl";
+
+const entityTypeValidator = v.union(
+  v.literal("company"),
+  v.literal("project"),
+  v.literal("blog"),
+  v.literal("post")
+);
+
+const entityIdValidator = v.union(
+  v.id("companies"),
+  v.id("projects"),
+  v.id("blogs"),
+  v.id("blogPosts")
+);
+
+export const listByEntity = query({
+  args: { entityType: entityTypeValidator, entityId: entityIdValidator },
+  returns: v.array(
+    v.object({
+      id: v.id("inputDocuments"),
+      storageId: v.id("_storage"),
+      fileName: v.string(),
+      fileType: v.string(),
+      fileSize: v.number(),
+      createdAt: v.number(),
+    })
+  ),
+  handler: async (ctx, args) => {
+    const rows = await ctx.db
+      .query("inputDocuments")
+      .withIndex("by_entityType_and_entityId", (q) =>
+        q.eq("entityType", args.entityType).eq("entityId", args.entityId)
+      )
+      .order("asc")
+      .collect();
+
+    return rows.map((r) => ({
+      id: r._id,
+      storageId: r.storageId,
+      fileName: r.fileName,
+      fileType: r.fileType,
+      fileSize: r.fileSize,
+      createdAt: r.createdAt,
+    }));
+  },
+});
+
+export const add = mutation({
+  args: {
+    entityType: entityTypeValidator,
+    entityId: entityIdValidator,
+    storageId: v.id("_storage"),
+    fileName: v.string(),
+    fileType: v.string(),
+    fileSize: v.number(),
+  },
+  returns: v.id("inputDocuments"),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+    const authorized = await (async () => {
+      if (args.entityType === "company") {
+        return await canEditCompany(ctx, userId, args.entityId as Id<"companies">);
+      } else if (args.entityType === "project") {
+        const project = await ctx.db.get(args.entityId as Id<"projects">);
+        return project ? await canEditProject(ctx, userId, project) : false;
+      } else if (args.entityType === "blog") {
+        const blog = await ctx.db.get(args.entityId as Id<"blogs">);
+        return blog ? await canEditBlog(ctx, userId, blog) : false;
+      } else {
+        const post = await ctx.db.get(args.entityId as Id<"blogPosts">);
+        return post ? await canEditPost(ctx, userId, post) : false;
+      }
+    })();
+    if (!authorized) throw new HttpError("Unauthorized", 403);
+    const now = Date.now();
+    const id = await ctx.db.insert("inputDocuments", {
+      entityType: args.entityType,
+      entityId: args.entityId,
+      storageId: args.storageId,
+      fileName: args.fileName,
+      fileType: args.fileType,
+      fileSize: args.fileSize,
+      createdAt: now,
+    });
+    return id;
+  },
+});
+
+export const remove = mutation({
+  args: { id: v.id("inputDocuments") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new HttpError("Not authenticated", 401);
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new HttpError("Input document not found", 404);
+    const authorized = await (async () => {
+      if (existing.entityType === "company") {
+        return await canEditCompany(ctx, userId, existing.entityId as Id<"companies">);
+      } else if (existing.entityType === "project") {
+        const project = await ctx.db.get(existing.entityId as Id<"projects">);
+        return project ? await canEditProject(ctx, userId, project) : false;
+      } else if (existing.entityType === "blog") {
+        const blog = await ctx.db.get(existing.entityId as Id<"blogs">);
+        return blog ? await canEditBlog(ctx, userId, blog) : false;
+      } else {
+        const post = await ctx.db.get(existing.entityId as Id<"blogPosts">);
+        return post ? await canEditPost(ctx, userId, post) : false;
+      }
+    })();
+    if (!authorized) throw new HttpError("Unauthorized", 403);
+    await ctx.db.delete(args.id);
+    return null;
+  },
+});

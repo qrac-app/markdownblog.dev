@@ -1,0 +1,6 @@
+.cursor
+.tanstack
+**/_generated/**
+node_modules
+public
+!public/site.webmanifest
